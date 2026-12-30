@@ -2,7 +2,7 @@ import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { etat, souris, calme, borne } from './etat.js';
+import { etat, souris, calme, borne, base } from './etat.js';
 import { creerMonde } from './monde.js';
 import { creerFx } from './fx.js';
 import { creerFilm, ETAPES } from './film.js';
@@ -10,8 +10,10 @@ import { creerLame } from './lame.js';
 import { creerSons } from './sons.js';
 import { creerChasse } from './chasse.js';
 import { creerUi } from './ui.js';
+import { entailler } from './entaille.js';
 
 const $ = (s) => document.querySelector(s);
+entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
 history.scrollRestoration = 'manual';
 gsap.ticker.lagSmoothing(0);
 
@@ -50,13 +52,20 @@ function tableau() {
   ath.classList.toggle('cache', bas < innerHeight * .8 || $('.chasse').classList.contains('joue'));
 }
 
+// sans WebGL, la planche en cours devient le fond de la scène
+let planche = '';
+function illustrer() {
+  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? 'affiche' : 'choc') : s.planche > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : 'pitch';
+  if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
+}
+
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
 const demarre = performance.now(); let avant = demarre;
 function image() {
   const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
   lenis?.raf(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
-  if (filmVisible && !document.hidden) { film.peindre(t); monde?.rendre(t); fx.dessiner(t, dt); }
+  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) monde.rendre(t); else illustrer(); fx.dessiner(t, dt); }
   chasse.dessiner(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);

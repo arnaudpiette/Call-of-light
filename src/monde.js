@@ -5,13 +5,14 @@ import {
   AdditiveBlending, DoubleSide, BackSide, FrontSide, Vector2, Vector3, Vector4, Color, SRGBColorSpace,
 } from 'three';
 import { bruit, bambou } from './glsl.js';
-import { etat, souris, base, borne, cadre, calme } from './etat.js';
+import { ENTAILLE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
 
 // hasard reproductible : la forêt est la même à chaque visite
 let g = 7; const alea = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
 const entre = (a, b) => a + (b - a) * alea();
 
 export const PLANCHES = {
+  pitch:   { ratio: 16 / 9, fx: .5, fy: .5, mini: .5 },
   duel:    { ratio: 16 / 9, fx: .46, fy: .5, mini: .62 },
   choc:    { ratio: 16 / 9, fx: .50, fy: .5, mini: .56 },
   affiche: { ratio: 2000 / 1562, fx: .5, fy: .40, mini: .70, large: 1.3 },
@@ -37,11 +38,13 @@ export function creerMonde(canvas) {
   const commun = { uT: temps, uBrume: brume, uLueur: { value: 1 } };
 
   const fond = new Mesh(new PlaneGeometry(46, 25.9), new ShaderMaterial({
-    uniforms: { ...commun, uTex: { value: tex('foret') } },
+    uniforms: { ...commun, uTex: { value: tex('pitch') } },
     vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `${bruit} varying vec2 vU;uniform sampler2D uTex;uniform float uT;uniform vec3 uBrume;
       void main(){vec3 c=texture2D(uTex,vU).rgb;
         float d=length((vU-vec2(.5,.5))*vec2(1.2,1.));
+        vec2 r=(vec2(vU.x,1.-vU.y)-vec2(.5,.405))/vec2(.205,.155);float zone=1.-smoothstep(.62,1.,max(abs(r.x),abs(r.y)));
+        c=mix(c,vec3(.012,.05,.026)+c*.06,smoothstep(.2,.55,max(c.g,c.r))*zone); // PITCH reste éteint au loin
         c*=1.3; c+=vec3(.08,.34,.17)*exp(-d*d*15.)*(.35+.4*fbm(vec2(vU.x*6.,vU.y*4.-uT*.12)));
         vec2 b=smoothstep(vec2(0.),vec2(.2,.22),vU)*smoothstep(vec2(0.),vec2(.2,.22),1.-vU);
         gl_FragColor=vec4(mix(vec3(.05,.17,.125),c,b.x*b.y),1.);}`,
@@ -279,39 +282,66 @@ export function creerMonde(canvas) {
     uT: temps, uA: { value: null }, uB: { value: null }, uZA: { value: null }, uZB: { value: null },
     uCA: { value: new Vector4() }, uCB: { value: new Vector4() }, uR: { value: 1 }, uM: { value: new Vector2() }, uG: { value: new Vector2(1, 1) },
     uL: { value: new Vector4() }, uFente: { value: 0 }, uOuvre: { value: 0 }, uTeinte: { value: new Vector3() }, uImpact: { value: 0 },
+    uPitch: { value: new Vector2() }, uProf: { value: 0 }, uPort: { value: 1 },
+    uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() },
   };
+  const { x0: eX0, x1: eX1 } = ENTAILLE;
   ecran.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-    uniforms: uP, depthTest: false, depthWrite: false,
+    uniforms: uP, depthTest: false, depthWrite: false, transparent: true,
     vertexShader: `varying vec2 vU;void main(){vU=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `${bruit} varying vec2 vU;uniform sampler2D uA,uB,uZA,uZB;uniform vec4 uCA,uCB,uL;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact;
+    fragmentShader: `${bruit} varying vec2 vU;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uPort;uniform vec2 uPitch;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain){
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
-        for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*uM*.022;}
+        for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
         u+=o;vec3 k=texture2D(t,vec2(u.x,1.-u.y)).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(texture2D(t,vec2(u.x,1.-u.y)).rgb,k,step(1.01,gain));
         float m=max(k.r,max(k.g,k.b)),s=m-min(k.r,min(k.g,k.b));
         k+=k*smoothstep(.45,.95,m)*smoothstep(.25,.6,s)*(.35*bruit(vec2(uT*9.,u.x*5.))+.12*sin(uT*3.)); // les lames et les yeux vibrent
+        if(uPitch.x>.5){ // PITCH : gravé dans l'ombre, puis allumé par la lame
+          vec2 r=(u-vec2(.5,.405))/vec2(.205,.155);float zone=1.-smoothstep(.62,1.,max(abs(r.x),abs(r.y)));
+          float av=mix(${(eX0 - .03).toFixed(3)},${(eX1 + .06).toFixed(3)},uPitch.y),al=(1.-smoothstep(av-.03,av+.004,u.x))*step(.001,uPitch.y);
+          float lum=max(k.g,k.r);vec3 mort=mix(k,vec3(.012,.05,.026)+k*.06,smoothstep(.2,.55,lum));
+          float choc=exp(-(u.x-av)*(u.x-av)*256.)*step(.001,uPitch.y)*(1.-smoothstep(.85,1.,uPitch.y));
+          k=mix(k,mix(mort,k*(1.+choc*1.6),al),zone);
+          float hal=exp(-dot(r,r)*1.2);k+=vec3(.05,.2,.03)*hal*al*(.35+.12*sin(uT*2.1)+choc*3.);
+          k*=1.-.42*smoothstep(.6,.76,u.y)*(1.-smoothstep(.2,.42,abs(u.x-.5)));
+        }
         float b=smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
-        return mix(vec3(.027,.024,.05),k,v*step(-.02,u.y)*step(u.y,1.02));}
+        return mix(uPitch.x>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*step(-.02,u.y)*step(u.y,1.02));}
+      // les deux héros, posés devant le décor ; tissus et lames bougent, le corps reste ancré
+      vec4 heros(sampler2D t,vec2 u,float k){float bord=smoothstep(.42,.0,u.x)*smoothstep(.08,.3,u.y);
+        u+=vec2(sin(uT*1.7+u.y*8.+k),cos(uT*1.3+u.x*9.+k))*.0065*bord; u.y+=sin(uT*1.1+k)*.0022*(1.-u.y);
+        if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec4(0.);vec4 h=texture2D(t,vec2(u.x,1.-u.y));
+        float m=max(h.r,max(h.g,h.b)),s=m-min(h.r,min(h.g,h.b));h.rgb*=1.+smoothstep(.55,.95,m)*smoothstep(.25,.6,s)*(.3*bruit(vec2(uT*10.,u.x*7.+k))+.1);
+        h.rgb*=1.-.55*smoothstep(.62,.98,u.y);return h;}
+      vec3 duo(vec3 c,vec2 q){
+        vec2 r=q-uCroix;c*=.8;c+=vec3(1.,.36,.07)*exp(-dot(q-vec2(uRA.x+uRA.z*.45,uCroix.y-.1),q-vec2(uRA.x+uRA.z*.45,uCroix.y-.1))*9.)*.2;
+        c+=vec3(.42,.16,1.)*exp(-dot(q-vec2(uRD.x+uRD.z*.55,uCroix.y-.1),q-vec2(uRD.x+uRD.z*.55,uCroix.y-.1))*9.)*.26;
+        vec2 o=uM*.014;vec4 d=heros(uHD,vec2(1.-(q.x+o.x*.7-uRD.x)/uRD.z,(q.y+o.y*.7-uRD.y)/uRD.w),2.);c=mix(c,d.rgb*1.12,d.a);
+        vec4 a=heros(uHA,vec2((q.x+o.x-uRA.x)/uRA.z,(q.y+o.y-uRA.y)/uRA.w),0.);c=mix(c,a.rgb*1.05,a.a);
+        return c;}
       void main(){
         vec2 p=(vU-.5)*vec2(uR,1.);vec2 t=vec2(cos(uL.z),sin(uL.z)),n=vec2(-t.y,t.x);
         float d=dot(p-uL.xy,n),l=dot(p-uL.xy,t);float cote=d<0.?-1.:1.;
         float ouv=uOuvre*1.5;
         vec3 c;
         if(abs(d)<ouv)c=lit(uB,uZB,uCB,vU,uG.y);
-        else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;c=lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x);
+        else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;c=lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x);if(uDuo>.5)c=duo(c,q);
           c*=1.-.45*exp(-(abs(d)-ouv)*9.)*step(.001,uOuvre);}
         float e=abs(abs(d)-ouv),tete=(uFente*2.6-1.3)*max(1.,uR*.62);
         float trace=smoothstep(.0,-.25,l-tete)*step(.001,uFente);
         float fin=1.-smoothstep(.15,.75,uOuvre);
         c+=(vec3(1.,.93,.75)*exp(-e*520.)*2.2+uTeinte*(exp(-e*55.)*.85+exp(-e*11.)*.28))*trace*fin;
-        float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=vec3(.05,.045,.08)*smoothstep(.4,.9,br)*.5;
+        float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=(uPitch.x>.5?vec3(.02,.075,.04):vec3(.05,.045,.08))*smoothstep(.4,.9,br)*.5;
         if(uImpact>0.){float g=dot(c,vec3(.4,.35,.25));float s=smoothstep(.10,.14,g+.04*bruit(vU*90.));c=mix(c,mix(vec3(1.,.98,.95),vec3(.02,.0,.05),s),uImpact);}
-        gl_FragColor=vec4(c,1.);}`,
+        // le torii se dévoile depuis son ouverture lumineuse
+        float voile=1.;if(uPort<1.){float r=length((vU-vec2(.5,.43))*vec2(uR,1.))/length(vec2(uR*.5,.57));voile=1.-smoothstep(uPort*1.6-.6,uPort*1.6,r+.18*(fbm(vU*4.+uT*.1)-.5));c+=vec3(.12,.4,.16)*voile*(1.-voile)*1.2;}
+        gl_FragColor=vec4(c,voile);}`,
   })));
 
   function chargerPlanches() {
     if (planchesDemandees) return; planchesDemandees = true;
-    for (const n of ['duel', 'choc', 'affiche']) { T[n] = tex(n); T[n + 'z'] = tex(n + '-z'); }
+    for (const n of ['pitch', 'duel', 'choc', 'affiche']) { T[n] = tex(n === 'duel' ? 'duel-fond' : n); T[n + 'z'] = tex(n + '-z'); }
+    T.amaterasu = tex('amaterasu'); T.double = tex('double');
   }
 
   let W = 0, HT = 0, ratio = 1;
@@ -336,17 +366,28 @@ export function creerMonde(canvas) {
       const d = calme ? .45 : s.dolly;
       cam.position.set(souris.lx * .35 + Math.sin(d * 5) * .25 + sx, .15 - souris.ly * .2 + Math.sin(d * 9) * .06 + sy, 15 - d * 20);
       cam.lookAt(souris.lx * .9, .75 - souris.ly * .3, cam.position.z - 12);
-      uY.value = s.yeux; rendu.setClearColor(FOND_FORET, 1); rendu.clear(); rendu.render(foret, cam); rendu.setClearColor(0x07060d, 1);
+      uY.value = s.yeux;
+      if (s.portail < 1) { rendu.setClearColor(FOND_FORET, 1); rendu.clear(); rendu.render(foret, cam); rendu.setClearColor(0x07060d, 1); }
+      if (s.portail > 0) {
+        if (!T.pitch) chargerPlanches();
+        const A = PLANCHES.pitch; vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoomP, A.fx, A.fy, A.mini)); uP.uCB.value.copy(uP.uCA.value);
+        uP.uA.value = uP.uB.value = T.pitch; uP.uZA.value = uP.uZB.value = T.pitchz; uP.uR.value = ratio; uP.uG.value.set(1, 1); uP.uM.value.set(souris.lx * 1.5, souris.ly * 1.5);
+        uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uPitch.value.set(1, s.allume); uP.uProf.value = calme ? 0 : s.prof; uP.uPort.value = s.portail;
+        rendu.render(ecran, camO);
+      }
     } else {
       const deux = s.planche > 1.5, a = deux ? 'choc' : 'duel', b = deux ? 'affiche' : 'choc';
       if (!T.duel) chargerPlanches();
       uP.uA.value = T[a]; uP.uB.value = T[b]; uP.uZA.value = T[a + 'z']; uP.uZB.value = T[b + 'z'];
+      uP.uPitch.value.set(0, 0); uP.uProf.value = 0; uP.uPort.value = 1;
       const A = PLANCHES[a], B = PLANCHES[b];
       vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoom, A.fx, A.fy, A.mini, A.large)); vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB || 1.04, B.fx, B.fy, B.mini, B.large));
       uP.uR.value = ratio; uP.uG.value.set(deux ? 1.9 : 1, deux ? 1 : 1.9); uP.uM.value.set(souris.lx + sx * 6, souris.ly + sy * 6);
       uP.uL.value.set(deux ? 0 : (.518 - .5) * ratio * 0, 0, deux ? -.62 : .5, 0);
       uP.uTeinte.value.set(...(deux ? [1, .48, .1] : [.62, .3, 1]));
       uP.uFente.value = s.fente; uP.uOuvre.value = s.ouvre; uP.uImpact.value = calme ? 0 : s.impact;
+      uP.uDuo.value = deux ? 0 : 1;
+      if (!deux) { const o = poseDuel(ratio, s.duo); uP.uHA.value = T.amaterasu; uP.uHD.value = T.double; uP.uRA.value.set(...o.a); uP.uRD.value.set(...o.d); uP.uCroix.value.set(0, o.yc); }
       rendu.render(ecran, camO);
     }
     if (s.pousse > 0 && s.chute < 1) {

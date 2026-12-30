@@ -1,4 +1,4 @@
-import { etat, borne, cadre, calme } from './etat.js';
+import { ENTAILLE, poseDuel, etat, borne, cadre, calme } from './etat.js';
 import { PLANCHES } from './monde.js';
 
 // Couche 2D au-dessus de la scène : traits de lame, étincelles, éclairs, braises, pétales.
@@ -48,9 +48,18 @@ export function creerFx(canvas, monde) {
       trait(x0, y0, x1, y1, borne((x - x0) / (x1 - x0)), 1 - borne((s.coupe - .58) * 4), 6 * u + 2, '#ff7a18', '#fff3d0'); suivre('h', x, y, s.coupe < .6, '#ffb046');
     } else tetes.h = null;
 
+    // la lame qui allume le mot PITCH, puis les lucioles du torii
+    if (s.portail > 0 && s.planche < .5) {
+      const p = PLANCHES.pitch, k = cadre(p.ratio, W / H, s.zoomP, p.fx, p.fy, p.mini), X = (v) => ((v - k.x) / k.w) * W, Y = (v) => ((v - k.y) / k.h) * H, E = ENTAILLE;
+      const x0 = X(E.x0 - .03), y0 = Y(E.y0 + .009), x1 = X(E.x1 + .06), y1 = Y(E.y1 - .016), a = s.allume, actif = a > 0 && a < 1;
+      if (actif) trait(x0, y0, x1, y1, a, 1 - borne((a - .8) * 5), 4 * u + 1.5, '#6dff2c', '#f6ffe0');
+      suivre('t', x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, actif, '#b4ff4a');
+      if (!calme && s.pousse < .5 && P.length < 90 && Math.random() < .16) P.push({ x: W * (.5 + (Math.random() - .5) * .8), y: H * (.45 + Math.random() * .5), vx: (Math.random() - .5) * 26, vy: -8 - Math.random() * 26, g: -2, vie: 3 + Math.random() * 3, t: 0, r: .7 + Math.random() * 1.5, c: '#b9ff57', k: 1 });
+    } else tetes.t = null;
+
     // point d'impact du duel
-    if (s.eclairs > .01) {
-      const p = PLANCHES.choc, k = cadre(p.ratio, W / H, 1.04, p.fx, p.fy, p.mini), x = ((.5175 - k.x) / k.w) * W, y = ((.487 - k.y) / k.h) * H, e = s.eclairs;
+    if (s.eclairs > .01 || s.contact > .01) {
+      const p = PLANCHES.choc, k = cadre(p.ratio, W / H, 1.04, p.fx, p.fy, p.mini), croix = s.eclairs < .01, x = croix ? W / 2 : ((.5175 - k.x) / k.w) * W, y = croix ? H * (.5 + poseDuel(W / H, 1).yc) : ((.487 - k.y) / k.h) * H, e = croix ? s.contact * .85 : s.eclairs;
       if (t - tBolt > .07) { tBolt = t; bolts = []; const n = calme ? 0 : 2 + Math.floor(Math.random() * 4 * e); for (let i = 0; i < n; i++) eclair(x, y, Math.random() * 6.28, (.22 + Math.random() * .42) * Math.min(W, H * 1.3) * e, 1.6 * u + .8); if (!calme && Math.random() < .6) gerbe(x, y, 9 * e, Math.random() - .5, -.6, Math.random() < .5 ? '#c79bff' : '#ffb046', .9); }
       const r = Math.min(W, H) * (.34 + .05 * Math.sin(t * 31)) * e, gr = c.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, 'rgba(255,246,255,.95)'); gr.addColorStop(.06, 'rgba(226,190,255,.75)'); gr.addColorStop(.22, 'rgba(140,70,255,.13)'); gr.addColorStop(1, 'rgba(90,40,200,0)');
@@ -66,10 +75,10 @@ export function creerFx(canvas, monde) {
       if (s.planche > .5 && s.planche < 1.5 && s.chute > .3 && P.length < 160 && Math.random() < .22) P.push({ x: Math.random() * W * 1.2, y: -10, vx: -50 - Math.random() * 60, vy: 34 + Math.random() * 50, g: 0, vie: 9, t: 0, r: 2.5 + Math.random() * 4.5, c: '#e58aa8', k: 2, a: Math.random() * 6 });
     }
     for (let i = P.length - 1; i >= 0; i--) {
-      const p = P[i]; p.t += dt; if (p.t > p.vie || p.y > H + 30 && p.k !== 1) { P.splice(i, 1); continue; }
+      const p = P[i]; p.t += dt; if (p.t > p.vie || (p.c === '#b9ff57' && s.planche > .5) || p.y > H + 30 && p.k !== 1) { P.splice(i, 1); continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const v = 1 - p.t / p.vie;
       if (p.k === 0) { c.globalCompositeOperation = s.page > .3 ? 'lighter' : 'source-over'; c.globalAlpha = v; c.strokeStyle = p.c; c.lineWidth = p.r; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); c.stroke(); }
-      else if (p.k === 1) { p.x += Math.sin(t * 2 + p.r * 9) * .4; c.globalCompositeOperation = 'lighter'; c.fillStyle = p.c; c.globalAlpha = v * .25; c.beginPath(); c.arc(p.x, p.y, p.r * 3.4, 0, 7); c.fill(); c.globalAlpha = v; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+      else if (p.k === 1) { p.x += Math.sin(t * 2 + p.r * 9) * .4; c.globalCompositeOperation = 'lighter'; c.fillStyle = p.c; const v2 = v * borne(p.t * 1.6); c.globalAlpha = v2 * .25; c.beginPath(); c.arc(p.x, p.y, p.r * 3.4, 0, 7); c.fill(); c.globalAlpha = v2; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
       else { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .8 * borne(p.t * 2); c.fillStyle = p.c; const w = Math.abs(Math.cos(p.a + t * 1.7)); c.beginPath(); c.ellipse(p.x + Math.sin(t + p.a) * 14, p.y, p.r, p.r * .3 + p.r * .4 * w, p.a + t, 0, 7); c.fill(); }
     }
     c.globalCompositeOperation = 'source-over';

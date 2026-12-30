@@ -5,10 +5,16 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 export function creerUi(lenis, sons) {
   // choix d'arme : clic, survol prolongé ou touches 1 à 4
   const armes = $$('.arme'), secArmes = $('.armes');
-  const choisir = (i) => { if (armes[i].getAttribute('aria-pressed') === 'true') return; armes.forEach((a, j) => a.setAttribute('aria-pressed', i === j)); sons.jouer('lame'); };
-  let visible = false; new IntersectionObserver(([e]) => { visible = e.intersectionRatio > .4; }, { threshold: [0, .4, .8] }).observe(secArmes);
-  armes.forEach((a, i) => { let m; a.addEventListener('click', () => choisir(i)); a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') m = setTimeout(() => choisir(i), 140); }); a.addEventListener('pointerleave', () => clearTimeout(m)); });
-  addEventListener('keydown', (e) => { const i = 'Digit1 Digit2 Digit3 Digit4'.split(' ').indexOf(e.code), n = i < 0 ? 'Numpad1 Numpad2 Numpad3 Numpad4'.split(' ').indexOf(e.code) : i; if (visible && n >= 0 && !document.querySelector('dialog[open]')) choisir(n); });
+  let survol = 0;
+  const choisir = (i) => { clearTimeout(survol); survol = 0; if (armes[i].getAttribute('aria-pressed') === 'true') return; armes.forEach((a, j) => a.setAttribute('aria-pressed', i === j)); sons.jouer('lame'); };
+  const visible = () => { const r = secArmes.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > innerHeight * .4; };
+  // survol : seul un vrai mouvement compte, pas la page qui défile sous un curseur immobile
+  armes.forEach((a, i) => {
+    a.addEventListener('click', () => choisir(i));
+    a.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && !survol) survol = setTimeout(() => choisir(i), 140); });
+    a.addEventListener('pointerleave', () => { clearTimeout(survol); survol = 0; });
+  });
+  addEventListener('keydown', (e) => { const i = 'Digit1 Digit2 Digit3 Digit4'.split(' ').indexOf(e.code), n = i < 0 ? 'Numpad1 Numpad2 Numpad3 Numpad4'.split(' ').indexOf(e.code) : i; if (n >= 0 && visible() && !document.querySelector('dialog[open]')) choisir(n); });
 
   // fenêtres
   const ouvrir = (d) => { lenis?.stop(); d.showModal(); }, surFermeture = (d, f) => d.addEventListener('close', () => { lenis?.start(); f?.(); });

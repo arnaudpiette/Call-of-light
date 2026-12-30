@@ -8,7 +8,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 Object.assign(etat, { manche: 0, page: 0, lames: { manette: { t: 0, a: 0 }, page: { t: 0, a: 0 } } });
 
 // étapes atteintes avec la touche Espace, en fraction du film
-export const ETAPES = [.215, .515, .645, .785, .895, 1];
+export const ETAPES = [.215, .54, .645, .794, .895, 1];
 
 export function creerFilm(sons) {
   const film = $('.film'), scene = $('.scene'), papier = $('.page-g .papier');
@@ -25,16 +25,16 @@ export function creerFilm(sons) {
   const lettres = $$('span', nom);
 
   // le pitch s'éclaire mot à mot
-  const p = $('.faisceau p'); const texte = p.textContent; p.setAttribute('aria-label', texte);
-  p.innerHTML = texte.split(' ').map((m) => `<span aria-hidden="true">${m}</span>`).join(' ');
-  const mots = $$('span', p);
+  const p = $('.faisceau p'), lignes = $$('span', p);
+  lignes.forEach((l) => { l.innerHTML = l.textContent.trim().split(' ').map((m) => `<b>${m}</b>`).join(' '); });
+  const mots = $$('b', p);
 
   const q = (s) => $$(s, scene);
   const el = { ent: q('.m-entiere'), g: q('.m-g'), d: q('.m-d'), ombre: q('.manette-ombre'), deb: q('.debris'), mg: q('.moitie-g'), md: q('.moitie-d'), man: q('.manette'), pg: $('.page-g'), pd: $('.page-d') };
   let G = {};
   function mesurer() {
     const W = scene.clientWidth, H = scene.clientHeight, w = manette.offsetWidth, u = w / M.l, port = W < H;
-    const cx = W * .5, cy = H * (port ? .47 : .52);
+    const cx = W * .5, cy = H * (port ? .47 : .49);
     G = { W, H, u, port, cx, cy, w };
     const a = 56.3 * Math.PI / 180, x = cx + (633 - 704) * u, y = cy + (360 - 480) * u, L = Math.hypot(W, H) * .62;
     Object.assign(etat.lames.manette, { x0: x - Math.cos(a) * L, y0: y - Math.sin(a) * L, x1: x + Math.cos(a) * L, y1: y + Math.sin(a) * L });
@@ -71,7 +71,7 @@ export function creerFilm(sons) {
         im.style.width = `${d[2]}px`; im.style.opacity = borne(k * 8);
         im.style.transform = `translate(${x * u}px,${y * u}px) translate(-50%,-50%) rotate(${(j % 2 ? 1 : -1) * k * 210 + t * 6 * mot}deg) scale(${.77 * u * (.75 + k * pr * .5) * (1 + gros * .2)})`;
       });
-      const f = k * k * .3 + k * .7;
+      const f = (k * k * .3 + k * .7) * (port ? 1.9 : 1.15);
       el.mg.forEach((e) => { e.style.transform = `translate3d(${-f * W * .62}px,${-f * H * .34}px,0) rotate(${-f * 7}deg)`; });
       el.md.forEach((e) => { e.style.transform = `translate3d(${f * W * .62}px,${f * H * .34}px,0) rotate(${-f * 7}deg)`; });
     }
@@ -88,7 +88,7 @@ export function creerFilm(sons) {
   const v = (o, cle, a, b, de, vers, ease) => D(o, a, b, { de: { [cle]: de }, a: { [cle]: vers }, ease });
 
   // 1. la manette
-  gsap.set('.teaser b', { yPercent: 118, rotate: 5 }); gsap.set(mots, { opacity: .16 }); gsap.set(lettres, { yPercent: 110, opacity: 0 }); gsap.set('.d1,.d2', { yPercent: 130 }); gsap.set('.titre > *', { y: 60, opacity: 0 });
+  gsap.set('.teaser b', { yPercent: 118, rotate: 5 }); gsap.set(mots, { opacity: 0 }); gsap.set(lettres, { yPercent: 110, opacity: 0 }); gsap.set('.d1,.d2', { yPercent: 130 }); gsap.set('.titre > *', { y: 60, opacity: 0 });
   tl.to('.genre', { autoAlpha: 0, y: 20, duration: 2 }, 2.4);
   v(L.manette, 't', 2.5, 6, 0, 1, 'power2.in'); tl.set(L.manette, { a: 1 }, 2.5); v(L.manette, 'a', 6.2, 9, 1, 0);
   v(e, 'flash', 5.4, 6, 0, .85, 'power3.in'); v(e, 'flash', 6.05, 8, .85, 0, 'power2.out');
@@ -99,19 +99,22 @@ export function creerFilm(sons) {
   tl.set(L.page, { a: 1 }, 23.5); v(L.page, 't', 23.5, 26.4, 0, 1, 'power2.in'); v(L.page, 'a', 26.6, 29, 1, 0);
   tl.set(e, { foret: 1 }, 23); v(e, 'flash', 26, 26.5, 0, .35); v(e, 'flash', 26.5, 28, .35, 0);
   v(e, 'page', 26.4, 38, 0, 1, 'power2.in');
-  v(e, 'dolly', 26, 62, 0, 1, 'sine.inOut'); v(e, 'yeux', 33, 54, 0, 1);
+  v(e, 'dolly', 26, 45, 0, 1, 'sine.in'); v(e, 'yeux', 30, 38, 0, 1);
 
   // 3. le pitch
   tl.set('.pitch', { visibility: 'visible' }, 36);
-  tl.fromTo('.pitch', { scale: .72, opacity: 0 }, { scale: 1, opacity: 1, duration: 5, ease: 'power2.out' }, 36.5);
-  tl.fromTo(mots, { opacity: .16 }, { opacity: 1, duration: 1, stagger: 11 / mots.length }, 38.5);
-  tl.to('.pitch', { scale: 1.35, opacity: 0, duration: 4, ease: 'power2.in' }, 54); tl.set('.pitch', { visibility: 'hidden' }, 58.2);
+  v(e, 'portail', 33.5, 39.5, 0, 1); v(e, 'zoomP', 33.5, 56, .94, 1.08, 'sine.out'); v(e, 'zoomP', 56, 65, 1.08, 1.4, 'power1.in'); v(e, 'prof', 33.5, 65, -.22, .3);
+  v(e, 'allume', 40, 43.2, 0, 1, 'power1.in');
+  tl.fromTo(mots, { opacity: 0 }, { opacity: 1, duration: .9, stagger: 9 / mots.length }, 43);
+  tl.to('.pitch', { scale: 1.12, opacity: 0, duration: 3.4, ease: 'power2.in' }, 55.2); tl.set('.pitch', { visibility: 'hidden' }, 58.8);
 
   // 4. la haie monte, puis se fait trancher
-  v(e, 'pousse', 54.5, 64, 0, 1); tl.set(e, { planche: 1, zoom: 1.2 }, 64.6);
+  v(e, 'pousse', 56, 64.4, 0, 1); tl.set(e, { planche: 1, zoom: 1.2 }, 64.6);
   v(e, 'coupe', 65, 77, 0, 1); v(e, 'chute', 71.5, 77.5, 0, 1); v(e, 'zoom', 66, 80, 1.2, 1.04, 'power2.out');
 
   // 5. le duel
+  v(e, 'duo', 70, 78.2, 0, 1, 'power2.in'); v(e, 'contact', 78.1, 78.5, 0, 1); v(e, 'contact', 81.8, 82.7, 1, 0);
+  v(e, 'flash', 78, 78.25, 0, .4); v(e, 'flash', 78.25, 79.3, .4, 0); v(e, 'secousse', 78.1, 78.3, 0, .05); v(e, 'secousse', 78.4, 79.2, .05, 0);
   tl.set('.duel', { visibility: 'visible' }, 74);
   tl.fromTo('.d1', { yPercent: 130 }, { yPercent: 0, duration: 2, ease: 'power3.out' }, 74.6);
   tl.fromTo(lettres, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.8, stagger: .14, ease: 'power3.out' }, 74.8);
@@ -139,7 +142,7 @@ export function creerFilm(sons) {
   tl.to({}, { duration: .1 }, 99.9);
 
   // sons déclenchés aux passages de lame, dans les deux sens
-  const coups = [[.058, 'lame'], [.264, 'page'], [.655, 'bambou'], [.816, 'choc'], [.93, 'lame']]; let avant = 0;
+  const coups = [[.058, 'lame'], [.264, 'page'], [.418, 'lame'], [.655, 'bambou'], [.782, 'choc'], [.816, 'choc'], [.93, 'lame']]; let avant = 0;
   tl.scrollTrigger && ScrollTrigger.create({ trigger: film, start: 'top top', end: 'bottom bottom', onUpdate: (st) => { for (const [x, n] of coups) if ((avant - x) * (st.progress - x) < 0) sons.jouer(n); avant = st.progress; } });
 
   return { peindre, tl, film, mesurer };

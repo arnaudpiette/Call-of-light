@@ -1,7 +1,8 @@
 import { base, calme } from './etat.js';
+import { titrer } from './entaille.js';
 
 // Mini-jeu : les monstres sautent, la lame du curseur (ou le doigt) les coupe le long du geste.
-const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'panda'];
+const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
 const BUT = 10;
 export function creerChasse(section, sons) {
   const cv = section.querySelector('canvas'), c = cv.getContext('2d'), score = section.querySelector('.score'), titre = section.querySelector('h2'), texte = section.querySelector('.chasse-texte p'), bouton = section.querySelector('[data-chasse]');
@@ -15,7 +16,7 @@ export function creerChasse(section, sons) {
     const h = Math.min(H * .33, W * .42) * (.8 + Math.random() * .35), portrait = W < H, x = joue || portrait ? W * (.15 + Math.random() * .7) : W * (.56 + Math.random() * .36), g = H * 1.05, haut = H * (.62 + Math.random() * .24);
     V.push({ im, x, y: H + h * .5, vx: (W / 2 - x) * .22 + (Math.random() - .5) * 60, vy: -Math.sqrt(2 * g * haut), g, a: 0, va: (Math.random() - .5) * 1.1, h, w: h * im.naturalWidth / im.naturalHeight });
   }
-  function finir() { joue = false; section.classList.remove('joue'); titre.innerHTML = 'Dix sur dix.<br>La lame est chaude.'; texte.textContent = 'Le panda vous remercie. Il a un canapé à retrouver.'; bouton.firstElementChild.textContent = 'Rejouer'; score.textContent = ''; }
+  function finir() { joue = false; section.classList.remove('joue'); titrer(titre, 'Dix sur dix.<br>La lame est chaude.'); texte.textContent = 'Le panda vous remercie. Il a un canapé à retrouver.'; bouton.firstElementChild.textContent = 'Rejouer'; score.textContent = ''; }
   bouton.addEventListener('click', () => { joue = true; pts = 0; prochain = 0; score.textContent = `0/${BUT}`; section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); });
   function trancher(v, a) {
     const n = [-Math.sin(a), Math.cos(a)]; sons.jouer('tranche');

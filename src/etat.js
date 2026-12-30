@@ -1,12 +1,21 @@
 // État partagé : le scroll (film.js) écrit dedans, le rendu (monde.js, fx.js) lit dedans.
+// entaille du mot PITCH, relevée sur la planche (fractions de l'image)
+export const ENTAILLE = { x0: .298, y0: .478, x1: .705, y1: .368 };
+
 export const etat = {
   dolly: 0,      // avancée de la caméra dans la forêt
   foret: 0,      // 1 = la forêt est visible derrière la page
+  portail: 0,    // le torii du pitch prend tout l'écran
+  allume: 0,     // la lame traverse le mot PITCH et l'allume
+  zoomP: 1,
+  prof: 0,       // avancée en relief dans la planche du pitch
   yeux: 0,       // ouverture des yeux rouges dans la brume
   pousse: 0,     // la haie de bambous monte
   coupe: 0,      // la lame traverse la haie, de gauche à droite
   chute: 0,      // les souches se retirent
   planche: 0,    // 0 = forêt, 1 = duel, 2 = affiche
+  duo: 0,        // les deux héros se rapprochent, 1 = lames croisées
+  contact: 0,    // intensité des étincelles au croisement des lames
   fente: 0,      // tracé de la coupe dans l'image
   ouvre: 0,      // écartement des deux moitiés de l'image
   zoom: 1,
@@ -22,6 +31,14 @@ export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const tactile = matchMedia('(pointer: coarse)').matches;
 export const base = import.meta.env.BASE_URL;
 export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+// Pose du duel, en hauteurs d'écran autour du centre. Le double est l'image miroir
+// du héros : leurs lames se croisent en x = 0, y = yc.
+export function poseDuel(ratio, duo) {
+  const h = Math.min(.88, ratio * 1.08), yc = ratio < 1 ? 0 : .07, e = (1 - duo) * h * .95;
+  const wa = h * 1502 / 1600, hd = h * 1.05, wd = hd * 1558 / 1600;
+  return { yc, h, a: [-.83 * wa - e, yc - .625 * h, wa, h], d: [-.19 * wd + e, yc - .5 * hd, wd, hd] };
+}
 
 // Cadrage « cover » commun au shader et aux effets 2D. mini = largeur d'image
 // à garder visible, pour que les deux duellistes tiennent sur un écran vertical.
