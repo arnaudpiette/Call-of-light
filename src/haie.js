@@ -1,6 +1,6 @@
 // La haie de bambous : l'illustration 4K découpée en troncs. Au repos elle est identique à l'image ;
 // chaque tronc est une pièce bombée posée à sa propre profondeur, que la lame fait tomber.
-import { Scene, PerspectiveCamera, ShaderMaterial, Mesh, BufferGeometry, BufferAttribute, DoubleSide, Vector2, Vector4 } from 'three';
+import { Scene, PerspectiveCamera, ShaderMaterial, Mesh, PlaneGeometry, BufferGeometry, BufferAttribute, DoubleSide, Vector2, Vector4 } from 'three';
 import TRONCS from './troncs.json';
 import { cadre, borne } from './etat.js';
 
@@ -72,7 +72,7 @@ const pixels = /* glsl */`
   void main(){
     vec4 k=texture2D(uTex,vec2(vP.x/${L.toFixed(1)},1.-vP.y/${HI.toFixed(1)}));float fondu=step(vI.w,.5);
     float lx=vI.x*vI.w*2.,al=mix(smoothstep(.5,4.5,min(lx,vI.w*2.-lx)),1.,fondu)*(uHaut>.5?1.:k.a);
-    vec3 c=k.rgb*mix(.25+.75*vE,smoothstep(.35,1.,uPousse),fondu);
+    vec3 c=k.rgb*mix(.25+.75*vE,smoothstep(.42,1.,uPousse),fondu);
     // la lame éclaire le bois mouillé au passage
     vec3 d=uLame.xyz-vM;float r=dot(d,d);c+=(c*2.6+.012)*vec3(1.,.55,.16)*uLame.w/(1.+r*4.2);
     // bord de coupe : blanc, orange, puis braise
@@ -80,7 +80,7 @@ const pixels = /* glsl */`
     if(uHaut>.5){c+=(vec3(1.,.34,.05)*exp(-e*.05)*.9+vec3(1.,.62,.2)*exp(-e*.22)*1.2)*chaud+vec3(1.,.93,.75)*exp(-e*.5)*vif*1.8;c*=1.-.35*smoothstep(.2,.8,vT)*(1.-exp(-e*.004));}
     else{float clair=smoothstep(.16,.5,k.r),dessus=1.-smoothstep(-2.,8.,vD);c+=vec3(1.,.42,.07)*dessus*(clair*1.1+.22)*chaud+vec3(1.,.9,.7)*dessus*clair*vif;c+=vec3(1.,.36,.05)*exp(-max(vD,0.)*.045)*chaud*.5;}
     if(uHaut<.5&&vT<=0.)al*=step(mix(4.,19.,fondu),vD); // la tranche n'existe pas avant la lame
-    al*=mix(1.,smoothstep(.02,.55,uPousse),fondu)*smoothstep(-1290.,-760.,vP.y)*(1.-fondu*smoothstep(.62,.86,vT)*uHaut); // le haut des troncs se perd dans l'ombre
+    al*=mix(1.,step(.42,uPousse),fondu)*smoothstep(-1290.,-760.,vP.y)*(1.-fondu*smoothstep(.62,.86,vT)*uHaut); // le haut des troncs se perd dans l'ombre
     gl_FragColor=vec4(c,al);}
 `;
 
@@ -100,6 +100,11 @@ export function creerHaie({ temps, tex }) {
   const calques = [['bambous-fond-coupes', fond, 0, 1, 10], ['bambous-fond', fond, 1, 1, 14], ['bambous-coupes', troncs, 0, 14, 14], ['bambous', troncs, 1, 14, 22]].map(([nom, p, haut, nx, ny], i) => {
     const m = new Mesh(maillage(p, haut, nx, ny), matiere(nom, haut)); m.frustumCulled = false; m.renderOrder = i; scene.add(m); return [nom, m];
   });
+
+  // l'image précédente s'éteint sous un seul voile uni ; l'arrière-plan s'allume ensuite dans ce noir, sans raccord visible
+  const voile = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: { uPousse: u.uPousse }, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float uPousse;void main(){gl_FragColor=vec4(0.,0.,0.,smoothstep(.02,.4,uPousse));}' }));
+  voile.frustumCulled = false; voile.renderOrder = -1; scene.add(voile);
 
   // feuilles arrachées par la lame
   {
@@ -137,7 +142,7 @@ export function creerHaie({ temps, tex }) {
   function rendre(rendu, s, mx, my) {
     if (!pret) return;
     k = cadre(R, ratio, 1.07 + .07 * borne(s.coupe), .575, .54, 0); u.uK.value.set(k.x, k.y, k.w, k.h);
-    u.uPousse.value = s.pousse; u.uCoupe.value = s.coupe; u.uChute.value = s.chute;
+    u.uPousse.value = s.pousse; voile.visible = s.coupe <= 0; u.uCoupe.value = s.coupe; u.uChute.value = s.chute;
     const x = lameX(s); u.uLame.value.set((x - .5) * 2 * DEMI * ratio, (.5 - lameY(x)) * 2 * DEMI, 1.15, s.coupe > 0 ? 1.7 * borne(s.coupe * 40) * (1 - borne((s.coupe - .56) * 5)) : 0);
     cam.position.x = mx * .05; cam.position.y = -my * .03;
     rendu.render(scene, cam);
