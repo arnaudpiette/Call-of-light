@@ -57,7 +57,7 @@ function tableau() {
 // sans WebGL, la planche en cours devient le fond de la scène
 let planche = '';
 function illustrer() {
-  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? 'affiche' : 'choc') : s.planche > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : 'pitch';
+  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? 'affiche' : 'choc') : s.planche > .5 && s.coupe > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : s.pousse > .5 ? 'bambous-m' : s.avance < .5 ? 'foret-loin-m' : 'pitch';
   if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
 }
 

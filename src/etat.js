@@ -6,10 +6,9 @@ export const ENTAILLE = { x0: .298, y0: .478, x1: .705, y1: .368 };
 export const COUPE_FINALE = -.62;
 
 export const etat = {
-  dolly: 0,      // avancée de la caméra dans la forêt
+  avance: 0,     // avancée dans la forêt, de l'arche lointaine à l'arche proche
   foret: 0,      // 1 = la forêt est visible derrière la page
-  portail: 0,    // le torii du pitch prend tout l'écran
-  allume: 0,     // la lame traverse le mot PITCH et l'allume
+  allume: 0,     // la lame écrit le mot PITCH
   zoomP: 1,
   prof: 0,       // avancée en relief dans la planche du pitch
   yeux: 0,       // ouverture des yeux rouges dans la brume

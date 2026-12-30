@@ -17,8 +17,8 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 
 1. La manette et le titre sont coupés en deux, le texte d'accroche apparaît.
 2. La page blanche se fend et s'ouvre comme deux feuilles de papier.
-3. La caméra traverse la bambouseraie jusqu'au torii ; la lame allume le mot PITCH.
-4. Une haie de bambous en gros plan se fait trancher de gauche à droite.
+3. La caméra avance d’un seul trait dans la forêt, de l’arche lointaine à l’arche proche ; la lame écrit le mot PITCH.
+4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes, la chasse (mini-jeu), les captures, le salon, puis la fiche du jeu.
 
@@ -35,7 +35,8 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 ## Organisation
 
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
-- `src/monde.js` : forêt, haie et planches en relief (Three.js)
+- `src/monde.js` : forêt et planches en relief (Three.js)
+- `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js`, `src/ui.js` : mini-jeu, interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)

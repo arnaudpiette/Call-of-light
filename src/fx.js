@@ -67,7 +67,7 @@ export function creerFx(canvas, monde) {
     } else tetes.h = null;
 
     // la lame qui allume le mot PITCH, puis les lucioles du torii
-    if (s.portail > 0 && s.planche < .5) {
+    if (s.foret > 0 && s.planche < .5) {
       const p = PLANCHES.pitch, k = cadre(p.ratio, W / H, s.zoomP, p.fx, p.fy, p.mini), X = (v) => ((v - k.x) / k.w) * W, Y = (v) => ((v - k.y) / k.h) * H, E = ENTAILLE;
       const x0 = X(E.x0 - .03), y0 = Y(E.y0 + .009), x1 = X(E.x1 + .06), y1 = Y(E.y1 - .016), a = s.allume, actif = a > 0 && a < 1;
       if (actif) trait(x0, y0, x1, y1, a, 1 - borne((a - .8) * 5), 4 * u + 1.5, '#6dff2c');

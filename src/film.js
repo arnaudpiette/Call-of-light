@@ -10,7 +10,7 @@ Object.assign(etat, { manche: 0, page: 0, lames: { manette: { t: 0, a: 0 }, page
 // étapes atteintes avec la touche Espace, en fraction du film
 const VOILE = 'polygon(-40% -10%, -40% -10%, -80% 110%, -80% 110%)', DEVOILE = 'polygon(-40% -10%, 150% -10%, 110% 110%, -80% 110%)';
 
-export const ETAPES = [.215, .54, .622, .794, .895, 1];
+export const ETAPES = [.19, .545, .622, .794, .895, 1];
 
 export function creerFilm() {
   const film = $('.film'), scene = $('.scene'), papier = $('.page-g .papier');
@@ -43,6 +43,7 @@ export function creerFilm() {
     const a = 56.3 * Math.PI / 180, x = cx + (633 - 704) * u, y = cy + (360 - 480) * u, L = Math.hypot(W, H) * .62;
     Object.assign(etat.lames.manette, { x0: x - Math.cos(a) * L, y0: y - Math.sin(a) * L, x1: x + Math.cos(a) * L, y1: y + Math.sin(a) * L });
     Object.assign(etat.lames.page, { x0: W * .652, y0: -H * .08, x1: W * .348, y1: H * 1.08 });
+    scene.style.setProperty('--tx', `${x}px`); scene.style.setProperty('--ty', `${y}px`); // le trait de lumière suit la même droite
     // la même droite découpe le titre géant
     const at = (Y) => x + (Y - y) / Math.tan(a), h = -H * .2, b = H * 1.2;
     const cg = `polygon(-20% ${h}px, ${at(h) + 1.5}px ${h}px, ${at(b) + 1.5}px ${b}px, -20% ${b}px)`, cd = `polygon(${at(h)}px ${h}px, 120% ${h}px, 120% ${b}px, ${at(b)}px ${b}px)`;
@@ -108,30 +109,40 @@ export function creerFilm() {
   const v = (o, cle, a, b, de, vers, ease) => D(o, a, b, { de: { [cle]: de }, a: { [cle]: vers }, ease });
 
   // 1. la manette
-  gsap.set('.teaser b', { clipPath: VOILE, x: -26 }); gsap.set(mots, { opacity: 0 }); gsap.set([...lettres, ...lettresB], { yPercent: 110, opacity: 0 }); gsap.set('.d1,.d2', { yPercent: 130 }); gsap.set('.titre', { opacity: 0 }); gsap.set('.titre img,.titre .accroche', { clipPath: VOILE }); gsap.set('.titre .bouton', { opacity: 0, y: 22 });
+  gsap.set('.trait', { rotation: -33.7, scaleY: 0, opacity: 0 }); // même pente que la coupe
+  gsap.set(mots, { opacity: 0 }); gsap.set([...lettres, ...lettresB], { yPercent: 110, opacity: 0 }); gsap.set('.d1,.d2', { yPercent: 130 }); gsap.set('.titre', { opacity: 0 }); gsap.set('.titre img,.titre .accroche', { clipPath: VOILE }); gsap.set('.titre .bouton', { opacity: 0, y: 22 });
   tl.to('.genre', { autoAlpha: 0, y: 20, duration: 2 }, 2.4);
   v(L.manette, 't', 2.5, 5.4, 0, 1, 'power3.in'); tl.set(L.manette, { a: 1 }, 2.5); v(L.manette, 'a', 5.5, 8.4, 1, 0, 'power1.in');
   v(e, 'flash', 5, 5.5, 0, 1, 'power2.in'); v(e, 'flash', 5.5, 9, 1, 0, 'power2.out');
   // la coupe, un silence, puis les moitiés se séparent et ne s'arrêtent plus tout à fait
-  v(e, 'manche', 5.4, 7.2, 0, .028, 'power2.out'); v(e, 'manche', 7.2, 17.5, .028, 1, 'power3.out'); v(e, 'derive', 9, 29, 0, 1, 'sine.inOut');
-  tl.fromTo('.teaser b', { clipPath: VOILE, x: -26 }, { clipPath: DEVOILE, x: 0, duration: 4.4, stagger: 1.3, ease: 'power2.out' }, 8.9);
+  v(e, 'manche', 5.4, 7.2, 0, .028, 'power2.out'); v(e, 'manche', 7.2, 17.5, .028, 1, 'power3.out'); v(e, 'derive', 9, 27, 0, 1, 'sine.inOut');
+  // il reste un trait de lumière à l'endroit exact de la coupe ; la phrase en sort, moitié de chaque côté
+  tl.fromTo('.trait', { opacity: 0, scaleY: 1.5 }, { opacity: 1, scaleY: 1, duration: 4, ease: 'power2.out', immediateRender: false }, 6.2);
+  const cache = (g) => `inset(-20% ${g ? 100 : 0}% -20% ${g ? 0 : 100}%)`; // chaque ligne est tirée hors du trait
+  [['.t-1', 1, 9], ['.t-2', 0, 12.2]].forEach(([bloc, g, a]) => [1, 2].forEach((n) => {
+    const l = `${bloc} b:nth-of-type(${n})`, x = () => G.W * (g ? -.03 : .03); gsap.set(l, { clipPath: cache(g) });
+    tl.fromTo(l, { x, clipPath: cache(g) }, { x: 0, clipPath: 'inset(-20% 0% -20% 0%)', duration: 3.6, ease: 'power3.out', immediateRender: false }, a + (n - 1) * .8);
+  }));
+  tl.to('.trait', { opacity: 0, scaleY: 1.25, duration: 2.6, ease: 'power2.in' }, 19.4);
 
   // 2. la page se découpe, on entre
-  tl.set(L.page, { a: 1 }, 23.5); v(L.page, 't', 23.5, 26, 0, 1, 'power3.in'); v(L.page, 'a', 26.1, 29, 1, 0, 'power1.in');
-  tl.set(e, { foret: 1 }, 23); v(e, 'flash', 25.6, 26.1, 0, 1, 'power2.in'); v(e, 'flash', 26.1, 29.5, 1, 0, 'power2.out');
-  v(e, 'page', 26, 28, 0, .011, 'power2.out'); v(e, 'page', 28, 38.4, .011, 1, 'power2.in');
-  v(e, 'dolly', 26, 45, 0, 1, 'sine.in'); v(e, 'yeux', 30, 38, 0, 1);
+  tl.set(L.page, { a: 1 }, 20.6); v(L.page, 't', 20.6, 23, 0, 1, 'power3.in'); v(L.page, 'a', 23.1, 26, 1, 0, 'power1.in');
+  tl.set(e, { foret: 1 }, 20); v(e, 'flash', 22.6, 23.1, 0, 1, 'power2.in'); v(e, 'flash', 23.1, 26.5, 1, 0, 'power2.out');
+  v(e, 'page', 23, 25, 0, .011, 'power2.out'); v(e, 'page', 25, 35, .011, 1, 'power2.in');
+  v(e, 'yeux', 26, 31, 0, 1);
+  // la marche commence dans la fente, puis on file vers l'arche et on freine devant elle
+  v(e, 'avance', 23, 34, 0, .13, 'sine.in'); v(e, 'avance', 34, 42.5, .13, 1, 'sine.inOut');
 
   // 3. le pitch
-  tl.set('.pitch', { visibility: 'visible' }, 36);
-  v(e, 'portail', 33.5, 39.5, 0, 1); v(e, 'zoomP', 33.5, 56, .94, 1.08, 'sine.out'); v(e, 'zoomP', 56, 65, 1.08, 1.4, 'power1.in'); v(e, 'prof', 33.5, 65, -.22, .3);
-  v(e, 'allume', 40, 43.2, 0, 1, 'power1.in');
-  tl.fromTo(mots, { opacity: 0 }, { opacity: 1, duration: .9, stagger: 9 / mots.length }, 43);
-  tl.to('.pitch', { scale: 1.12, opacity: 0, duration: 3.4, ease: 'power2.in' }, 55.2); tl.set('.pitch', { visibility: 'hidden' }, 58.8);
+  tl.set('.pitch', { visibility: 'visible' }, 42);
+  v(e, 'zoomP', 42.5, 56, 1, 1.07, 'sine.inOut'); v(e, 'zoomP', 56, 65, 1.07, 1.45, 'power1.in'); v(e, 'prof', 42.5, 65, 0, .3, 'sine.in');
+  v(e, 'allume', 42, 45, 0, 1, 'power1.in');
+  tl.fromTo(mots, { opacity: 0 }, { opacity: 1, duration: .9, stagger: 8.4 / mots.length }, 44.6);
+  tl.to('.pitch', { scale: 1.12, opacity: 0, duration: 3.2, ease: 'power2.in' }, 55.4); tl.set('.pitch', { visibility: 'hidden' }, 58.8);
 
   // 4. la haie monte, puis se fait trancher
-  v(e, 'pousse', 55.6, 63, 0, 1, 'sine.inOut'); tl.set(e, { planche: 1, zoom: 1.2 }, 62.6);
-  v(e, 'coupe', 62.6, 75.4, 0, 1); v(e, 'chute', 69.4, 76.2, 0, 1); v(e, 'zoom', 63, 80, 1.2, 1.04, 'sine.inOut');
+  v(e, 'pousse', 55.4, 62.5, 0, 1); tl.set(e, { planche: 1, zoom: 1.2 }, 62.6);
+  v(e, 'coupe', 62.6, 75.4, 0, 1); v(e, 'chute', 71.4, 77.4, 0, 1); v(e, 'zoom', 63, 80, 1.2, 1.04, 'sine.inOut');
 
   // 5. le duel
   v(e, 'duo', 64.5, 78.2, 0, 1, 'power1.in'); v(e, 'contact', 78, 78.3, 0, 2.6, 'power2.in'); v(e, 'contact', 78.3, 80, 2.6, 1, 'power2.out'); v(e, 'contact', 81.6, 82.7, 1, 0);
