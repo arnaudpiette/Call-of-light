@@ -102,12 +102,20 @@
   <section class="chasse" id="chasse" aria-labelledby="t-chasse">
     <canvas class="arene" aria-hidden="true"></canvas>
     <div class="chasse-texte">
-      <h2 id="t-chasse">Échauffez-vous.<br>Tranchez-en 30.</h2>
-      <p role="status">Vous avez dix secondes. Passez la lame sur les monstres, épargnez le panda : il n’a rien fait.</p>
+      <h2 id="t-chasse">Un trait.<br>Une entaille.</h2>
+      <p role="status">Chaque monstre porte un trait de lumière. Tranchez dans ce sens, sinon la lame rebondit. Trois vies, et on ne touche pas au panda.</p>
+      <form class="signature" hidden>
+        <label for="lettres">Vos trois lettres</label>
+        <input id="lettres" name="nom" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <button class="bouton" type="submit"><span>Signer le record</span></button>
+      </form>
       <button class="bouton" type="button" data-chasse><span>Lancer la chasse</span></button>
     </div>
-    <p class="chrono" aria-hidden="true"><span></span><i></i></p>
-    <p class="score" aria-hidden="true"></p>
+    <p class="vies" aria-hidden="true"><i></i><i></i><i></i></p>
+    <p class="score" aria-hidden="true"><b></b><span></span></p>
+    <p class="annonce" aria-hidden="true"></p>
+    <p class="consigne" aria-hidden="true"></p>
+    <p class="record" hidden></p>
   </section>
 
   <section class="captures" id="captures" aria-labelledby="t-captures">
