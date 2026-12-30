@@ -1,10 +1,10 @@
 import { calme, tactile } from './etat.js';
 
 // Le curseur est une lame : un geste vif laisse une entaille lumineuse.
-export function creerLame(canvas, sons) {
+export function creerLame(canvas) {
   if (calme || tactile) { canvas.remove(); return { dessiner() {} }; }
-  const c = canvas.getContext('2d'); const T = []; let dernier = 0, vide = true;
-  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { const n = performance.now(), p = T[T.length - 1]; T.push({ x: e.clientX, y: e.clientY, t: n }); if (p) { const v = Math.hypot(e.clientX - p.x, e.clientY - p.y) / Math.max(4, n - p.t); if (v > 4.2 && n - dernier > 420) { dernier = n; sons.jouer('geste'); } } } }, { passive: true });
+  const c = canvas.getContext('2d'); const T = []; let vide = true;
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') T.push({ x: e.clientX, y: e.clientY, t: performance.now() }); }, { passive: true });
   function dessiner(maintenant) {
     while (T.length && maintenant - T[0].t > 190) T.shift();
     if (T.length < 3) { if (!vide) { c.clearRect(0, 0, canvas.width, canvas.height); vide = true; } return; }

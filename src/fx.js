@@ -1,16 +1,16 @@
-import { ENTAILLE, poseDuel, etat, borne, cadre, calme } from './etat.js';
-import { PLANCHES } from './monde.js';
+import { ENTAILLE, etat, borne, cadre, calme } from './etat.js';
+import { PLANCHES, pointImpact } from './monde.js';
 
-// Couche 2D au-dessus de la scène : traits de lame, étincelles, éclairs, braises, pétales.
+// Couche 2D au-dessus de la scène : traits de lame, étincelles, braises, pétales.
 export function creerFx(canvas, monde) {
   const c = canvas.getContext('2d'); let W = 0, H = 0, D = 1;
-  const P = []; const tetes = {}; let bolts = [], tBolt = 0;
+  const P = []; const tetes = {}; let tImpact = 0;
   const taille = () => { const w = canvas.clientWidth, h = canvas.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H || canvas.width !== Math.round(w * D)) { W = w; H = h; canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); } };
 
-  function gerbe(x, y, n, dx, dy, teinte, force = 1) {
+  function gerbe(x, y, n, dx, dy, teinte, force = 1, fin = 1) {
     for (let i = 0; i < n && P.length < 420; i++) {
       const a = Math.atan2(dy, dx) + (Math.random() - .5) * 2.4, v = (120 + Math.random() * 620) * force;
-      P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, g: 900, vie: .35 + Math.random() * .6, t: 0, r: .6 + Math.random() * 1.7, c: teinte, k: 0 });
+      P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, g: 900, vie: .35 + Math.random() * .6, t: 0, r: (.6 + Math.random() * 1.7) * fin, c: teinte, k: 0 });
     }
   }
   // un trait effilé : pointe vive, traîne qui s'amincit
@@ -23,12 +23,6 @@ export function creerFx(canvas, monde) {
     c.globalAlpha = a * .16; c.fillStyle = halo; lame(ep * 9); lame(ep * 5);
     c.globalAlpha = a * .75; lame(ep * 1.9); c.globalAlpha = a; c.fillStyle = coeur; lame(ep * .95);
   }
-  function eclair(x, y, a, L, ep, prof = 0) {
-    const pts = [[x, y]]; let ang = a; const n = 9;
-    for (let i = 1; i <= n; i++) { ang = a + (Math.random() - .5) * 1.5; const s = L / n * (.6 + Math.random() * .8); x += Math.cos(ang) * s; y += Math.sin(ang) * s; pts.push([x, y]); if (prof < 2 && Math.random() < .22) eclair(x, y, ang + (Math.random() - .5) * 1.7, L * .42, ep * .55, prof + 1); }
-    bolts.push({ pts, ep });
-  }
-  const chemin = (pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
 
   // tête de lame : étincelles proportionnelles au chemin parcouru, donc à la vitesse du scroll
   function suivre(id, x, y, actif, teinte) {
@@ -57,15 +51,15 @@ export function creerFx(canvas, monde) {
       if (!calme && s.pousse < .5 && P.length < 90 && Math.random() < .16) P.push({ x: W * (.5 + (Math.random() - .5) * .8), y: H * (.45 + Math.random() * .5), vx: (Math.random() - .5) * 26, vy: -8 - Math.random() * 26, g: -2, vie: 3 + Math.random() * 3, t: 0, r: .7 + Math.random() * 1.5, c: '#b9ff57', k: 1 });
     } else tetes.t = null;
 
-    // point d'impact du duel
+    // point d'impact du duel : la lumière est dans le shader (energie, monde.js), ici seulement les étincelles
     if (s.eclairs > .01 || s.contact > .01) {
-      const p = PLANCHES.choc, k = cadre(p.ratio, W / H, 1.04, p.fx, p.fy, p.mini), croix = s.eclairs < .01, x = croix ? W / 2 : ((.5175 - k.x) / k.w) * W, y = croix ? H * (.5 + poseDuel(W / H, 1).yc) : ((.487 - k.y) / k.h) * H, e = croix ? s.contact * .85 : s.eclairs;
-      if (t - tBolt > .07) { tBolt = t; bolts = []; const n = calme ? 0 : 2 + Math.floor(Math.random() * 4 * e); for (let i = 0; i < n; i++) eclair(x, y, Math.random() * 6.28, (.22 + Math.random() * .42) * Math.min(W, H * 1.3) * e, 1.6 * u + .8); if (!calme && Math.random() < .6) gerbe(x, y, 9 * e, Math.random() - .5, -.6, Math.random() < .5 ? '#c79bff' : '#ffb046', .9); }
-      const r = Math.min(W, H) * (.34 + .05 * Math.sin(t * 31)) * e, gr = c.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(255,246,255,.95)'); gr.addColorStop(.06, 'rgba(226,190,255,.75)'); gr.addColorStop(.22, 'rgba(140,70,255,.13)'); gr.addColorStop(1, 'rgba(90,40,200,0)');
-      c.globalAlpha = e; c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2);
-      c.lineJoin = 'round'; c.lineCap = 'round';
-      for (const b of bolts) { c.globalAlpha = .22 * e; c.strokeStyle = '#9a55ff'; c.lineWidth = b.ep * 7; chemin(b.pts); c.globalAlpha = .95 * e; c.strokeStyle = '#f3e6ff'; c.lineWidth = b.ep; chemin(b.pts); }
+      const i = pointImpact(W / H), x = i.x * W, y = i.y * H;
+      if (!calme && t - tImpact > .09) { tImpact = t; const sg = Math.random() < .5 ? -1 : 1; if (Math.random() < .7) gerbe(x, y, 5 * i.e, sg, -.35, i.croix && sg < 0 ? '#ffb46a' : '#cfa8ff', .75, .62); }
+      if (!monde.rendre) { // sans WebGL : une simple lueur
+        const r = Math.min(W, H) * .4, gr = c.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(255,240,255,.8)'); gr.addColorStop(.05, 'rgba(214,170,255,.45)'); gr.addColorStop(.25, 'rgba(140,70,255,.14)'); gr.addColorStop(1, 'rgba(90,40,200,0)');
+        c.globalAlpha = i.e; c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2);
+      }
     }
 
     // braises et pétales : la scène respire même sans scroll

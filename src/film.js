@@ -10,7 +10,7 @@ Object.assign(etat, { manche: 0, page: 0, lames: { manette: { t: 0, a: 0 }, page
 // étapes atteintes avec la touche Espace, en fraction du film
 export const ETAPES = [.215, .54, .645, .794, .895, 1];
 
-export function creerFilm(sons) {
+export function creerFilm() {
   const film = $('.film'), scene = $('.scene'), papier = $('.page-g .papier');
 
   // débris : ajoutés avant la copie, pour exister dans les deux moitiés de page
@@ -140,10 +140,6 @@ export function creerFilm(sons) {
   tl.set('.titre', { visibility: 'visible' }, 94.5);
   tl.fromTo('.titre > *', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 2.6, stagger: .5, ease: 'power3.out' }, 94.8);
   tl.to({}, { duration: .1 }, 99.9);
-
-  // sons déclenchés aux passages de lame, dans les deux sens
-  const coups = [[.058, 'lame'], [.264, 'page'], [.418, 'lame'], [.655, 'bambou'], [.782, 'choc'], [.816, 'choc'], [.93, 'lame']]; let avant = 0;
-  tl.scrollTrigger && ScrollTrigger.create({ trigger: film, start: 'top top', end: 'bottom bottom', onUpdate: (st) => { for (const [x, n] of coups) if ((avant - x) * (st.progress - x) < 0) sons.jouer(n); avant = st.progress; } });
 
   return { peindre, tl, film, mesurer };
 }

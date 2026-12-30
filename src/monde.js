@@ -18,6 +18,14 @@ export const PLANCHES = {
   affiche: { ratio: 2000 / 1562, fx: .5, fy: .40, mini: .70, large: 1.3 },
 };
 
+// Où les lames se touchent (0–1 à l'écran) et avec quelle force : les deux héros croisés,
+// puis la planche du choc. Partagé par le shader et les étincelles 2D.
+export function pointImpact(r) {
+  if (etat.eclairs < .01) { const o = poseDuel(r, 1); return { croix: true, x: .5, y: .5 + o.yc, e: etat.contact * .9, taille: .88 / o.h }; }
+  const p = PLANCHES.choc, k = cadre(p.ratio, r, 1.04, p.fx, p.fy, p.mini);
+  return { croix: false, x: (.5175 - k.x) / k.w, y: (.487 - k.y) / k.h, e: etat.eclairs, taille: Math.max(1, k.h) };
+}
+
 export function creerMonde(canvas) {
   const rendu = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   rendu.autoClear = false;
@@ -283,13 +291,13 @@ export function creerMonde(canvas) {
     uCA: { value: new Vector4() }, uCB: { value: new Vector4() }, uR: { value: 1 }, uM: { value: new Vector2() }, uG: { value: new Vector2(1, 1) },
     uL: { value: new Vector4() }, uFente: { value: 0 }, uOuvre: { value: 0 }, uTeinte: { value: new Vector3() }, uImpact: { value: 0 },
     uPitch: { value: new Vector2() }, uProf: { value: 0 }, uPort: { value: 1 },
-    uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() },
+    uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() }, uChoc: { value: new Vector4() }, uTaille: { value: 1 },
   };
   const { x0: eX0, x1: eX1 } = ENTAILLE;
   ecran.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     uniforms: uP, depthTest: false, depthWrite: false, transparent: true,
     vertexShader: `varying vec2 vU;void main(){vU=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `${bruit} varying vec2 vU;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uPort;uniform vec2 uPitch;
+    fragmentShader: `${bruit} varying vec2 vU;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uPort;uniform vec2 uPitch;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain){
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
         for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
@@ -319,6 +327,28 @@ export function creerMonde(canvas) {
         vec2 o=uM*.014;vec4 d=heros(uHD,vec2(1.-(q.x+o.x*.7-uRD.x)/uRD.z,(q.y+o.y*.7-uRD.y)/uRD.w),2.);c=mix(c,d.rgb*1.12,d.a);
         vec4 a=heros(uHA,vec2((q.x+o.x-uRA.x)/uRA.z,(q.y+o.y-uRA.y)/uRA.w),0.);c=mix(c,a.rgb*1.05,a.a);
         return c;}
+      // énergie au croisement des lames : aucun trait dessiné, seulement de la lumière qui s'effile
+      float anneau(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,n),b=mod(i.x+1.,n);
+        return mix(mix(h2(vec2(a,i.y)),h2(vec2(b,i.y)),f.x),mix(h2(vec2(a,i.y+1.)),h2(vec2(b,i.y+1.)),f.x),f.y);}
+      vec3 energie(vec3 c,vec2 r,float e,float froid){
+        float d=length(r)+1e-4,a=atan(r.y,r.x)/6.28318+.5,ld=log(d*9.+.3),x=abs(r.x);
+        float w=fbm(r*4.5+vec2(uT*.22,-uT*.4))-.47,puls=.8+.4*bruit(vec2(uT*4.,3.));
+        float y=r.y+(froid>.5?(r.x<0.?.10*sin(x*5.)*x:-.24*x):.42*x);            // axe des deux lames
+        vec3 teinte=mix(vec3(1.,.40,.08),vec3(.56,.20,1.),max(froid*.92,smoothstep(-.26,.26,r.x+w*.5)));
+        // la scène reçoit la lumière : brume, chapeaux et tissus s'éclairent
+        c*=1.+teinte*e*puls*(.95*exp(-d*5.5)+.30*exp(-d*2.4));
+        // filaments : ils partent du point d'impact et se tordent comme une flamme
+        float v=fbm(r*15.+vec2(-uT*.7,uT*.9))-.47;
+        float n=anneau(vec2(a*9.+w*2.2+v*.6,ld*.8-uT*.8),9.)*.68+anneau(vec2(a*21.+w*4.+v*1.3,ld*1.9-uT*1.6),21.)*.32;
+        float axe=exp(-abs(y+w*.10)*(9.+5.*x)),f=.017/(abs(n-.5)+.017),vie=smoothstep(.36,.68,bruit(vec2(r.x*9.+w*3.,r.y*9.-uT*1.3))+.22*exp(-d*14.));
+        float fil=f*f*vie*(exp(-d*7.5)*1.25+axe*exp(-x*3.8)*1.5)*smoothstep(.0,.05,d);
+        // gaine de plasma qui court le long des lames
+        float g=fbm(vec2(x*6.-uT*1.5,y*13.+w*4.)),gaine=exp(-abs(y+w*.07)*26.)*exp(-x*4.6)*smoothstep(.28,.75,g);
+        // voile de lumière dans la brume
+        float voile=exp(-d*4.2)*(.35+.9*fbm(r*3.2+w*1.4-vec2(0.,uT*.18)));
+        float coeur=exp(-d*d*5200.)*1.5+exp(-d*46.)*.7,raie=exp(-abs(r.y)*260.)*exp(-x*6.)*.4;
+        vec3 l=teinte*(fil*1.5+gaine*1.35+voile*.17+exp(-d*15.)*.4+raie)+vec3(1.,.93,.97)*(pow(fil,2.)*.75+gaine*gaine*.55+coeur+raie*.5);
+        l*=e*puls;return c+(1.-exp(-l))*(1.-c*.55);}
       void main(){
         vec2 p=(vU-.5)*vec2(uR,1.);vec2 t=vec2(cos(uL.z),sin(uL.z)),n=vec2(-t.y,t.x);
         float d=dot(p-uL.xy,n),l=dot(p-uL.xy,t);float cote=d<0.?-1.:1.;
@@ -332,6 +362,7 @@ export function creerMonde(canvas) {
         float fin=1.-smoothstep(.15,.75,uOuvre);
         c+=(vec3(1.,.93,.75)*exp(-e*520.)*2.2+uTeinte*(exp(-e*55.)*.85+exp(-e*11.)*.28))*trace*fin;
         float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=(uPitch.x>.5?vec3(.02,.075,.04):vec3(.05,.045,.08))*smoothstep(.4,.9,br)*.5;
+        if(uChoc.z>.004)c=energie(c,(p-uChoc.xy)*uTaille,uChoc.z,uChoc.w);
         if(uImpact>0.){float g=dot(c,vec3(.4,.35,.25));float s=smoothstep(.10,.14,g+.04*bruit(vU*90.));c=mix(c,mix(vec3(1.,.98,.95),vec3(.02,.0,.05),s),uImpact);}
         // le torii se dévoile depuis son ouverture lumineuse
         float voile=1.;if(uPort<1.){float r=length((vU-vec2(.5,.43))*vec2(uR,1.))/length(vec2(uR*.5,.57));voile=1.-smoothstep(uPort*1.6-.6,uPort*1.6,r+.18*(fbm(vU*4.+uT*.1)-.5));c+=vec3(.12,.4,.16)*voile*(1.-voile)*1.2;}
@@ -372,7 +403,7 @@ export function creerMonde(canvas) {
         if (!T.pitch) chargerPlanches();
         const A = PLANCHES.pitch; vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoomP, A.fx, A.fy, A.mini)); uP.uCB.value.copy(uP.uCA.value);
         uP.uA.value = uP.uB.value = T.pitch; uP.uZA.value = uP.uZB.value = T.pitchz; uP.uR.value = ratio; uP.uG.value.set(1, 1); uP.uM.value.set(souris.lx * 1.5, souris.ly * 1.5);
-        uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uPitch.value.set(1, s.allume); uP.uProf.value = calme ? 0 : s.prof; uP.uPort.value = s.portail;
+        uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uChoc.value.z = 0; uP.uPitch.value.set(1, s.allume); uP.uProf.value = calme ? 0 : s.prof; uP.uPort.value = s.portail;
         rendu.render(ecran, camO);
       }
     } else {
@@ -388,6 +419,7 @@ export function creerMonde(canvas) {
       uP.uFente.value = s.fente; uP.uOuvre.value = s.ouvre; uP.uImpact.value = calme ? 0 : s.impact;
       uP.uDuo.value = deux ? 0 : 1;
       if (!deux) { const o = poseDuel(ratio, s.duo); uP.uHA.value = T.amaterasu; uP.uHD.value = T.double; uP.uRA.value.set(...o.a); uP.uRD.value.set(...o.d); uP.uCroix.value.set(0, o.yc); }
+      const i = pointImpact(ratio); uP.uChoc.value.set((i.x - .5) * ratio, i.y - .5, i.e, i.croix ? 0 : 1); uP.uTaille.value = i.taille;
       rendu.render(ecran, camO);
     }
     if (s.pousse > 0 && s.chute < 1) {

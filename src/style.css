@@ -45,13 +45,14 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .bouton-grand{font-size:clamp(1.15rem,1.7vw,1.8rem)}
 
 /* en-tête et affichage tête haute */
-.tete{position:fixed;z-index:60;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;padding:18px var(--marge) 0;pointer-events:none}
+.tete{position:fixed;z-index:60;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px var(--marge) 0;pointer-events:none}
 .tete>*{pointer-events:auto}
-.tete-logo img{width:118px;height:auto;margin:-14px 0 0 -14px;transition:opacity .4s}
+/* calé sur les lettres du logo, pas sur les marges transparentes du fichier */
+.tete-logo{--l:156px;height:44px;display:flex;align-items:center}
+.tete-logo img{flex:none;max-width:none;width:var(--l);height:auto;margin-left:calc(var(--l)*-.1617);transform:translateY(calc(var(--l)*.107));transition:opacity .4s}
 .sur-papier .tete-logo{visibility:hidden}
 .tete-actions{display:flex;gap:26px;align-items:center}
-.son{font-weight:700;font-size:.92rem;white-space:nowrap;text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px;transition:color .3s;min-height:44px}
-.sur-papier .son,.sur-papier .ath{color:var(--encre)}
+.sur-papier .ath{color:var(--encre)}
 .ath{position:fixed;z-index:60;inset:auto var(--marge) 22px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;transition:opacity .4s,color .3s;font-size:.92rem;font-weight:700}
 .ath.cache{opacity:0}
 .ath-touche{display:flex;gap:.7em;align-items:center}
@@ -191,7 +192,6 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .fin h2{font-size:clamp(1.5rem,2.95vw,3.6rem)}
 #jouer{scroll-margin-top:110px}
 .tete .bouton{transition:opacity .3s,visibility .3s}
-.au-bout .son{visibility:hidden}
 .au-bout .tete .bouton{opacity:0;visibility:hidden}
 .fin-texte p{margin:1.1em 0 1.4em;font-size:clamp(1.05rem,1.3vw,1.3rem)}
 .edition{width:100%;height:auto;mix-blend-mode:multiply;filter:brightness(1.02) contrast(1.03)}
@@ -268,8 +268,8 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .journal{left:var(--marge);bottom:74px}
   table,tbody,tr,td,tbody th{display:block}thead{display:none}
   tbody th{width:auto;padding:.8em 0 .1em}td{padding:0 0 .5em}td:last-child::before{content:'Conseillé : '}
-  .tete{padding-top:12px}.tete-logo img{width:92px}.tete-actions{gap:14px}
-  .bouton-petit{font-size:.8rem;padding:1em 1.3em}.son{font-size:.86rem}
+  .tete{padding-top:12px}.tete-logo{--l:124px}.tete-actions{gap:14px}
+  .bouton-petit{font-size:.8rem;padding:1em 1.3em}
   .arme:last-child .arme-texte{right:46%}
   .chasse-texte{top:20%;transform:none}.joue .chasse-texte{transform:translateX(-40px)}
 }

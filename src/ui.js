@@ -2,11 +2,11 @@ import { base, calme, borne } from './etat.js';
 import { BOUTIQUE } from './config.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-export function creerUi(lenis, sons) {
+export function creerUi(lenis) {
   // choix d'arme : clic, survol prolongé ou touches 1 à 4
   const armes = $$('.arme'), secArmes = $('.armes');
   let survol = 0;
-  const choisir = (i) => { clearTimeout(survol); survol = 0; if (armes[i].getAttribute('aria-pressed') === 'true') return; armes.forEach((a, j) => a.setAttribute('aria-pressed', i === j)); sons.jouer('lame'); };
+  const choisir = (i) => { clearTimeout(survol); survol = 0; if (armes[i].getAttribute('aria-pressed') === 'true') return; armes.forEach((a, j) => a.setAttribute('aria-pressed', i === j)); };
   const visible = () => { const r = secArmes.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > innerHeight * .4; };
   // survol : seul un vrai mouvement compte, pas la page qui défile sous un curseur immobile
   armes.forEach((a, i) => {
@@ -33,7 +33,7 @@ export function creerUi(lenis, sons) {
     const E = [[0, .08, 'Affûtage de la lame'], [1100, .37, 'Extinction du salon'], [2300, .72, 'Réveil des monstres'], [3500, .99, '99 %. Quelqu’un a marché sur le câble.']];
     btn.setAttribute('role', 'button');
     btn.addEventListener('click', (e) => {
-      e.preventDefault(); ouvrir(lan); sons.jouer('page'); minuteurs.forEach(clearTimeout);
+      e.preventDefault(); ouvrir(lan); minuteurs.forEach(clearTimeout);
       requestAnimationFrame(() => requestAnimationFrame(() => lan.classList.add('ferme-lame')));
       minuteurs = E.map(([t, v, m]) => setTimeout(() => { barre.style.transition = calme ? 'none' : 'transform .9s cubic-bezier(.7,0,.2,1)'; barre.style.transform = `scaleX(${v})`; etape.textContent = m; }, t + 500));
     });

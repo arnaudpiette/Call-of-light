@@ -37,7 +37,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt, haie et planches en relief (Three.js)
 - `src/fx.js` : lames, étincelles, éclairs, braises
-- `src/chasse.js`, `src/ui.js`, `src/sons.js` : mini-jeu, interface, sons synthétisés
+- `src/chasse.js`, `src/ui.js` : mini-jeu, interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)
 
 Sans WebGL, la page affiche les planches en images fixes. Avec « réduire les animations », les effets sont coupés.

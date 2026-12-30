@@ -7,7 +7,6 @@ import { creerMonde } from './monde.js';
 import { creerFx } from './fx.js';
 import { creerFilm, ETAPES } from './film.js';
 import { creerLame } from './lame.js';
-import { creerSons } from './sons.js';
 import { creerChasse } from './chasse.js';
 import { creerUi } from './ui.js';
 import { entailler } from './entaille.js';
@@ -20,11 +19,10 @@ gsap.ticker.lagSmoothing(0);
 const lenis = calme ? null : new Lenis({ lerp: .11, wheelMultiplier: .9, anchors: { duration: 1.6 } });
 lenis?.on('scroll', ScrollTrigger.update);
 
-const sons = creerSons($('.son'));
 let monde;
 try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
-const film = creerFilm(sons), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
-const lame = creerLame($('.lame'), sons), chasse = creerChasse($('.chasse'), sons), ui = creerUi(lenis, sons);
+const film = creerFilm(), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
+const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), ui = creerUi(lenis);
 
 addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 

@@ -4,7 +4,7 @@ import { titrer } from './entaille.js';
 // Mini-jeu : les monstres sautent, la lame du curseur (ou le doigt) les coupe le long du geste.
 const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
 const BUT = 10;
-export function creerChasse(section, sons) {
+export function creerChasse(section) {
   const cv = section.querySelector('canvas'), c = cv.getContext('2d'), score = section.querySelector('.score'), titre = section.querySelector('h2'), texte = section.querySelector('.chasse-texte p'), bouton = section.querySelector('[data-chasse]');
   const S = []; let W = 0, H = 0, D = 1, joue = false, pts = 0, prochain = 0, vues = false, prec = null, msg = 0;
   const V = [], B = [], E = [];
@@ -19,7 +19,7 @@ export function creerChasse(section, sons) {
   function finir() { joue = false; section.classList.remove('joue'); titrer(titre, 'Dix sur dix.<br>La lame est chaude.'); texte.textContent = 'Le panda vous remercie. Il a un canapé à retrouver.'; bouton.firstElementChild.textContent = 'Rejouer'; score.textContent = ''; }
   bouton.addEventListener('click', () => { joue = true; pts = 0; prochain = 0; score.textContent = `0/${BUT}`; section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); });
   function trancher(v, a) {
-    const n = [-Math.sin(a), Math.cos(a)]; sons.jouer('tranche');
+    const n = [-Math.sin(a), Math.cos(a)];
     if (v.im.n === 'panda' && joue) { pts = Math.max(0, pts - 1); score.textContent = 'Pas le panda !'; msg = performance.now() + 900; } else if (joue) { pts++; score.textContent = `${pts}/${BUT}`; if (pts >= BUT) setTimeout(finir, 700); }
     for (const s of [-1, 1]) B.push({ ...v, s, ca: a - v.a, vx: v.vx + n[0] * s * 190, vy: v.vy * .35 + n[1] * s * 190 - 60, va: v.va + s * 1.7, t: 0 });
     E.push({ x: v.x, y: v.y, a, l: v.h * 1.5, t: 0 });
