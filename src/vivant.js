@@ -13,6 +13,8 @@ const VUES = {
   'arme-2': { mode: 4, force: 1.25, brume: .55, ton: [.22, .34, .62], teinte: [.24, .56, 1, 2], foyer: [.58, .66], heros: [.395, .50, .10, .20] },
   'arme-3': { mode: 5, force: 1.25, brume: .60, ton: [.24, .50, .42], teinte: [.42, 1, .28, 2], foyer: [.567, .53], heros: [.215, .60, .11, .23] },
   'arme-4': { mode: 6, force: 1.35, brume: .55, ton: [.36, .32, .42], teinte: [1, .13, .11, 2], foyer: [.50, .437], heros: [.29, .60, .17, .33] },
+  // image finale : le bouton « Jouer maintenant » attise le feu quand on l'approche
+  final: { mode: 7, force: 1.1, brume: .40, ton: [.66, .40, .20], teinte: [1, .46, .08, 1] },
 };
 const FRAG = `#version 300 es
 precision highp float;
@@ -108,8 +110,42 @@ void arme(){
   k+=aj*(1.-clamp(k,0.,1.)*.8)*(.45+.55*uEclat);
   // arme au repos : assourdie, mais jamais éteinte
   float g=dot(k,vec3(.3,.55,.15));sortie=vec4(mix(mix(vec3(g),k,.55)*.62,k,uEclat),1.);}
+// ── image finale ──
+// regards des monstres : œil gauche et œil droit, relevés sur l'illustration
+const vec4 YEUX[11]=vec4[11](vec4(.6680,.2065,.6857,.1968),vec4(.7339,.3093,.7513,.3030),vec4(.2552,.4185,.2682,.4148),vec4(.3182,.4574,.3315,.4583),vec4(.3555,.3032,.3638,.3023),vec4(.3589,.3778,.3659,.3778),vec4(.6276,.2852,.6328,.2847),vec4(.6617,.3296,.6688,.3290),vec4(.6917,.3481,.7005,.3454),vec4(.2831,.4930,.2911,.4917),vec4(.3719,.4514,.3807,.4514));
+void finale(){
+  vec2 u=uCadre.xy+vU*uCadre.zw,A=vec2(uAsp,1.),q=u*A,p=u;float t=uTemps;
+  float ener=textureLod(uE,vec2(u.x,1.-u.y),3.5).r,logo=smoothstep(.335,.365,u.x)*smoothstep(.665,.635,u.x)*smoothstep(.555,.585,u.y)*smoothstep(.815,.785,u.y);
+  float decor=max(smoothstep(.15,.23,abs(u.x-.5)),smoothstep(.16,.10,u.y))*(1.-smoothstep(.02,.16,ener))*(1.-logo);
+  vec2 w=nappe(q*.7+vec2(t*.018,0.)).rg-.5;p+=w*.013*decor;
+  float lo=niveau(uT,uCadre.w);vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
+  // la fumée passe derrière le torii et prend sa lumière
+  float br=brume(q*1.15,t*1.7),b2=brume(q*1.9+.37,t*2.4),zone=(.15+.85*decor)*(1.-logo);
+  k*=1.+(br-.5)*uBrume*.9*zone;k+=uTon*(br*.65+b2*.35)*uBrume*zone*(.06+1.5*lu)*(1.-k);
+  // le portail vacille comme un feu et éclaire toute la scène
+  float va=nappe(vec2(t*.23,.37)).r;k*=1.+vec3(.62,.36,.12)*lueur((u-vec2(.5,.38))*A,4.5)*((va-.45)*1.5+uEveil*.55)*(1.-logo);
+  vec3 net=k;k=vif(uT,uE,p,uAsp,k,uForce*(1.+uEveil*.55),uTeinte,t,lo);k=mix(k,net,logo*.9);vec3 aj=vec3(0.);
+  // une décharge part de la garde et file jusqu'à la pointe du sabre
+  {float s=(u.x-.495)/.208,y=.4421+.165*s-.12*s*s,d=abs(u.y-y),g=fract(t*.30)*1.7-.2,e=s-g,c=exp(-abs(e)*(e>0.?26.:6.))*smoothstep(-.02,.04,s)*smoothstep(1.03,.97,s);
+    aj+=vec3(1.,.62,.20)*exp(-d*34.)*c*.7+vec3(1.,.93,.75)*exp(-d*d*9000.)*c*.8;}
+  // logo : l'étoile bat, les lettres brûlent, un reflet les balaie, puis la coupe se rallume
+  {vec2 f=(u-vec2(.5,.565))*A;float bat=pow(.5+.5*sin(t*2.1),3.),r=length(f);
+    aj+=vec3(1.,.70,.26)*(lueur(f,420.)*(.18+.55*bat)+(exp(-abs(f.y)*170.-abs(f.x)*11.)+exp(-abs(f.x)*170.-abs(f.y)*11.))*(.10+.45*bat+.4*uEveil));
+    float g=fract(t*.334);aj+=vec3(1.,.56,.14)*exp(-abs(r-g*.55)*(46.-26.*g))*(1.-g)*(1.-g)*smoothstep(0.,.1,g)*.34*(1.-logo*.7);
+    float m=smoothstep(.42,.72,dot(k,vec3(.35,.5,.15)))*logo,tour=fract(t*.17),x=u.x-(u.y-.68)*-.55,b=(x-(.28+tour*.95))*24.;
+    k*=1.+m*(nappe(q*1.2+vec2(0.,t*.07)).g-.45)*.75;aj+=vec3(1.,.90,.62)*m*exp(-b*b)*.95;
+    vec2 a=vec2(.3385,.7361)*A,z=vec2(.6615,.6366)*A-a;float l=length(z),h=dot(q-a,z)/(l*l),d=abs(dot(q-a,vec2(-z.y,z.x)))/l,c=fract(t*.17+.42)*2.2-.2,e=h-c;
+    aj+=(vec3(1.,.90,.66)*exp(-d*d*90000.)+vec3(1.,.48,.10)*exp(-d*90.)*.5)*exp(-abs(e)*(e>0.?40.:5.))*smoothstep(-.03,.03,h)*smoothstep(1.03,.97,h)*1.1;}
+  // braises qui montent du sol, plus nombreuses quand on attise le feu
+  for(int i=0;i<3;i++){float g=float(i),n=8.+6.*g;vec2 z=q*n+vec2(sin(t*.6+q.y*5.+g)*.5-t*.12,t*(1.0+.45*g)),id=floor(z);float al=h2(id+g*31.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.7;
+    aj+=vec3(1.,.46,.10)*(smoothstep(.07,.0,length(z))+.25*smoothstep(.22,.0,length(z)))*step(.86-.10*uEveil,al)*(.5+.5*sin(t*(2.+al*5.)+al*40.))*smoothstep(.02,.45,u.y)*(1.-.75*logo);}
+  // les monstres guettent : chaque regard cligne à son rythme
+  for(int i=0;i<11;i++){vec4 o=YEUX[i];vec2 a=(u-o.xy)*A,b=(u-o.zw)*A;float l=min(length(a),length(b));if(l>.09)continue;
+    float g=float(i),R=.0030+.17*length((o.zw-o.xy)*A),ferme=smoothstep(.93,.975,sin(t*(.55+.25*fract(g*.37))+g*2.4)),feu=.55+.45*sin(t*1.5+g*1.9);
+    k=mix(k,min(k,textureLod(uT,vec2(u.x,1.-u.y+.03),lo+2.5).rgb*.8),ferme*(1.-smoothstep(R*1.3,R*3.,l)));aj+=vec3(1.,.34,.05)*(exp(-l/R*1.2)*.75+exp(-l/R*.36)*.20)*(1.-ferme)*feu*(1.+uEveil*.8);}
+  sortie=vec4(k+aj*(1.-clamp(k,0.,1.)*.8),1.);}
 void main(){
-  if(uMode>2.5){arme();return;}
+  if(uMode>6.5){finale();return;}if(uMode>2.5){arme();return;}
   vec2 u=uCadre.xy+vU*uCadre.zw;float t=uTemps;
   if(uMode<.5){vec2 c=u-vec2(.5,.36);u-=c*.010*sin(t*.8)*exp(-dot(c,c)*9.);}         // le portail respire
   vec2 q=u*vec2(uAsp,1.),p=u;
@@ -167,7 +203,7 @@ export function creerVivant(images) {
 
   function encadrer(img, nom) {
     const cv = document.createElement('canvas'); cv.className = 'vivante'; cv.setAttribute('aria-hidden', 'true'); img.after(cv);
-    const c = { cv, c2: cv.getContext('2d', { alpha: false }), nom, vu: false, img, arme: img.closest('.arme'), eclat: 0, eveil: 0, choisie: null }; cadres.push(c); return c;
+    const c = { cv, c2: cv.getContext('2d', { alpha: false }), nom, vu: false, img, arme: img.closest('.arme'), feu: img.closest('.finale')?.querySelector('.bouton'), eclat: 0, eveil: 0, choisie: null }; cadres.push(c); return c;
   }
   // les cartes arrivent avant l'image, et repartent quand on s'éloigne : la mémoire du téléphone reste libre
   const pres = new IntersectionObserver((l) => l.forEach((e) => { const c = cadres.find((x) => x.cv === e.target); c.pres = e.isIntersecting; if (c.pres) charger(c.nom); else if (!cadres.some((x) => x.nom === c.nom && x.pres)) { liberer(c.nom); cadres.forEach((x) => { if (x.nom === c.nom) x.cv.classList.remove('vit'); }); } }), { rootMargin: '120% 0px' });
@@ -178,12 +214,13 @@ export function creerVivant(images) {
 
   function peindre(c, t) {
     const w = c.cv.clientWidth, h = c.cv.clientHeight, j = jeux[c.nom]; if (!w || !j?.t || !bruitT) return;
-    const D = Math.min(devicePixelRatio || 1, 1.5) * qualite, W = Math.round(w * D), H = Math.round(h * D); if (c.cv.width !== W || c.cv.height !== H) { c.cv.width = W; c.cv.height = H; if (c.arme) c.place = getComputedStyle(c.img).objectPosition.split(' ').map((v) => parseFloat(v) / 100); }
+    const D = Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), H = Math.round(h * D); if (c.cv.width !== W || c.cv.height !== H) { c.cv.width = W; c.cv.height = H; if (c.arme) c.place = getComputedStyle(c.img).objectPosition.split(' ').map((v) => parseFloat(v) / 100); }
     if (toile.width < W || toile.height < H) { toile.width = Math.max(toile.width, W); toile.height = Math.max(toile.height, H); }
     const V = VUES[c.nom], r = w / h, R = c.arme ? 1800 / 1227 : 16 / 9, [px, py] = c.place || [.5, .5], cw = Math.min(1, r / R), ch = Math.min(1, R / r);
     g.viewport(0, 0, W, H); [...j.t, bruitT].forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x || bruitT); });
     g.uniform1f(U.uTemps, t % 900); g.uniform1f(U.uForce, V.force); g.uniform1f(U.uBrume, V.brume); g.uniform1f(U.uMode, V.mode); g.uniform1f(U.uPx, H); g.uniform3fv(U.uTon, V.ton); g.uniform4f(U.uCadre, (1 - cw) * px, (1 - ch) * py, cw, ch); g.uniform4fv(U.uTeinte, V.teinte); g.uniform1f(U.uAsp, R);
     if (c.arme) { g.uniform4fv(U.uHeros, V.heros); g.uniform2fv(U.uFoyer, V.foyer); g.uniform1f(U.uEclat, c.eclat); g.uniform1f(U.uEveil, c.eveil); }
+    if (c.feu) g.uniform1f(U.uEveil, c.eveil);
     g.drawArrays(g.TRIANGLES, 0, 3); c.c2.drawImage(toile, 0, toile.height - H, W, H, 0, 0, W, H); c.cv.classList.add('vit');
   }
   function animer(t, dt) {
@@ -196,6 +233,7 @@ export function creerVivant(images) {
         const bouge = Math.abs(but - c.eclat) > .01; c.eclat += (but - c.eclat) * (1 - Math.exp(-pas * 6)); c.eveil = Math.max(0, c.eveil - pas / 1.3);
         if (!oui && !bouge && (tour + i) % 2) return; // au repos : une image sur deux suffit
       }
+      if (c.feu) c.eveil += ((c.feu.matches(':hover,:focus-visible') ? 1 : 0) - c.eveil) * (1 - Math.exp(-pas * 5));
       peindre(c, t);
     });
   }

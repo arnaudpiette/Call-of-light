@@ -48,6 +48,12 @@ carte('arme-2',lambda x,y:un(np.where((x>.6)&(y>.47)&(x-.6<.15),.2,1.),np.where(
 carte('arme-3',lambda x,y:un(x-.567,(y-.53)/1.467),inclure=lambda x,y:1-ss(.17,.21,np.hypot(x-.567,(y-.53)/1.467)),seuil=(.45,.75),sat=(.25,.45))
 carte('arme-4',lambda x,y:un(np.where(y<.40,-.2,np.where(y>.48,.2,1.)),np.where((y>.40)&(y<.48),.05,-1.)),inclure=lambda x,y:np.maximum(seg(.335,.424,.63,.424,.022)(x,y),np.maximum(seg(.335,.45,.63,.457,.022)(x,y),((x>.465)&(x<.512)&(y>.19)&(y<.70))*1.)),seuil=(.35,.65),sat=(.3,.5))
 for n_ in range(1,5): Image.open(I+f'arme-{n_}.webp').convert('RGB').resize((1024,698),Image.LANCZOS).save(I+f'arme-{n_}-m.webp',quality=84,method=6)
+# ── image finale : piliers, linteau, sabre et éclairs ; les lettres du logo restent nettes ──
+lame=lambda x:.4421+.165*(x-.495)/.208-.12*((x-.495)/.208)**2
+def zone_finale(x,y):
+    pil=ss(.10,.115,np.abs(x-.5))*(1-ss(.155,.175,np.abs(x-.5)))*(y>.2)*(y<.60); lin=(np.abs(x-.5)<.13)*ss(.14,.155,y)*(1-ss(.215,.235,y))
+    sab=(x>.49)*(x<.715)*(1-ss(.012,.04,np.abs(y-lame(x)))); ecl=.6*(x>.60)*(x<.75)*(y>.36)*(y<.50); return np.maximum.reduce([pil,lin,sab,ecl])
+carte('final',lambda x,y:un(np.where((x>.49)&(np.abs(y-lame(x))<.05),1.,np.where(y<.215,np.sign(x-.5),0*x)),np.where((x>.49)&(np.abs(y-lame(x))<.05),.12,np.where(y<.215,-.25,-1.))),inclure=zone_finale,seuil=(.6,.9),veines=True)
 # ── cercle de la capture en plongée ──
 im=np.asarray(Image.open(I+'combat.webp').convert('RGB')).astype(float)/255; OX,OY=560,340
 f=lambda p:[p[0]-p[1]/(1+p[2])-243,p[0]+p[1]/(1-p[2])-708,p[0]-p[3]*p[1]/(1+p[3]*p[2])-281,p[0]+p[3]*p[1]/(1-p[3]*p[2])-638]
