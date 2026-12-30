@@ -1,0 +1,67 @@
+import './style.css';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { etat, souris, calme, borne } from './etat.js';
+import { creerMonde } from './monde.js';
+import { creerFx } from './fx.js';
+import { creerFilm, ETAPES } from './film.js';
+import { creerLame } from './lame.js';
+import { creerSons } from './sons.js';
+import { creerChasse } from './chasse.js';
+import { creerUi } from './ui.js';
+
+const $ = (s) => document.querySelector(s);
+history.scrollRestoration = 'manual';
+gsap.ticker.lagSmoothing(0);
+
+const lenis = calme ? null : new Lenis({ lerp: .11, wheelMultiplier: .9, anchors: { duration: 1.6 } });
+lenis?.on('scroll', ScrollTrigger.update);
+
+const sons = creerSons($('.son'));
+let monde;
+try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
+const film = creerFilm(sons), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
+const lame = creerLame($('.lame'), sons), chasse = creerChasse($('.chasse'), sons), ui = creerUi(lenis, sons);
+
+addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+/* étapes : la touche Espace tranche jusqu'à la scène suivante */
+const sections = ['#armes', '#chasse', '#captures', '#salon', '#jouer'].map((s) => $(s));
+const hautDe = (el) => el.getBoundingClientRect().top + scrollY;
+function etapes() { const h = film.film.offsetHeight - innerHeight; return [...ETAPES.map((e) => Math.round(h * e)), ...sections.map((s) => Math.round(hautDe(s) + (s.id === 'jouer' ? -110 : 0)))]; }
+addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.shiftKey || e.target.closest('button,a,input,dialog,summary') || $('dialog[open]')) return;
+  e.preventDefault(); if (e.repeat) return;
+  const y = scrollY, cible = etapes().find((v) => v > y + 8); if (cible === undefined) return;
+  if (!lenis) return scrollTo(0, cible);
+  lenis.scrollTo(cible, { duration: borne((cible - y) / innerHeight * 1.15, 1.2, 4.2), easing: (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) });
+});
+
+/* affichage tête haute */
+const racine = document.documentElement, ath = $('.ath'), teinte = $('meta[name=theme-color]'), finale = $('.fin');
+let surPapier = null;
+function tableau() {
+  const y = scrollY, h = film.film.offsetHeight - innerHeight, bas = finale.getBoundingClientRect().top;
+  const papier = (y < h && etat.page < .55) || bas < 60; // la page blanche passe sous l'en-tête
+  if (papier !== surPapier) { surPapier = papier; racine.classList.toggle('sur-papier', papier); teinte.content = papier ? '#ecebf3' : '#07060d'; }
+  racine.classList.toggle('au-bout', bas < innerHeight * .4);
+  ath.style.setProperty('--lum', borne(y / (hautDe(finale) || 1)).toFixed(3));
+  ath.classList.toggle('cache', bas < innerHeight * .8 || $('.chasse').classList.contains('joue'));
+}
+
+let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
+const demarre = performance.now(); let avant = demarre;
+function image() {
+  const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
+  lenis?.raf(n);
+  souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
+  if (filmVisible && !document.hidden) { film.peindre(t); monde?.rendre(t); fx.dessiner(t, dt); }
+  chasse.dessiner(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
+}
+gsap.ticker.add(image);
+
+// les grandes images du duel se chargent dès que la première scène est prête
+addEventListener('load', () => { setTimeout(() => monde?.chargerPlanches(), 600); ScrollTrigger.refresh(); });
+document.fonts?.ready.then(() => ScrollTrigger.refresh());
+if (import.meta.env.DEV) window.__col = { etat, film, lenis };
