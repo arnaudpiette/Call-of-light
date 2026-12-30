@@ -10,7 +10,8 @@ Object.assign(etat, { manche: 0, page: 0, lames: { manette: { t: 0, a: 0 }, page
 // étapes atteintes avec la touche Espace, en fraction du film
 const VOILE = 'polygon(-40% -10%, -40% -10%, -80% 110%, -80% 110%)', DEVOILE = 'polygon(-40% -10%, 150% -10%, 110% 110%, -80% 110%)';
 
-export const ETAPES = [.19, .545, .622, .794, .895, 1];
+const FIN = 131.4; // durée du film, dans l'unité du montage
+export const ETAPES = [19, 54.5, 62.2, 87, 113, FIN].map((t) => t / FIN);
 
 export function creerFilm() {
   const film = $('.film'), scene = $('.scene'), papier = $('.page-g .papier');
@@ -137,43 +138,44 @@ export function creerFilm() {
 
   // 4. la haie monte, puis se fait trancher
   v(e, 'pousse', 55.4, 62.5, 0, 1); tl.set(e, { planche: 1, zoom: 1.2 }, 62.6);
-  v(e, 'coupe', 62.6, 75.4, 0, 1); v(e, 'chute', 71.4, 77.4, 0, 1); v(e, 'zoom', 63, 80, 1.2, 1.04, 'sine.inOut');
+  v(e, 'coupe', 62.6, 75.4, 0, 1); v(e, 'chute', 71.4, 77.4, 0, 1); v(e, 'zoom', 63, 96, 1.2, 1.04, 'sine.inOut');
 
   // 5. le duel
-  v(e, 'duo', 64.5, 78.2, 0, 1, 'power1.in'); v(e, 'contact', 78, 78.3, 0, 2.6, 'power2.in'); v(e, 'contact', 78.3, 80, 2.6, 1, 'power2.out'); v(e, 'contact', 81.6, 82.7, 1, 0);
+  v(e, 'duo', 64.5, 78.2, 0, 1, 'power1.in'); v(e, 'contact', 78, 78.3, 0, 2.6, 'power2.in'); v(e, 'contact', 78.3, 80, 2.6, 1, 'power2.out'); v(e, 'contact', 96.7, 98, 1, 0);
   v(e, 'secousse', 78.1, 78.3, 0, .05); v(e, 'secousse', 78.4, 79.2, .05, 0);
   tl.set('.duel', { visibility: 'visible' }, 74);
   tl.fromTo('.d1', { yPercent: 130 }, { yPercent: 0, duration: 2, ease: 'power3.out' }, 74.6);
-  for (const n of [lettres, lettresB]) tl.fromTo(n, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.8, stagger: .14, ease: 'power3.out' }, 74.8);
-  v(e, 'fente', 79.6, 81.4, 0, 1, 'power3.in'); v(e, 'impact', 81.3, 81.5, 0, 1); v(e, 'impact', 82.1, 82.5, 1, 0);
-  v(e, 'secousse', 81.4, 81.7, 0, .06); v(e, 'secousse', 81.8, 84, .06, 0, 'power2.out');
-  v(e, 'ouvre', 81.3, 83, 0, .016, 'power2.out'); v(e, 'ouvre', 83, 87.4, .016, 1, 'power2.in'); v(e, 'eclairs', 82.8, 86, 0, 1, 'power2.out');
-  v(e, 'zoomB', 81.3, 87.4, 1.2, 1.04, 'sine.out');
-  tl.set(e, { planche: 2, fente: 0, ouvre: 0 }, 87.4); v(e, 'zoom', 87.4, 98, 1.04, 1.12, 'sine.inOut');
+  for (const n of [lettres, lettresB]) tl.fromTo(n, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 3, stagger: .5, ease: 'power3.out' }, 75);
+  // le nom reste lisible sur plus d'un écran de défilement avant que la lame ne parte
+  v(e, 'fente', 93, 96.5, 0, 1, 'power2.in'); v(e, 'impact', 96.4, 96.6, 0, 1); v(e, 'impact', 97.2, 97.6, 1, 0);
+  v(e, 'secousse', 96.5, 96.8, 0, .06); v(e, 'secousse', 96.9, 99.5, .06, 0, 'power2.out');
+  v(e, 'ouvre', 96.4, 98.6, 0, .016, 'power2.out'); v(e, 'ouvre', 98.6, 105, .016, 1, 'power2.in'); v(e, 'eclairs', 98.2, 102.5, 0, 1, 'power2.out');
+  v(e, 'zoomB', 96.4, 105, 1.2, 1.04, 'sine.out');
+  tl.set(e, { planche: 2, fente: 0, ouvre: 0 }, 105); v(e, 'zoom', 105, 129.3, 1.04, 1.12, 'sine.inOut');
   // chaque lettre rejoint sa place dans le nom lu à l'envers ; la largeur propre de chacune est respectée
   const place = (i) => { let x = lettres[0].offsetLeft; for (let j = 8; j > i; j--) x += lettres[j].offsetWidth; return x - lettres[i].offsetLeft; };
   lettres.forEach((l, i) => {
     // les paires se croisent l'une après l'autre, du centre vers les bords : jamais deux paires au même endroit
-    const dist = Math.abs(4 - i), haut = i < 4, a = 82.7 + Math.max(0, dist - 1) * .62, d = 1.7 + dist * .22; l = [l, lettresB[i]];
+    const dist = Math.abs(4 - i), haut = i < 4, a = 98.4 + Math.max(0, dist - 1) * 1.3, d = 3 + dist * .5; l = [l, lettresB[i]];
     tl.to(l, { x: () => place(i), duration: d, ease: 'power2.inOut' }, a);
     tl.to(l, { color: '#c79bff', textShadow: '0 0 .3em #8b3dff', duration: d }, a);
     if (!dist) return;
     tl.to(l, { y: () => lettres[i].offsetHeight * (haut ? -.74 : .06), scale: haut ? 1.08 : .8, opacity: haut ? 1 : .16, duration: d / 2, ease: 'sine.out' }, a).to(l, { y: 0, scale: 1, opacity: 1, duration: d / 2, ease: 'sine.in' }, a + d / 2);
   });
-  tl.to('.d1', { opacity: .12, duration: .8 }, 82.6).to('.d1', { opacity: 1, duration: 1.2 }, 86.4); // la phrase s'efface pendant que les lettres se croisent
-  tl.fromTo('.d2', { yPercent: 130 }, { yPercent: 0, duration: 1.6, ease: 'power3.out' }, 87.2);
+  tl.to('.d1', { yPercent: -130, opacity: 0, duration: 1.6, ease: 'power2.in' }, 96.9); // sa phrase part avec lui, celle de l'ennemi arrive avec son nom
+  tl.fromTo('.d2', { yPercent: 130 }, { yPercent: 0, duration: 2.4, ease: 'power3.out' }, 104.4);
 
   // 6. l'affiche
-  tl.set('.duel', { visibility: 'hidden' }, 98.2);
-  v(e, 'fente', 90.8, 92.6, 0, 1, 'power3.in'); v(e, 'eclairs', 92.5, 94.5, 1, 0);
-  v(e, 'ouvre', 92.5, 94, 0, .016, 'power2.out'); v(e, 'ouvre', 94, 98.2, .016, 1, 'power2.in');
-  v(e, 'zoomB', 92.5, 99.6, 1.2, 1.04, 'sine.out');
+  tl.set('.duel', { visibility: 'hidden' }, 129.5);
+  v(e, 'fente', 119.5, 123, 0, 1, 'power2.in'); v(e, 'eclairs', 122.9, 125.2, 1, 0);
+  v(e, 'ouvre', 122.9, 124.7, 0, .016, 'power2.out'); v(e, 'ouvre', 124.7, 129.5, .016, 1, 'power2.in');
+  v(e, 'zoomB', 122.9, 130.9, 1.2, 1.04, 'sine.out');
   // le titre est dévoilé par la même oblique, chauffé à blanc puis refroidi
-  tl.set('.titre', { visibility: 'visible' }, 96.2); tl.fromTo('.titre', { opacity: 0 }, { opacity: 1, duration: 1.2 }, 96.2);
-  tl.fromTo('.titre img,.titre .accroche', { clipPath: VOILE }, { clipPath: DEVOILE, duration: 2.2, stagger: .55, ease: 'power2.inOut' }, 96.2);
-  tl.fromTo('.titre .bouton', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' }, 98.2);
-  tl.fromTo('.titre img', { filter: 'brightness(2.6) saturate(.6)', scale: 1.1 }, { filter: 'brightness(1) saturate(1)', scale: 1, duration: 2.9, ease: 'power2.out' }, 96.7);
-  tl.to({}, { duration: .1 }, 99.9);
+  tl.set('.titre', { visibility: 'visible' }, 127.5); tl.fromTo('.titre', { opacity: 0 }, { opacity: 1, duration: 1.2 }, 127.5);
+  tl.fromTo('.titre img,.titre .accroche', { clipPath: VOILE }, { clipPath: DEVOILE, duration: 2.2, stagger: .55, ease: 'power2.inOut' }, 127.5);
+  tl.fromTo('.titre .bouton', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' }, 129.5);
+  tl.fromTo('.titre img', { filter: 'brightness(2.6) saturate(.6)', scale: 1.1 }, { filter: 'brightness(1) saturate(1)', scale: 1, duration: 2.9, ease: 'power2.out' }, 128);
+  tl.to({}, { duration: .1 }, FIN - .1);
 
   return { peindre, tl, film, mesurer, course };
 }
