@@ -302,7 +302,8 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .arme[aria-pressed=false] strong{margin:0}
   .arme[aria-pressed=true]{flex-grow:3.8}
   .armes,.chasse,.captures,.salon,.finale{--o:14vw}
-  .finale{--h:min(170vw,100svh);--b:calc((100svh - var(--h))/2)}
+  .finale{--h:min(170vw,calc(100svh - 56px));--b:calc((100svh - var(--h))/2)}
+  .finale footer{bottom:max(14px,env(safe-area-inset-bottom,0px));font-size:.85rem}
   .armes{height:auto;min-height:0;padding-top:0}
   .armes h2{position:relative;top:0;padding:calc(12vh + var(--o)) 0 .6em;left:0;margin-inline:var(--marge)}
   .choix{position:relative;height:104svh}
