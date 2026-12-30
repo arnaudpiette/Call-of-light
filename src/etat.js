@@ -2,6 +2,9 @@
 // entaille du mot PITCH, relevée sur la planche (fractions de l'image)
 export const ENTAILLE = { x0: .298, y0: .478, x1: .705, y1: .368 };
 
+// angle de la dernière coupe, commun à l'image et au nom
+export const COUPE_FINALE = -.62;
+
 export const etat = {
   dolly: 0,      // avancée de la caméra dans la forêt
   foret: 0,      // 1 = la forêt est visible derrière la page
@@ -19,9 +22,11 @@ export const etat = {
   fente: 0,      // tracé de la coupe dans l'image
   ouvre: 0,      // écartement des deux moitiés de l'image
   zoom: 1,
+  zoomB: 1.04,   // cadrage de l'image qui apparaît dans la fente
+  derive: 0,     // les moitiés de manette continuent de glisser
   eclairs: 0,    // intensité des éclairs au point d'impact
   impact: 0,     // image d'impact en noir et blanc
-  flash: 0,
+  flash: 0,      // lumière qui irradie de la lame au moment de la coupe
   secousse: 0,
   lames: {},     // coupes tracées en 2D, voir fx.js
 };

@@ -5,7 +5,7 @@ import {
   AdditiveBlending, DoubleSide, BackSide, FrontSide, Vector2, Vector3, Vector4, Color, SRGBColorSpace,
 } from 'three';
 import { bruit, bambou } from './glsl.js';
-import { ENTAILLE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
+import { ENTAILLE, COUPE_FINALE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
 
 // hasard reproductible : la forêt est la même à chaque visite
 let g = 7; const alea = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
@@ -22,7 +22,7 @@ export const PLANCHES = {
 // puis la planche du choc. Partagé par le shader et les étincelles 2D.
 export function pointImpact(r) {
   if (etat.eclairs < .01) { const o = poseDuel(r, 1); return { croix: true, x: .5, y: .5 + o.yc, e: etat.contact * .9, taille: .88 / o.h }; }
-  const p = PLANCHES.choc, k = cadre(p.ratio, r, 1.04, p.fx, p.fy, p.mini);
+  const p = PLANCHES.choc, k = cadre(p.ratio, r, etat.planche > 1.5 ? etat.zoom : etat.zoomB, p.fx, p.fy, p.mini);
   return { croix: false, x: (.5175 - k.x) / k.w, y: (.487 - k.y) / k.h, e: etat.eclairs, taille: Math.max(1, k.h) };
 }
 
@@ -209,7 +209,7 @@ export function creerMonde(canvas) {
       float l=max(0.,dot(n,normalize(vec3(-.45,.35,.75))));float contre=pow(1.-abs(n.z),2.);
       vec3 o=c*(.22+1.05*l*l)*mix(1.25,.8,smoothstep(1.8,-2.2,p.y))+vec3(.12,.46,.27)*contre*.42; o*=fond;
       vec3 d=uLame.xyz-p;float r=dot(d,d);
-      o+=(c*2.4+.05)*vec3(1.,.52,.14)*uLame.w*(.35+max(0.,dot(n,normalize(d))))/(1.+r*2.2)*fond;
+      o+=(c*1.7+.05)*vec3(1.,.44,.12)*uLame.w*(.25+max(0.,dot(n,normalize(d))))/(1.+r*5.)*fond;
       return o;}
   `;
   let maillagesHaie = [];
@@ -306,11 +306,11 @@ export function creerMonde(canvas) {
         k+=k*smoothstep(.45,.95,m)*smoothstep(.25,.6,s)*(.35*bruit(vec2(uT*9.,u.x*5.))+.12*sin(uT*3.)); // les lames et les yeux vibrent
         if(uPitch.x>.5){ // PITCH : gravé dans l'ombre, puis allumé par la lame
           vec2 r=(u-vec2(.5,.405))/vec2(.205,.155);float zone=1.-smoothstep(.62,1.,max(abs(r.x),abs(r.y)));
-          float av=mix(${(eX0 - .03).toFixed(3)},${(eX1 + .06).toFixed(3)},uPitch.y),al=(1.-smoothstep(av-.03,av+.004,u.x))*step(.001,uPitch.y);
+          float ux=u.x+(u.y-.42)*.5,av=mix(${(eX0 - .03).toFixed(3)},${(eX1 + .06).toFixed(3)},uPitch.y),al=(1.-smoothstep(av-.075,av+.006,ux))*step(.001,uPitch.y);
           float lum=max(k.g,k.r);vec3 mort=mix(k,vec3(.012,.05,.026)+k*.06,smoothstep(.2,.55,lum));
-          float choc=exp(-(u.x-av)*(u.x-av)*256.)*step(.001,uPitch.y)*(1.-smoothstep(.85,1.,uPitch.y));
+          float choc=exp(-(ux-av)*(ux-av)*420.)*(.12+.88*exp(-abs(u.y-.42)*13.))*step(.001,uPitch.y)*(1.-smoothstep(.85,1.,uPitch.y));
           k=mix(k,mix(mort,k*(1.+choc*1.6),al),zone);
-          float hal=exp(-dot(r,r)*1.2);k+=vec3(.05,.2,.03)*hal*al*(.35+.12*sin(uT*2.1)+choc*3.);
+          float hal=exp(-dot(r,r)*1.2);k+=vec3(.05,.2,.03)*hal*al*(.35+.12*sin(uT*2.1)+choc*2.2);
           k*=1.-.42*smoothstep(.6,.76,u.y)*(1.-smoothstep(.2,.42,abs(u.x-.5)));
         }
         float b=smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
@@ -355,15 +355,24 @@ export function creerMonde(canvas) {
         float ouv=uOuvre*1.5;
         vec3 c;
         if(abs(d)<ouv)c=lit(uB,uZB,uCB,vU,uG.y);
-        else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;c=lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x);if(uDuo>.5)c=duo(c,q);
-          c*=1.-.45*exp(-(abs(d)-ouv)*9.)*step(.001,uOuvre);}
-        float e=abs(abs(d)-ouv),tete=(uFente*2.6-1.3)*max(1.,uR*.62);
+        else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;q+=n*sin(l*70.+uT*24.)*bruit(vec2(l*9.,uT*6.))*.0045*exp(-(abs(d)-ouv)*24.)*smoothstep(.9,1.,uFente)*(1.-smoothstep(.0,.25,uOuvre)); // l'air tremble au bord de la coupe
+          c=lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x);if(uDuo>.5)c=duo(c,q);
+          c*=1.-.35*exp(-(abs(d)-ouv)*9.)*smoothstep(.05,.3,uOuvre);}
+        vec3 nue=c;float e=abs(abs(d)-ouv);if(abs(d)<ouv)c*=1.-.6*exp(-e*7.)*(1.-smoothstep(.5,1.,uOuvre)); // les moitiés portent leur ombre sur ce qui apparaît
+        float tete=(uFente*2.6-1.3)*max(1.,uR*.62);
         float trace=smoothstep(.0,-.25,l-tete)*step(.001,uFente);
-        float fin=1.-smoothstep(.15,.75,uOuvre);
-        c+=(vec3(1.,.93,.75)*exp(-e*520.)*2.2+uTeinte*(exp(-e*55.)*.85+exp(-e*11.)*.28))*trace*fin;
+        // le bord est incandescent, puis s'éteint par morceaux comme une braise ; la lumière irradie au moment de la coupe
+// la fente refroidit d'abord là où la lame est passée en premier ; le trait respire, s'affine aux extrémités et se casse en braises
+        float gr=fbm(vec2(l*3.2+3.,cote*5.)),passe=clamp(.5+l*.42,0.,1.),froid=clamp(uOuvre*2.6+.22*(1.-passe)*smoothstep(.0,.02,uOuvre)+.55*(gr-.5)*smoothstep(.0,.05,uOuvre),0.,1.);
+        float braise=1.-smoothstep(.18,.62,froid),vif=1.-smoothstep(.0,.035,uOuvre),pointe=exp(-abs(l-tete)*7.)*step(uFente,.999);
+        float fin=.35+1.1*bruit(vec2(l*5.+cote*9.,1.7)),bout=exp(-l*l*.55),dedans=step(abs(d),ouv);
+        float fil=exp(-e*mix(1100.,430.,vif)/fin),halo=exp(-e*mix(70.,34.,vif)/fin)*(1.-.75*dedans*(1.-vif));
+        c+=(mix(uTeinte*1.5,vec3(1.,.95,.86)*2.,1.-smoothstep(.0,.3,froid))*fil+uTeinte*halo*.62)*trace*braise*mix(bout,1.,.35);
+        c+=(uTeinte*exp(-abs(d)*5.5)*.34+vec3(1.,.9,.82)*exp(-abs(d)*17.)*.26)*trace*vif*smoothstep(.8,1.,uFente);
+        c+=(vec3(1.,.95,.9)*exp(-e*70.)+uTeinte*exp(-e*14.)*.7)*pointe*step(.001,uFente);
         float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=(uPitch.x>.5?vec3(.02,.075,.04):vec3(.05,.045,.08))*smoothstep(.4,.9,br)*.5;
         if(uChoc.z>.004)c=energie(c,(p-uChoc.xy)*uTaille,uChoc.z,uChoc.w);
-        if(uImpact>0.){float g=dot(c,vec3(.4,.35,.25));float s=smoothstep(.10,.14,g+.04*bruit(vU*90.));c=mix(c,mix(vec3(1.,.98,.95),vec3(.02,.0,.05),s),uImpact);}
+        if(uImpact>0.){float g=dot(nue,vec3(.4,.35,.25)),an=atan(p.y-uChoc.y,p.x-uChoc.x),lp=length(p-uChoc.xy);float enc=smoothstep(.27,.33,g+.09*(fbm(vU*vec2(uR,1.)*22.)-.5));float vit=smoothstep(.70,.80,bruit(vec2(an*26.,2.)))*smoothstep(.45,1.05,lp)*.9;c=mix(c,mix(vec3(.022,.0,.055),vec3(1.,.97,.93),max(max(enc,vit),exp(-abs(d)*150.)*1.4)),uImpact);}
         // le torii se dévoile depuis son ouverture lumineuse
         float voile=1.;if(uPort<1.){float r=length((vU-vec2(.5,.43))*vec2(uR,1.))/length(vec2(uR*.5,.57));voile=1.-smoothstep(uPort*1.6-.6,uPort*1.6,r+.18*(fbm(vU*4.+uT*.1)-.5));c+=vec3(.12,.4,.16)*voile*(1.-voile)*1.2;}
         gl_FragColor=vec4(c,voile);}`,
@@ -412,9 +421,9 @@ export function creerMonde(canvas) {
       uP.uA.value = T[a]; uP.uB.value = T[b]; uP.uZA.value = T[a + 'z']; uP.uZB.value = T[b + 'z'];
       uP.uPitch.value.set(0, 0); uP.uProf.value = 0; uP.uPort.value = 1;
       const A = PLANCHES[a], B = PLANCHES[b];
-      vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoom, A.fx, A.fy, A.mini, A.large)); vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB || 1.04, B.fx, B.fy, B.mini, B.large));
+      vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoom, A.fx, A.fy, A.mini, A.large)); vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB, B.fx, B.fy, B.mini, B.large));
       uP.uR.value = ratio; uP.uG.value.set(deux ? 1.9 : 1, deux ? 1 : 1.9); uP.uM.value.set(souris.lx + sx * 6, souris.ly + sy * 6);
-      uP.uL.value.set(deux ? 0 : (.518 - .5) * ratio * 0, 0, deux ? -.62 : .5, 0);
+      uP.uL.value.set(deux ? 0 : (.518 - .5) * ratio * 0, 0, deux ? COUPE_FINALE : .5, 0);
       uP.uTeinte.value.set(...(deux ? [1, .48, .1] : [.62, .3, 1]));
       uP.uFente.value = s.fente; uP.uOuvre.value = s.ouvre; uP.uImpact.value = calme ? 0 : s.impact;
       uP.uDuo.value = deux ? 0 : 1;
