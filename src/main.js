@@ -11,6 +11,7 @@ import { creerChasse } from './chasse.js';
 import { creerUi } from './ui.js';
 import { entailler } from './entaille.js';
 import { creerRotation } from './rotation.js';
+import { creerVivant } from './vivant.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
@@ -23,7 +24,7 @@ lenis?.on('scroll', ScrollTrigger.update);
 let monde;
 try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
 const film = creerFilm(), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
-const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), ui = creerUi(lenis), suivreRotation = creerRotation(film, lenis);
+const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), vivant = creerVivant([...document.querySelectorAll('.vue')].map((v) => [v.querySelector('img'), v.dataset.img])), ui = creerUi(lenis, vivant), suivreRotation = creerRotation(film, lenis);
 
 addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
@@ -77,7 +78,7 @@ function image() {
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
   if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else illustrer(); fx.dessiner(t, dt); }
-  chasse.dessiner(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
+  chasse.dessiner(t, dt); vivant.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
 
