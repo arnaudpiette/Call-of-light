@@ -43,7 +43,6 @@ export function creerFilm() {
     const a = 56.3 * Math.PI / 180, x = cx + (633 - 704) * u, y = cy + (360 - 480) * u, L = Math.hypot(W, H) * .62;
     Object.assign(etat.lames.manette, { x0: x - Math.cos(a) * L, y0: y - Math.sin(a) * L, x1: x + Math.cos(a) * L, y1: y + Math.sin(a) * L });
     Object.assign(etat.lames.page, { x0: W * .652, y0: -H * .08, x1: W * .348, y1: H * 1.08 });
-    scene.style.setProperty('--tx', `${x}px`); scene.style.setProperty('--ty', `${y}px`); // le trait de lumière suit la même droite
     // la même droite découpe le titre géant
     const at = (Y) => x + (Y - y) / Math.tan(a), h = -H * .2, b = H * 1.2;
     const cg = `polygon(-20% ${h}px, ${at(h) + 1.5}px ${h}px, ${at(b) + 1.5}px ${b}px, -20% ${b}px)`, cd = `polygon(${at(h)}px ${h}px, 120% ${h}px, 120% ${b}px, ${at(b)}px ${b}px)`;
@@ -56,7 +55,7 @@ export function creerFilm() {
   const mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const mot = calme ? 0 : 1;
   function peindre(t) {
-    const s = etat, k = s.manche + s.derive * .07, coupe = s.manche > 0; const { u, W, H, port } = G;
+    const s = etat, k = s.manche, coupe = s.manche > 0; const { u, W, H, port } = G;
     if (s.page < 1) {
       const flotte = Math.sin(t * .9) * 7 * mot * (1 - k * .5), incl = Math.sin(t * .6) * .7 * mot;
       el.man.forEach((e) => { e.style.transform = `translate3d(${G.cx}px,${G.cy + flotte}px,0) rotate(${incl}deg) translate(-50%,-50%)`; });
@@ -109,21 +108,13 @@ export function creerFilm() {
   const v = (o, cle, a, b, de, vers, ease) => D(o, a, b, { de: { [cle]: de }, a: { [cle]: vers }, ease });
 
   // 1. la manette
-  gsap.set('.trait', { rotation: -33.7, scaleY: 0, opacity: 0 }); // même pente que la coupe
+  gsap.set('.teaser b', { yPercent: 118, rotate: 5 });
   gsap.set(mots, { opacity: 0 }); gsap.set([...lettres, ...lettresB], { yPercent: 110, opacity: 0 }); gsap.set('.d1,.d2', { yPercent: 130 }); gsap.set('.titre', { opacity: 0 }); gsap.set('.titre img,.titre .accroche', { clipPath: VOILE }); gsap.set('.titre .bouton', { opacity: 0, y: 22 });
   tl.to('.genre', { autoAlpha: 0, y: 20, duration: 2 }, 2.4);
-  v(L.manette, 't', 2.5, 5.4, 0, 1, 'power3.in'); tl.set(L.manette, { a: 1 }, 2.5); v(L.manette, 'a', 5.5, 8.4, 1, 0, 'power1.in');
-  v(e, 'flash', 5, 5.5, 0, 1, 'power2.in'); v(e, 'flash', 5.5, 9, 1, 0, 'power2.out');
-  // la coupe, un silence, puis les moitiés se séparent et ne s'arrêtent plus tout à fait
-  v(e, 'manche', 5.4, 7.2, 0, .028, 'power2.out'); v(e, 'manche', 7.2, 17.5, .028, 1, 'power3.out'); v(e, 'derive', 9, 27, 0, 1, 'sine.inOut');
-  // il reste un trait de lumière à l'endroit exact de la coupe ; la phrase en sort, moitié de chaque côté
-  tl.fromTo('.trait', { opacity: 0, scaleY: 1.5 }, { opacity: 1, scaleY: 1, duration: 4, ease: 'power2.out', immediateRender: false }, 6.2);
-  const cache = (g) => `inset(-20% ${g ? 100 : 0}% -20% ${g ? 0 : 100}%)`; // chaque ligne est tirée hors du trait
-  [['.t-1', 1, 9], ['.t-2', 0, 12.2]].forEach(([bloc, g, a]) => [1, 2].forEach((n) => {
-    const l = `${bloc} b:nth-of-type(${n})`, x = () => G.W * (g ? -.03 : .03); gsap.set(l, { clipPath: cache(g) });
-    tl.fromTo(l, { x, clipPath: cache(g) }, { x: 0, clipPath: 'inset(-20% 0% -20% 0%)', duration: 3.6, ease: 'power3.out', immediateRender: false }, a + (n - 1) * .8);
-  }));
-  tl.to('.trait', { opacity: 0, scaleY: 1.25, duration: 2.6, ease: 'power2.in' }, 19.4);
+  v(L.manette, 't', 2.5, 6, 0, 1, 'power2.in'); tl.set(L.manette, { a: 1 }, 2.5); v(L.manette, 'a', 6.2, 9, 1, 0);
+  v(e, 'eclair', 5.4, 6, 0, .85, 'power3.in'); v(e, 'eclair', 6.05, 8, .85, 0, 'power2.out');
+  v(e, 'manche', 6, 18, 0, 1, 'power3.out');
+  tl.fromTo('.teaser b', { yPercent: 118, rotate: 5 }, { yPercent: 0, rotate: 0, duration: 5, stagger: 1.15, ease: 'power3.out' }, 8.5);
 
   // 2. la page se découpe, on entre
   tl.set(L.page, { a: 1 }, 20.6); v(L.page, 't', 20.6, 23, 0, 1, 'power3.in'); v(L.page, 'a', 23.1, 26, 1, 0, 'power1.in');

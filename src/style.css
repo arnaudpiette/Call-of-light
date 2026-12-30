@@ -97,15 +97,11 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .manette .debris{transform-origin:50% 50%}
 .manette-ombre{position:absolute;left:2%;right:2%;top:103%;height:15%;background:radial-gradient(closest-side,rgba(30,24,50,.5),rgba(30,24,50,.18) 55%,transparent)}
 .genre{position:absolute;left:var(--marge);bottom:76px;font-weight:700;font-size:clamp(.95rem,1.15vw,1.2rem);line-height:1.4}
-/* la phrase est coupée en deux par le trait de lumière : une moitié de chaque côté, alignée sur sa pente (56,3°) */
-.teaser{--f:clamp(1.35rem,min(2.45vw,4.6vh),3.3rem);--i:1.22;position:absolute;inset:0;margin:0;font:700 var(--f)/var(--i) var(--titre);letter-spacing:.005em;white-space:nowrap}
-.teaser span{position:absolute}
-.teaser b{display:block;font-weight:inherit}
-.t-1{left:calc(var(--tx) - var(--h1)*.667 + 1.15em);top:calc(var(--ty) - var(--h1));--h1:min(25vh,13vw)}
-.t-1 b:nth-child(2){margin-left:calc(var(--i)*.667em)}
-.t-2{right:calc(100% - var(--tx) - var(--h2)*.667 + 1.05em);top:calc(var(--ty) + var(--h2));--h2:min(15vh,8vw);text-align:right}
-.t-2 b:nth-child(1){margin-right:calc(var(--i)*.667em)}
-.trait{position:absolute;left:var(--tx);top:var(--ty);width:3px;height:min(74vh,40vw);margin:calc(min(74vh,40vw)*-.5) 0 0 -1.5px;background:linear-gradient(transparent,#ff8a2c 22%,#ff5a14 50%,#ff8a2c 78%,transparent);border-radius:50%;filter:drop-shadow(0 0 5px rgba(255,122,24,.75)) drop-shadow(0 0 22px rgba(255,140,50,.55))}
+/* quatre lignes en escalier, sur la pente de la coupe, entre les deux moitiés de la manette */
+.teaser{position:absolute;left:50%;top:50%;width:max-content;margin:0;transform:translate(-54%,-50%);font:700 clamp(1.4rem,min(2.9vw,5.4vh),3.8rem)/1 var(--titre)}
+.teaser span{display:block;overflow:hidden;padding:.1em .1em .16em 0}
+.teaser b{display:block;font-weight:inherit;transform-origin:0 100%}
+.teaser span:nth-child(2){margin-left:.95em}.teaser span:nth-child(3){margin-left:1.6em}.teaser span:nth-child(4){margin-left:2.3em}
 
 .pitch{position:absolute;inset:0;z-index:4;visibility:hidden}
 .faisceau{position:absolute;left:0;right:0;top:62%;text-align:center}
@@ -250,9 +246,8 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .mots{font-size:min(27vw,20vh)}
   .mots span:first-child{top:1.75em}.mots span:last-child{bottom:1.45em}
   .manette{width:min(94vw,66vh)}
-  .teaser{--f:min(4.9vw,3.2vh)}
-  .t-1{--h1:9.5vh}.t-2{--h2:6vh}
-  .trait{height:46vh;margin-top:-23vh}
+  .teaser{font-size:min(6.2vw,4.4vh);transform:translate(-50%,-50%)}
+  .teaser span:nth-child(2){margin-left:.45em}.teaser span:nth-child(3){margin-left:.8em}.teaser span:nth-child(4){margin-left:1.1em}
   .genre{bottom:64px}
   .faisceau{top:49%;height:42%;padding:0 14px}
   .bord{display:block;width:50%;height:100%}

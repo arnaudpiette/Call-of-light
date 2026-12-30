@@ -22,7 +22,7 @@ export const etat = {
   ouvre: 0,      // écartement des deux moitiés de l'image
   zoom: 1,
   zoomB: 1.04,   // cadrage de l'image qui apparaît dans la fente
-  derive: 0,     // les moitiés de manette continuent de glisser
+  eclair: 0,     // éclair blanc plein écran quand la manette est tranchée
   eclairs: 0,    // intensité des éclairs au point d'impact
   impact: 0,     // image d'impact en noir et blanc
   flash: 0,      // lumière qui irradie de la lame au moment de la coupe

@@ -40,6 +40,16 @@ export function creerFx(canvas, monde) {
     if (t < 1) { const r = ep * 26, g = imageLueur(teinte); c.globalAlpha = a; c.drawImage(g, l - r, -r, r * 2, r * 2); c.drawImage(g, l - r * 2.6, -r * .09, r * 3.4, r * .18); }
     c.setTransform(D, 0, 0, D, 0, 0);
   }
+  // la lame de la manette : un trait effilé, pointe vive, traîne qui s'amincit
+  function traitVif(x0, y0, x1, y1, t, a, ep, halo, coeur) {
+    if (a <= 0 || t <= 0) return;
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const q = borne(t * 1.02), p = borne(t - .62) * .7;
+    const hx = x0 + dx * q, hy = y0 + dy * q, qx = x0 + dx * p, qy = y0 + dy * p, mx = qx + (hx - qx) * .72, my = qy + (hy - qy) * .72;
+    const court = borne((q - p) * 2.6), lame = (e0) => { const e = e0 * court; c.beginPath(); c.moveTo(qx, qy); c.quadraticCurveTo(mx + nx * e, my + ny * e, hx, hy); c.quadraticCurveTo(mx - nx * e, my - ny * e, qx, qy); c.fill(); };
+    c.globalAlpha = a * .16; c.fillStyle = halo; lame(ep * 9); lame(ep * 5);
+    c.globalAlpha = a * .75; lame(ep * 1.9); c.globalAlpha = a; c.fillStyle = coeur; lame(ep * .95);
+  }
   // la lumière de la coupe irradie de part et d'autre de la lame, au lieu de voiler tout l'écran
   function irradier(x0, y0, x1, y1, f, teinte) {
     if (f < .004 || calme) return; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), h = Math.min(W, H) * (.5 + 1.1 * (1 - f));
@@ -47,18 +57,18 @@ export function creerFx(canvas, monde) {
   }
 
   // tête de lame : étincelles proportionnelles au chemin parcouru, donc à la vitesse du scroll
-  function suivre(id, x, y, actif, teinte) {
+  function suivre(id, x, y, actif, teinte, max = 20, taux = .16) {
     const p = tetes[id]; tetes[id] = actif ? { x, y } : null; if (!actif || !p || calme) return;
-    const d = Math.hypot(x - p.x, y - p.y); if (d > 1) gerbe(x, y, Math.min(20, d * .16), x - p.x, y - p.y, teinte);
+    const d = Math.hypot(x - p.x, y - p.y); if (d > 1) gerbe(x, y, Math.min(max, d * taux), x - p.x, y - p.y, teinte);
   }
 
   function dessiner(t, dt) {
     taille(); if (!W) return; c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
     const s = etat, L = s.lames, u = Math.min(W, H) / 900;
-    if (L.manette?.a > 0) { const l = L.manette; trait(l.x0, l.y0, l.x1, l.y1, l.t, l.a, 5 * u + 2, '#ff5a14'); suivre('m', l.x0 + (l.x1 - l.x0) * l.t, l.y0 + (l.y1 - l.y0) * l.t, l.t > 0 && l.t < 1, '#ff6a1c'); }
+    if (L.manette?.a > 0) { const l = L.manette; traitVif(l.x0, l.y0, l.x1, l.y1, l.t, l.a, 5 * u + 2, '#ff5a14', '#fff6e0'); suivre('m', l.x0 + (l.x1 - l.x0) * l.t, l.y0 + (l.y1 - l.y0) * l.t, l.t > 0 && l.t < 1, '#ff6a1c', 26, .22); }
     if (L.page?.a > 0) { const l = L.page; trait(l.x0, l.y0, l.x1, l.y1, l.t, l.a, 5 * u + 2, '#ff7a18'); suivre('p', l.x0 + (l.x1 - l.x0) * l.t, l.y0 + (l.y1 - l.y0) * l.t, l.t > 0 && l.t < 1, '#ff8a2c'); }
 
-    if (s.flash > .004) { const l = s.foret > 0 ? L.page : L.manette; irradier(l.x0, l.y0, l.x1, l.y1, s.flash, '#ffa24a'); }
+    if (s.flash > .004) { const l = L.page; irradier(l.x0, l.y0, l.x1, l.y1, s.flash, '#ffa24a'); }
 
     c.globalCompositeOperation = 'lighter';
     if (s.coupe > 0 && s.coupe < .98) {
@@ -100,6 +110,7 @@ export function creerFx(canvas, monde) {
       else { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .8 * borne(p.t * 2); c.fillStyle = p.c; const w = Math.abs(Math.cos(p.a + t * 1.7)); c.beginPath(); c.ellipse(p.x + Math.sin(t + p.a) * 14, p.y, p.r, p.r * .3 + p.r * .4 * w, p.a + t, 0, 7); c.fill(); }
     }
     c.globalCompositeOperation = 'source-over';
+    if (s.eclair > .003 && !calme) { c.globalAlpha = s.eclair; c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); }
     c.globalAlpha = 1;
   }
   return { dessiner, gerbe };
