@@ -37,9 +37,13 @@ export function creerFilm() {
   const el = { ent: q('.m-entiere'), g: q('.m-g'), d: q('.m-d'), ombre: q('.manette-ombre'), deb: q('.debris'), mg: q('.moitie-g'), md: q('.moitie-d'), man: q('.manette'), pg: $('.page-g'), pd: $('.page-d') };
   let G = {};
   function mesurer() {
-    const W = scene.clientWidth, H = scene.clientHeight, w = manette.offsetWidth, u = w / M.l, port = W < H;
-    const cx = W * .5, cy = H * (port ? .47 : .49);
-    G = { W, H, u, port, cx, cy, w };
+    // passée la page blanche, la manette est masquée et mesure zéro : on la rend au calque le temps de la mesure
+    const passe = scene.classList.contains('traversee'); if (passe) scene.classList.remove('traversee');
+    const W = scene.clientWidth, H = scene.clientHeight, w = manette.offsetWidth, vu = $('.mots', papier).offsetHeight, u = w / M.l, port = W < H;
+    if (passe) scene.classList.add('traversee');
+    if (!w || !H) return;
+    const cx = W * .5, cy = vu * (port ? .47 : .49); // vu : hauteur toujours visible, barre du navigateur déployée
+    G = { W, H, vu, u, port, cx, cy, w };
     const a = 56.3 * Math.PI / 180, x = cx + (633 - 704) * u, y = cy + (360 - 480) * u, L = Math.hypot(W, H) * .62;
     Object.assign(etat.lames.manette, { x0: x - Math.cos(a) * L, y0: y - Math.sin(a) * L, x1: x + Math.cos(a) * L, y1: y + Math.sin(a) * L });
     Object.assign(etat.lames.page, { x0: W * .652, y0: -H * .08, x1: W * .348, y1: H * 1.08 });
@@ -48,7 +52,7 @@ export function creerFilm() {
     const cg = `polygon(-20% ${h}px, ${at(h) + 1.5}px ${h}px, ${at(b) + 1.5}px ${b}px, -20% ${b}px)`, cd = `polygon(${at(h)}px ${h}px, 120% ${h}px, 120% ${b}px, ${at(b)}px ${b}px)`;
     el.mg.forEach((e) => { e.style.clipPath = cg; }); el.md.forEach((e) => { e.style.clipPath = cd; });
   }
-  mesurer(); ScrollTrigger.addEventListener('refreshInit', mesurer);
+  mesurer(); ScrollTrigger.addEventListener('refreshInit', mesurer); new ResizeObserver(mesurer).observe(scene);
 
   /* ── peinture des couches papier, à chaque image ── */
   const matrice = (m, u) => `matrix(${m.map((v) => (v * u).toFixed(4)).join(',')})`;
@@ -61,11 +65,11 @@ export function creerFilm() {
       el.man.forEach((e) => { e.style.transform = `translate3d(${G.cx}px,${G.cy + flotte}px,0) rotate(${incl}deg) translate(-50%,-50%)`; });
       el.ombre.forEach((e) => { e.style.transform = `scale(${1 - flotte * .006 + k * .25},${1 - k * .3})`; e.style.opacity = 1 - k * .55; });
       el.ent.forEach((e) => { e.style.visibility = coupe ? 'hidden' : 'visible'; });
-      const dx = (port ? .16 : .235) * W / u, dy = (port ? .20 : .035) * H / u, der = Math.sin(t * .7) * 5 * mot;
+      const dx = (port ? .16 : .235) * W / u, dy = (port ? .20 : .035) * G.vu / u, der = Math.sin(t * .7) * 5 * mot;
       for (const [cote, sg, els] of [['L', -1, el.g], ['R', 1, el.d]]) {
         const h = M[cote], e = h.e * (port ? .86 : .94), r = sg * .05, co = Math.cos(r) * e, si = Math.sin(r) * e;
         const ouvert = [co, si, -si, co, h.cx * 1520 - 56 + sg * dx + der * sg, h.cy * 1900 - 417 + sg * dy];
-        if (port) ouvert[4] += 90;
+        if (port) { ouvert[4] += 90; if (sg > 0) ouvert[5] += .055 * G.vu / u; } // la moitié basse laisse la place au texte
         const m = matrice(mel(h.A, ouvert, k), u);
         els.forEach((im) => { im.style.width = `${h.w}px`; im.style.transform = m; im.style.visibility = coupe ? 'visible' : 'hidden'; });
       }
@@ -102,7 +106,7 @@ export function creerFilm() {
 
   /* ── montage ── */
   // le film s'achève juste avant que la section suivante, coupée en biais, ne le recouvre
-  const recouvrement = () => Math.max(0, -parseFloat(getComputedStyle($('.armes')).marginTop) || 0), course = () => film.offsetHeight - innerHeight - recouvrement();
+  const recouvrement = () => Math.max(0, -parseFloat(getComputedStyle($('.armes')).marginTop) || 0), course = () => film.offsetHeight - scene.offsetHeight - recouvrement();
   const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: () => `+=${course()}`, scrub: calme ? true : .85, invalidateOnRefresh: true } });
   const e = etat, L = e.lames, D = (cible, a, b, vars) => tl.fromTo(cible, vars.de, { ...vars.a, ease: vars.ease || 'none', duration: b - a, immediateRender: false }, a);
   const v = (o, cle, a, b, de, vers, ease) => D(o, a, b, { de: { [cle]: de }, a: { [cle]: vers }, ease });
