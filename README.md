@@ -37,6 +37,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt et planches en relief (Three.js)
 - `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
+- `src/rotation.js` : garde le même endroit quand le téléphone tourne
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js`, `src/ui.js` : mini-jeu, interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)

@@ -10,6 +10,7 @@ import { creerLame } from './lame.js';
 import { creerChasse } from './chasse.js';
 import { creerUi } from './ui.js';
 import { entailler } from './entaille.js';
+import { creerRotation } from './rotation.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
@@ -22,7 +23,7 @@ lenis?.on('scroll', ScrollTrigger.update);
 let monde;
 try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
 const film = creerFilm(), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
-const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), ui = creerUi(lenis);
+const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), ui = creerUi(lenis), suivreRotation = creerRotation(film, lenis);
 
 addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
@@ -61,13 +62,18 @@ function illustrer() {
   if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
 }
 
+// un téléphone peut couper la carte graphique (rotation, mémoire) : les illustrations prennent le relais, puis la 3D revient
+let coupee = false;
+$('.monde').addEventListener('webglcontextlost', () => { coupee = true; racine.classList.add('sans-webgl'); });
+$('.monde').addEventListener('webglcontextrestored', () => { coupee = false; racine.classList.remove('sans-webgl'); planche = ''; $('.scene').style.backgroundImage = ''; });
+
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
 const demarre = performance.now(); let avant = demarre;
 function image() {
   const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
-  lenis?.raf(n);
+  lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
-  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) monde.rendre(t); else illustrer(); fx.dessiner(t, dt); }
+  if (filmVisible && !document.hidden) { film.peindre(t); if (monde && !coupee) monde.rendre(t); else illustrer(); fx.dessiner(t, dt); }
   chasse.dessiner(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
