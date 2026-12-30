@@ -127,7 +127,7 @@ export function creerHaie({ temps, tex }) {
           c+=vec3((aI.x-.35)*1.7*k+sin(t*9.+aI.x*20.)*.16*t,(aI.y*1.1-.1)*k-3.7*t*t,(aI.y-.3)*1.2*k);c.y-=uChute*uChute*1.5;
           vM=c+q;gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.);}`,
       fragmentShader: `uniform sampler2D uTex;uniform vec4 uLame;varying vec2 vP;varying float vT;varying vec3 vM;
-        void main(){if(vT<=0.||vT>=1.)discard;vec3 c=texture2D(uTex,vec2(vP.x/${L.toFixed(1)},1.-vP.y/${HI.toFixed(1)})).rgb*.95;vec3 d=uLame.xyz-vM;
+        void main(){vec3 c=texture2D(uTex,vec2(vP.x/${L.toFixed(1)},1.-vP.y/${HI.toFixed(1)})).rgb*.95;if(vT<=0.||vT>=1.)discard;vec3 d=uLame.xyz-vM;
           c+=(c*2.6+.02)*vec3(1.,.5,.14)*uLame.w/(1.+dot(d,d)*4.);gl_FragColor=vec4(c,1.-smoothstep(.85,1.,vT));}`,
     })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); calques.push(['bambous', m]);
   }

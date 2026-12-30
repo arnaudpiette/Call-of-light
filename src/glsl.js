@@ -9,12 +9,15 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*bruit(p);p=p*2.03+7.
 // L'énergie vivante, commune au film et aux captures. Chaque image a sa carte « -e » :
 // rouge = cœur brûlant, vert et bleu = sens dans lequel l'énergie s'écoule. Le bruit vient d'une petite image répétée : un seul accès par nappe.
 export const vie = /* glsl */`
-uniform sampler2D uBruit;
-vec3 nappe(vec2 p){return texture2D(uBruit,p).rgb;}
+uniform sampler2D uBruit;uniform float uPx;
+// La finesse de chaque image est toujours calculée ici, jamais devinée par la carte graphique :
+// au bord d'une image, celle d'un iPhone se trompe et laisse une ligne d'un pixel. part = fraction de l'image visible sur la hauteur de l'écran.
+float niveau(sampler2D t,float part){return max(0.,log2(part*float(textureSize(t,0).y)/uPx)-.25);}
+vec3 nappe(vec2 p){return textureLod(uBruit,p,0.).rgb;}
 // brume : deux nappes qui glissent l'une sur l'autre
 float brume(vec2 q,float t){vec2 a=nappe(q*vec2(.30,.52)+vec2(-t*.016,t*.004)).rg;float b=nappe(q*vec2(.55,.86)+vec2(t*.024,-t*.006)+a*.16).b;return smoothstep(.40,.86,a.r*.55+b*.55);}
-// t image, e carte, u position (0–1, origine en haut), k couleur de départ, F force, teinte.a = 1 si la couleur est imposée, 2 pour des éclairs plus fins
-vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,float T){
+// t image, e carte, u position (0–1, origine en haut), k couleur de départ, F force, lo finesse (voir niveau), teinte.a = 1 si la couleur est imposée, 2 pour des éclairs plus fins
+vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,float T,float lo){
   if(F<=.001||u.x<0.||u.x>1.||u.y<0.||u.y>1.)return k;
   vec2 v=vec2(u.x,1.-u.y);float e3=textureLod(e,v,5.2).r;if(e3<.004)return k;
   float e1=textureLod(e,v,2.).r,e2=textureLod(e,v,3.7).r;vec3 m=textureLod(e,v,0.).rgb;vec2 fl=(textureLod(e,v,2.).gb-.5)*2.,q=u*vec2(asp,1.),ia=vec2(1./asp,1.);
@@ -22,7 +25,7 @@ vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,flo
   // deux copies qui se relaient : la matière coule sans jamais sauter
   float ph=T*.62+n1.r*1.6,a=fract(ph),b=fract(ph+.5),pa=1.-abs(2.*a-1.),pb=1.-pa;vec2 tr=(n0.rg-.5)*.012;
   vec2 ua=u-(fl*.034*(a-.5)+tr)*ia,ub=u-(fl*.034*(b-.5)-tr*.6)*ia;
-  vec3 c=texture2D(t,vec2(ua.x,1.-ua.y)).rgb*pa+texture2D(t,vec2(ub.x,1.-ub.y)).rgb*pb;
+  vec3 c=textureLod(t,vec2(ua.x,1.-ua.y),lo).rgb*pa+textureLod(t,vec2(ub.x,1.-ub.y),lo).rgb*pb;
   k=mix(k,max(c*1.04,k*.55),smoothstep(.04,.42,e1)*min(F,1.));vec3 aj=vec3(0.);
   // couleur de l'énergie, prise dans l'image
   vec3 w=teinte.rgb;if(teinte.a<.5){vec3 z=textureLod(t,v,5.).rgb+textureLod(t,v,3.).rgb;float mx=max(z.r,max(z.g,z.b))+.001,mn=min(z.r,min(z.g,z.b));w=(z-mn*.82)/(mx-mn*.82);w=w*w*.85+w*.15;}

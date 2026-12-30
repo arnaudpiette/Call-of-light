@@ -13,7 +13,7 @@ const FRAG = `#version 300 es
 precision highp float;
 #define texture2D texture
 in vec2 vU;out vec4 sortie;
-uniform sampler2D uT,uE,uC;uniform float uTemps,uForce,uBrume,uMode,uR;uniform vec3 uTon;uniform vec4 uCadre;
+uniform sampler2D uT,uE,uC;uniform float uTemps,uForce,uBrume,uMode;uniform vec3 uTon;uniform vec4 uCadre;
 ${bruit}${vie}
 const float ASP=1.77778;
 vec3 feu(float l){return vec3(1.,.24+.46*l,.03+.24*l*l)*l;}
@@ -50,12 +50,12 @@ void main(){
   vec2 q=u*vec2(ASP,1.),p=u;
   float br=brume(q*1.15,t*1.5),b2=brume(q*1.9+.37,t*2.1);
   if(uMode>1.5){vec2 w=(nappe(q*.7+vec2(t*.018,0.)).rg-.5)*.022;vec2 c=(u-vec2(.47,.45))/vec2(.10,.30);p=u+w*smoothstep(.6,1.6,length(c))*smoothstep(.22,.30,u.x);}
-  vec3 k=texture2D(uT,vec2(p.x,1.-p.y)).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
+  float lo=niveau(uT,uCadre.w);vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
   if(uMode>.5&&uMode<1.5)k=cercle(k,u,t);
   // la brume prend la lumière du décor
   float zone=uMode<.5?smoothstep(.30,.95,u.y)*.8+.35*exp(-pow((u.x-.5)*4.,2.)):uMode<1.5?.55+.45*smoothstep(.9,.1,u.y):smoothstep(.02,.16,lu);
   k*=1.+(br-.5)*uBrume*.9*zone;k+=uTon*(br*.65+b2*.35)*uBrume*zone*(.18+1.5*lu)*(1.-k);
-  k=vif(uT,uE,p,ASP,k,uForce,vec4(uMode>1.5?vec3(.62,.30,1.):vec3(1.,.42,.08),uMode>1.5||uMode>.5?1.:0.),t);
+  k=vif(uT,uE,p,ASP,k,uForce,vec4(uMode>1.5?vec3(.62,.30,1.):vec3(1.,.42,.08),uMode>.5?1.:0.),t,lo);
   if(uMode>1.5){ // les yeux rouges clignent dans la brume
     float m=max(k.r-max(k.g,k.b)*1.25,0.);k+=vec3(1.,.12,.04)*m*(1.4+1.2*sin(t*2.+floor(u.x*24.)*1.7));}
   sortie=vec4(k,1.);}`;
@@ -78,7 +78,7 @@ export function creerVivant(images) {
     prog = g.createProgram(); const v = sh(g.VERTEX_SHADER, '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'), f = sh(g.FRAGMENT_SHADER, FRAG);
     g.attachShader(prog, v); g.attachShader(prog, f); g.linkProgram(prog);
     if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn(g.getShaderInfoLog(f)); perdu = true; return false; }
-    g.useProgram(prog); U = {}; for (const n of ['uT', 'uE', 'uC', 'uBruit', 'uTemps', 'uForce', 'uBrume', 'uMode', 'uTon', 'uCadre']) U[n] = g.getUniformLocation(prog, n);
+    g.useProgram(prog); U = {}; for (const n of ['uT', 'uE', 'uC', 'uBruit', 'uTemps', 'uForce', 'uBrume', 'uMode', 'uTon', 'uCadre', 'uPx']) U[n] = g.getUniformLocation(prog, n);
     [U.uT, U.uE, U.uC, U.uBruit].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null;
     texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {}); return true;
   }
@@ -117,7 +117,7 @@ export function creerVivant(images) {
     if (toile.width < W || toile.height < H) { toile.width = Math.max(toile.width, W); toile.height = Math.max(toile.height, H); }
     const V = VUES[c.nom], r = w / h, R = 16 / 9, cw = Math.min(1, r / R), ch = Math.min(1, R / r);
     g.viewport(0, 0, W, H); [...j.t, bruitT].forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x || bruitT); });
-    g.uniform1f(U.uTemps, t % 900); g.uniform1f(U.uForce, V.force); g.uniform1f(U.uBrume, V.brume); g.uniform1f(U.uMode, V.mode); g.uniform3fv(U.uTon, V.ton); g.uniform4f(U.uCadre, (1 - cw) / 2, (1 - ch) / 2, cw, ch);
+    g.uniform1f(U.uTemps, t % 900); g.uniform1f(U.uForce, V.force); g.uniform1f(U.uBrume, V.brume); g.uniform1f(U.uMode, V.mode); g.uniform1f(U.uPx, H); g.uniform3fv(U.uTon, V.ton); g.uniform4f(U.uCadre, (1 - cw) / 2, (1 - ch) / 2, cw, ch);
     g.drawArrays(g.TRIANGLES, 0, 3); c.c2.drawImage(toile, 0, toile.height - H, W, H, 0, 0, W, H); c.cv.classList.add('vit');
   }
   function animer(t, dt) {

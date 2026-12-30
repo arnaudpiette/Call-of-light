@@ -49,17 +49,18 @@ export function creerMonde(canvas) {
     uL: { value: new Vector4() }, uFente: { value: 0 }, uOuvre: { value: 0 }, uTeinte: { value: new Vector3() }, uImpact: { value: 0 },
     uPitch: { value: new Vector2() }, uProf: { value: 0 }, uMot: { value: null }, uLoin: { value: null }, uCF: { value: new Vector4() }, uAv: { value: 1 }, uYeux: { value: 0 },
     uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() }, uChoc: { value: new Vector4() }, uTaille: { value: 1 },
-    uBruit: { value: null }, uEA: { value: null }, uEB: { value: null }, uEHA: { value: null }, uEHD: { value: null }, uVA: { value: 0 }, uVB: { value: 0 }, uTeA: { value: new Vector4() }, uTeB: { value: new Vector4() },
+    uBruit: { value: null }, uPx: { value: 1 }, uEA: { value: null }, uEB: { value: null }, uEHA: { value: null }, uEHD: { value: null }, uVA: { value: 0 }, uVB: { value: 0 }, uTeA: { value: new Vector4() }, uTeB: { value: new Vector4() },
   };
   const { x0: eX0, x1: eX1 } = ENTAILLE;
   ecran.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     uniforms: uP, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vU;void main(){vU=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
-      vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.;
+      float part=0.;
+      vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.,lo=niveau(t,part>0.?part:c.w);
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
         for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
-        u+=o;vec3 k=texture2D(t,vec2(u.x,1.-u.y)).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(texture2D(t,vec2(u.x,1.-u.y)).rgb,k,step(1.01,gain));
+        u+=o;vec3 k=textureLod(t,vec2(u.x,1.-u.y),lo).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(textureLod(t,vec2(u.x,1.-u.y),lo).rgb,k,step(1.01,gain));
         float m=max(k.r,max(k.g,k.b)),s=m-min(k.r,min(k.g,k.b));
         k+=k*smoothstep(.45,.95,m)*smoothstep(.25,.6,s)*(.35*bruit(vec2(uT*9.,u.x*5.))+.12*sin(uT*3.)); // les lames et les yeux vibrent
         if(uPitch.x>.5){ // le mot PITCH n'existe pas avant la lame : elle l'écrit en passant sous le torii
@@ -73,10 +74,10 @@ export function creerMonde(canvas) {
           float br=fbm(vec2(u.x*5.-uT*.05,u.y*7.+uT*.03));k+=vec3(.03,.17,.06)*exp(-dot((u-vec2(.5,.50))*vec2(3.4,3.6),(u-vec2(.5,.50))*vec2(3.4,3.6)))*br*.8; // la brume respire sous l'arche
         }
         if(uPitch.x>.5&&F>0.){ // l'arche se charge : son contour s'embrase par vagues et un double de lumière s'en détache en grandissant
-          vec2 ce=u-vec2(.5,.36),qa=u*vec2(asp,1.);float bat=.6+.4*sin(uT*1.5),on=smoothstep(.38,.72,nappe(qa*vec2(.8,1.1)+vec2(0.,uT*.12)).r),cont=texture2D(en,vec2(u.x,1.-u.y)).r,s=0.;
+          vec2 ce=u-vec2(.5,.36),qa=u*vec2(asp,1.);float bat=.6+.4*sin(uT*1.5),on=smoothstep(.38,.72,nappe(qa*vec2(.8,1.1)+vec2(0.,uT*.12)).r),cont=textureLod(en,vec2(u.x,1.-u.y),0.).r,s=0.;
           for(int i=0;i<3;i++){float f=fract(uT*.21+float(i)/3.);vec2 v=vec2(.5,.36)+ce/(1.+f*.20)+(nappe(qa*1.5+uT*.05).rg-.5)*.05*f;s+=textureLod(en,vec2(v.x,1.-v.y),.6+f*2.4).r*(1.-f)*smoothstep(0.,.12,f)*(1.+f*1.6);}
           k+=(te.rgb*(cont*(.30+.9*on)*bat+s*.27*on)+vec3(.8,1.,.75)*cont*on*on*.45)*min(F,2.2)*.62*libre*(1.-k*.6);}
-        k=vif(t,en,u,asp,k,F*libre,te,uT);
+        k=vif(t,en,u,asp,k,F*libre,te,uT,lo);
         float b=smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
         return mix(uPitch.x>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*step(-.02,u.y)*step(u.y,1.02));}
       // l'avancée dans la forêt : l'arche lointaine et l'arche proche partagent le même point de fuite,
@@ -87,13 +88,13 @@ export function creerMonde(canvas) {
         const vec2 F=vec2(.5018,.5356);const float E=5.76;
         vec2 e=s-uCF.xy,g=e*uCF.zw;float r=length(e*vec2(uR,1.)),viv=uAv*(1.-uAv)*4.;
         vec3 l=vec3(0.);float pas=.016*viv*smoothstep(.12,.9,r),tun=1.+viv*.55*smoothstep(.05,1.,r)*r; // les bords filent plus vite que le lointain
-        float grain=h2(s*937.);
-        for(int i=0;i<7;i++){vec2 q=F+g/tun*(1.-pas*(float(i)+grain));l+=texture2D(uLoin,vec2(q.x,1.-q.y)).rgb;}l/=7.;
+        float grain=h2(s*937.),ln=niveau(uLoin,uCF.w);
+        for(int i=0;i<7;i++){vec2 q=F+g/tun*(1.-pas*(float(i)+grain));l+=textureLod(uLoin,vec2(q.x,1.-q.y),ln).rgb;}l/=7.;
         vec2 q=F+g/tun;l=oeil(l,q,vec2(.338,.468),.1);l=oeil(l,q,vec2(.668,.452),.45);l=oeil(l,q,vec2(.405,.492),.7);l=oeil(l,q,vec2(.742,.505),.27);
         float eclat=pow(bruit(vec2(uT*3.,2.)),3.);l+=l*vec3(.2,1.,.3)*exp(-length((q-F)*vec2(7.,5.)))*(.06+eclat*.4);l*=1.-.62*smoothstep(.12,.95,r)*smoothstep(.15,.7,uAv);
         vec2 p=F+g*E;float bord=min(min(p.x,1.-p.x)*1.6,min(p.y,1.-p.y));
         if(uAv<.12||bord<-.001&&uCF.w*E<1.)return l;
-        vec3 a=lit(uA,uZA,vec4(0.,0.,1.,uCA.w>1.?1.0001:1.),p,1.,uEA,uVA*smoothstep(.45,1.,uAv),uTeA,1.7778);
+        part=uCF.w*E;vec3 a=lit(uA,uZA,vec4(0.,0.,1.,uCA.w>1.?1.0001:1.),p,1.,uEA,uVA*smoothstep(.45,1.,uAv),uTeA,1.7778);
         float la=max(a.r,max(a.g,a.b)),ombre=1.-smoothstep(.45,1.,uAv);
         // les coins noirs de l'arche proche laissent passer la forêt tant qu'elle n'occupe pas tout l'écran
         a=mix(a,max(a,l*mix(.25,1.,ombre)),ombre*(1.-smoothstep(.03,.16,la)));
@@ -107,25 +108,25 @@ export function creerMonde(canvas) {
         float b=brume(q*.95,uT*1.6),d=brume(q*1.7+.4,uT*2.4);vec3 t=uDuo>.5?mix(vec3(.95,.40,.16),vec3(.46,.26,.95),smoothstep(-.32,.32,q.x)):vec3(.40,.36,.58);
         return c*(1.+(b-.5)*.7)+t*(b*.65+d*.35)*(.045+.75*l)*(1.-c)*(uDuo>.5?.62:.5);}
       // aura : l'énergie coule dans la lame, en déborde, et fume autour du corps ; feu pour le héros, foudre et ombre pour le double
-      vec3 aura(vec3 c,vec4 h,sampler2D t,sampler2D en,vec2 u,vec3 te,float mal){
+      vec3 aura(vec3 c,vec4 h,sampler2D t,sampler2D en,vec2 u,vec3 te,float mal,float lo){
         float dans=smoothstep(-.02,.06,u.x)*smoothstep(1.02,.93,u.x)*smoothstep(-.02,.08,u.y)*smoothstep(1.02,.94,u.y);if(dans<=0.)return mix(c,h.rgb,h.a);
         vec2 q=u*vec2(.94,1.);float al=textureLod(t,vec2(u.x,1.-u.y),5.3).a,corps=smoothstep(.03,.62,al)*dans;
         vec2 w=(nappe(q*.8+vec2(mal*.3,uT*.05)).rg-.5)*.36;float f=nappe(q*vec2(1.5,.85)+w+vec2(mal*.4,uT*(.11+.03*mal))).g,g=nappe(q*vec2(2.6,1.5)-w+vec2(.2,uT*.19)).b;
         float fume=smoothstep(.44,.80,f*.6+g*.4),fil=exp(-abs(f-.5)*46.)*smoothstep(.45,.65,g);
         c+=te*corps*(fume*(.46+.50*mal)+fil*(.24+.42*mal))*(1.-c*.7);
-        vec3 base=h.rgb*h.a,v=vif(t,en,u,.94,base,dans*(1.05+.2*mal),vec4(te,1.),uT);
+        vec3 base=h.rgb*h.a,v=vif(t,en,u,.94,base,dans*(1.05+.2*mal),vec4(te,1.),uT,lo);
         vec3 dessus=max(v-base,0.);return mix(c,h.rgb,h.a)+dessus*(1.-clamp(c,0.,1.)*.4);}
-      vec4 heros(sampler2D t,vec2 u,float k){float bord=smoothstep(.42,.0,u.x)*smoothstep(.08,.3,u.y);
+      vec4 heros(sampler2D t,vec2 u,float k,float lo){float bord=smoothstep(.42,.0,u.x)*smoothstep(.08,.3,u.y);
         u+=vec2(sin(uT*1.7+u.y*8.+k),cos(uT*1.3+u.x*9.+k))*.0065*bord; u.y+=sin(uT*1.1+k)*.0022*(1.-u.y);
-        if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec4(0.);vec4 h=texture2D(t,vec2(u.x,1.-u.y));
+        if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec4(0.);vec4 h=textureLod(t,vec2(u.x,1.-u.y),lo);
         float m=max(h.r,max(h.g,h.b)),s=m-min(h.r,min(h.g,h.b));h.rgb*=1.+smoothstep(.55,.95,m)*smoothstep(.25,.6,s)*(.3*bruit(vec2(uT*10.,u.x*7.+k))+.1);
         h.rgb*=1.-.55*smoothstep(.62,.98,u.y);return h;}
       vec3 duo(vec3 c,vec2 q){
         vec2 r=q-uCroix;c*=.8;c+=vec3(1.,.36,.07)*exp(-dot(q-vec2(uRA.x+uRA.z*.45,uCroix.y-.1),q-vec2(uRA.x+uRA.z*.45,uCroix.y-.1))*9.)*.2;
         c+=vec3(.42,.16,1.)*exp(-dot(q-vec2(uRD.x+uRD.z*.55,uCroix.y-.1),q-vec2(uRD.x+uRD.z*.55,uCroix.y-.1))*9.)*.26;
         vec2 o=uM*.014,ud=vec2(1.-(q.x+o.x*.7-uRD.x)/uRD.z,(q.y+o.y*.7-uRD.y)/uRD.w),ua=vec2((q.x+o.x-uRA.x)/uRA.z,(q.y+o.y-uRA.y)/uRA.w);
-        vec4 d=heros(uHD,ud,2.);d.rgb*=1.12;c=aura(c,d,uHD,uEHD,ud,vec3(.60,.26,1.),1.);
-        vec4 a=heros(uHA,ua,0.);a.rgb*=1.05;c=aura(c,a,uHA,uEHA,ua,vec3(1.,.42,.08),0.);
+        float ld=niveau(uHD,1./uRD.w),la=niveau(uHA,1./uRA.w);vec4 d=heros(uHD,ud,2.,ld);d.rgb*=1.12;c=aura(c,d,uHD,uEHD,ud,vec3(.60,.26,1.),1.,ld);
+        vec4 a=heros(uHA,ua,0.,la);a.rgb*=1.05;c=aura(c,a,uHA,uEHA,ua,vec3(1.,.42,.08),0.,la);
         return c;}
       // énergie au croisement des lames : aucun trait dessiné, seulement de la lumière qui s'effile
       float anneau(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,n),b=mod(i.x+1.,n);
@@ -225,7 +226,7 @@ export function creerMonde(canvas) {
     taille(); if (!W) return;
     temps.value = calme ? 4 : t;
     const s = etat, sx = (Math.random() - .5) * s.secousse, sy = (Math.random() - .5) * s.secousse;
-    rendu.clear(); uP.uBruit.value = T.bruit || null;
+    rendu.clear(); uP.uBruit.value = T.bruit || null; uP.uPx.value = canvas.height;
     if (s.planche < .5) {
       if (s.foret <= 0) return;
       const A = PLANCHES.pitch, k = cadre(A.ratio, ratio, s.zoomP, A.fx, A.fy, A.mini); vec(uP.uCA.value, k); uP.uCB.value.copy(uP.uCA.value);
