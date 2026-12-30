@@ -26,12 +26,18 @@ def carte(n,pref,exclure=(),W=512,alpha=False,seuil=(.5,.85),sat=(.3,.55),chaud=
 un=lambda px,py:(lambda q:(px/q,py/q))(np.hypot(px,py)+1e-6)
 def torii(cx,top,pied):  # l'énergie monte dans les piliers puis file vers les pointes
     return lambda x,y:un(np.where(y<top,np.sign(x-cx),.0*x),np.where(y<top,-.25,-1.))
-# arche verte : contour tracé sur l'illustration
+# arche verte : contour tracé sur l'illustration (points dans une image de 2000 x 1125)
+ARCHE=[
+ [(560,110),(640,131),(720,145),(800,153),(900,157),(1000,158),(1100,157),(1200,153),(1280,144),(1360,130),(1435,110),(1425,150),(1398,192),(1373,196),(1364,219),(1250,226),(1000,231),(750,226),(636,219),(626,196),(600,190),(575,150)],
+ [(971,228),(1029,228),(1029,270),(971,270)],[(632,264),(1365,264),(1365,305),(1000,308),(632,305)],
+ [(752,212),(826,212),(826,240),(812,246),(795,470),(778,697),(688,697),(722,470),(748,300),(758,246),(752,238)],
+ [(1172,212),(1247,212),(1247,238),(1241,246),(1256,330),(1284,500),(1314,695),(1226,696),(1207,470),(1186,246),(1172,240)],
+ [(664,697),(802,703),(817,784),(640,778)],[(1207,703),(1336,697),(1360,778),(1186,784)]]
 def arche(x,y,W,H):
-    k=3; im=Image.new('L',(W*k,H*k),0); d=ImageDraw.Draw(im); P=lambda pts:[((560+a)/1920*W*k,(100+b)/1080*H*k) for a,b in pts]
-    for poly in ([(27,28),(200,62),(400,66),(620,60),(775,24),(745,95),(725,118),(420,125),(85,118),(65,92)],[(94,158),(702,158),(702,193),(94,195)],[(192,118),(247,118),(210,530),(137,530)],[(550,118),(604,118),(662,530),(592,530)],[(374,118),(424,118),(424,160),(374,160)]): d.polygon(P(poly),fill=255)
+    k=3; im=Image.new('L',(W*k,H*k),0); d=ImageDraw.Draw(im)
+    for poly in ARCHE: d.polygon([(a/2000*W*k,b/1125*H*k) for a,b in poly],fill=255)
     a=np.asarray(im.resize((W,H),Image.BOX)).astype(float)/255; bord=np.hypot(np.gradient(G(a,.7),axis=0),np.gradient(G(a,.7),axis=1)); bord/=bord.max(); return np.clip(bord*1.5,0,1)*.95+a*.12
-carte('foret-arche',torii(.5,.27,.6),chaud=arche)
+carte('foret-arche',torii(.5,.235,.6),chaud=arche)
 carte('torii',torii(.5,.2,.7),exclure=[(0,.45,.24,1),(.7,.45,1,1)],inclure=lambda x,y:1-(1-ss(.078+.045*(y-.2),.112+.045*(y-.2),np.abs(x-.5)))*ss(.19,.215,y)-0*x,seuil=(.66,.92),veines=True)
 carte('usaretama',lambda x,y:un(1+0*x,.35+0*x),exclure=[(.1,.2,.24,.8)],inclure=lambda x,y:np.exp(-((y-.55-(x-.5)*.5)/.09)**4)*(x>.49)*(x<.78),seuil=(.36,.62),sat=(.04,.12))
 carte('affiche',lambda x,y:un(np.where(y>.6,1.,np.where(y<.09,np.sign(x-.5),np.where((x>.6)&(y>.36),1.,0))),np.where(y>.6,.35,np.where(y<.09,-.3,np.where((x>.6)&(y>.36)&(y<.5),.4,-1.)))),exclure=[(0,.58,.13,.75),(.87,.68,1,.8),(.68,.1,1,.28),(0,.93,1,1),(.35,.5,.45,.6)],seuil=(.55,.85))

@@ -1,6 +1,6 @@
 import { WebGLRenderer, Scene, OrthographicCamera, ShaderMaterial, Mesh, PlaneGeometry, Texture, LinearFilter, LinearMipmapLinearFilter, MirroredRepeatWrapping, RepeatWrapping, Vector2, Vector3, Vector4 } from 'three';
 import { bruit, vie } from './glsl.js';
-import { ENTAILLE, COUPE_FINALE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
+import { ENTAILLE, RACCORD as RA, COUPE_FINALE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
 import { creerHaie } from './haie.js';
 
 export const PLANCHES = {
@@ -59,6 +59,7 @@ export function creerMonde(canvas) {
       float part=0.;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.,lo=niveau(t,part>0.?part:c.w);
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
+        if(uPitch.x>.5){float v=smoothstep(.19,.30,abs(u.x-.5))*smoothstep(.30,.60,u.y)+smoothstep(.10,.0,u.y)*.8;u+=vec2(sin(uT*.95+u.y*15.+u.x*8.),cos(uT*.75+u.x*19.)*.7)*.0024*v*(.6+.4*sin(uT*.31+u.x*4.));} // le feuillage respire
         for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
         u+=o;vec3 k=textureLod(t,vec2(u.x,1.-u.y),lo).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(textureLod(t,vec2(u.x,1.-u.y),lo).rgb,k,step(1.01,gain));
         float m=max(k.r,max(k.g,k.b)),s=m-min(k.r,min(k.g,k.b));
@@ -72,33 +73,40 @@ export function creerMonde(canvas) {
           float hal=exp(-dot(r,r)*1.1);k+=vec3(.05,.2,.03)*hal*(al*(.30+.10*sin(uT*2.1))+choc*2.);
           k*=1.-.5*smoothstep(.58,.76,u.y)*(1.-smoothstep(.2,.42,abs(u.x-.5)))*uPitch.y;
           float br=fbm(vec2(u.x*5.-uT*.05,u.y*7.+uT*.03));k+=vec3(.03,.17,.06)*exp(-dot((u-vec2(.5,.50))*vec2(3.4,3.6),(u-vec2(.5,.50))*vec2(3.4,3.6)))*br*.8; // la brume respire sous l'arche
+          vec2 fo=(u-vec2(.502,.44))*vec2(9.,5.2);float dans=exp(-dot(fo,fo)),coup=pow(bruit(vec2(uT*2.3,7.)),4.)*(.55+.45*sin(uT*41.)),hot=smoothstep(.35,.85,k.g);k+=(vec3(.30,.95,.16)*(.10+hot*.75))*dans*coup*2.2*(1.-.75*uPitch.y); // la foudre couve au bout du chemin
         }
         if(uPitch.x>.5&&F>0.){ // l'arche se charge : son contour s'embrase par vagues et un double de lumière s'en détache en grandissant
           vec2 ce=u-vec2(.5,.36),qa=u*vec2(asp,1.);float bat=.6+.4*sin(uT*1.5),on=smoothstep(.38,.72,nappe(qa*vec2(.8,1.1)+vec2(0.,uT*.12)).r),cont=textureLod(en,vec2(u.x,1.-u.y),0.).r,s=0.;
           for(int i=0;i<3;i++){float f=fract(uT*.21+float(i)/3.);vec2 v=vec2(.5,.36)+ce/(1.+f*.20)+(nappe(qa*1.5+uT*.05).rg-.5)*.05*f;s+=textureLod(en,vec2(v.x,1.-v.y),.6+f*2.4).r*(1.-f)*smoothstep(0.,.12,f)*(1.+f*1.6);}
           k+=(te.rgb*(cont*(.30+.9*on)*bat+s*.27*on)+vec3(.8,1.,.75)*cont*on*on*.45)*min(F,2.2)*.62*libre*(1.-k*.6);}
         k=vif(t,en,u,asp,k,F*libre,te,uT,lo);
-        float b=smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
-        return mix(uPitch.x>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*step(-.02,u.y)*step(u.y,1.02));}
+        float vert=step(.5,uPitch.x),b=mix(smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y),smoothstep(-.085,.09,u.y)*(1.-.94*smoothstep(.80,1.27,u.y)),vert);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
+        return mix(uPitch.x>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*mix(step(-.02,u.y)*step(u.y,1.02),step(u.y,1.28),vert));}
       // l'avancée dans la forêt : l'arche lointaine et l'arche proche partagent le même point de fuite,
       // la seconde naît dans la première à l'échelle exacte, puis remplit l'écran
       vec3 oeil(vec3 c,vec2 u,vec2 o,float k){vec2 q=(u-o)*vec2(1.7778,1.);q.x=abs(q.x)-.0048;float d=length(q*vec2(1.,1.5)),cl=smoothstep(.02,.08,fract(uT*.13+k));
         return c+vec3(1.,.07,.03)*(exp(-d*900.)*1.6+exp(-d*170.)*.35)*uYeux*cl*(.8+.2*sin(uT*2.+k*9.));}
       vec3 chemin(vec2 s){
-        const vec2 F=vec2(.5018,.5356);const float E=5.76;
+        const vec2 F=vec2(${RA.fx},${RA.fy});const float E=${RA.e.toFixed(2)};
         vec2 e=s-uCF.xy,g=e*uCF.zw;float r=length(e*vec2(uR,1.)),viv=uAv*(1.-uAv)*4.;
         vec3 l=vec3(0.);float pas=.016*viv*smoothstep(.12,.9,r),tun=1.+viv*.55*smoothstep(.05,1.,r)*r; // les bords filent plus vite que le lointain
         float grain=h2(s*937.),ln=niveau(uLoin,uCF.w);
         for(int i=0;i<7;i++){vec2 q=F+g/tun*(1.-pas*(float(i)+grain));l+=textureLod(uLoin,vec2(q.x,1.-q.y),ln).rgb;}l/=7.;
         vec2 q=F+g/tun;l=oeil(l,q,vec2(.338,.468),.1);l=oeil(l,q,vec2(.668,.452),.45);l=oeil(l,q,vec2(.405,.492),.7);l=oeil(l,q,vec2(.742,.505),.27);
         float eclat=pow(bruit(vec2(uT*3.,2.)),3.);l+=l*vec3(.2,1.,.3)*exp(-length((q-F)*vec2(7.,5.)))*(.06+eclat*.4);l*=1.-.62*smoothstep(.12,.95,r)*smoothstep(.15,.7,uAv);
-        vec2 p=F+g*E;float bord=min(min(p.x,1.-p.x)*1.6,min(p.y,1.-p.y));
+        // au loin, l'arche proche épouse exactement l'autre ; en marchant, elle retrouve sa propre perspective
+        vec2 dl=F+g-vec2(${RA.c.join(',')}),pl=vec2(${RA.x[0]}+dl.x*(${RA.x[1]}+${RA.x[2]}*dl.y),${RA.y[0]}+dl.y*(${RA.y[1]}+${RA.y[2]}*dl.y)),p=mix(pl,F+g*E,smoothstep(.42,.98,uAv));
+        float bord=min(min(p.x,1.-p.x)*1.6,min(p.y,1.-p.y));
         if(uAv<.12||bord<-.001&&uCF.w*E<1.)return l;
         part=uCF.w*E;vec3 a=lit(uA,uZA,vec4(0.,0.,1.,uCA.w>1.?1.0001:1.),p,1.,uEA,uVA*smoothstep(.45,1.,uAv),uTeA,1.7778);
+        a=mix(a,a*1.18+vec3(.045,.17,.035)*(1.-a),.85*(1.-smoothstep(.22,.8,uAv))); // la brume du lointain se dissipe
         float la=max(a.r,max(a.g,a.b)),ombre=1.-smoothstep(.45,1.,uAv);
         // les coins noirs de l'arche proche laissent passer la forêt tant qu'elle n'occupe pas tout l'écran
         a=mix(a,max(a,l*mix(.25,1.,ombre)),ombre*(1.-smoothstep(.03,.16,la)));
-        float m=smoothstep(.0,.26,bord);m=mix(m,1.,smoothstep(.86,1.,uAv));
+        float m=smoothstep(.0,.26,bord+(bruit(p*vec2(13.,9.))-.5)*.07*smoothstep(.0,.05,bord));
+        float z=smoothstep(.42,.58,uAv),dx=(p.x-.4987)/.2188,toit=.139-.041*dx*dx;m=max(m*smoothstep(-.02,.17,p.y),smoothstep(toit-mix(.05,.125,z),toit-mix(.004,.06,z),p.y)*smoothstep(1.12+z*.16,1.+z*.08,abs(dx))*step(p.y,.5)); // le toit de l'arche est net, le feuillage au-dessus se fond dans la forêt
+        m=mix(m,1.,smoothstep(.86,1.,uAv));
+        float hb=(p.y-.02)*3.6;l*=1.-.62*smoothstep(.3,.55,uAv)*exp(-hb*hb)*smoothstep(.46,.2,abs(p.x-.5));
         return mix(l*mix(.35,1.,ombre),a,m*smoothstep(.14,.46,uAv));}
       // les deux héros, posés devant le décor ; tissus et lames bougent, le corps reste ancré
       // brumes qui dérivent : vertes sous l'arche, chaudes et froides de part et d'autre du duel
@@ -235,9 +243,9 @@ export function creerMonde(canvas) {
       uP.uEA.value = uP.uEB.value = T.eArche || null; uP.uTeA.value.set(.34, 1, .30, 2); uP.uTeB.value.copy(uP.uTeA.value); uP.uVA.value = calme ? 0 : .7 + 1.1 * s.allume + borne((s.zoomP - 1.03) * 2.6) * 1.3; uP.uVB.value = 0;
       uP.uR.value = ratio; uP.uG.value.set(1, 1); uP.uM.value.set(souris.lx * 1.5 + sx * 6, souris.ly * 1.5 + sy * 6);
       uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uChoc.value.z = 0; uP.uPitch.value.set(1, s.allume); uP.uProf.value = calme ? 0 : s.prof;
-      // la largeur d'image visible passe de l'arche lointaine, plein cadre, à l'arche proche (5,76 fois plus grande)
-      const av = calme ? (s.avance > .5 ? 1 : 0) : s.avance, F = { x: .5018, y: .5356 }, k0 = cadre(A.ratio, ratio, 1.04, F.x, F.y, 0), w = k0.w * Math.pow(k.w / 5.76 / k0.w, av), h = w * k.h / k.w;
-      const p = borne((k0.w / w - 1) / (k0.w / (k.w / 5.76) - 1)), fx = (F.x - k0.x) / k0.w, fy = (F.y - k0.y) / k0.h, gx = (F.x - k.x) / k.w, gy = (F.y - k.y) / k.h, m = p * p * (3 - 2 * p);
+      // la largeur d'image visible passe de l'arche lointaine, plein cadre, à l'arche proche (RACCORD.e fois plus grande)
+      const av = calme ? (s.avance > .5 ? 1 : 0) : s.avance, F = { x: RA.fx, y: RA.fy }, k0 = cadre(A.ratio, ratio, 1.04, F.x, F.y, 0), w = k0.w * Math.pow(k.w / RA.e / k0.w, av), h = w * k.h / k.w;
+      const p = borne((k0.w / w - 1) / (k0.w / (k.w / RA.e) - 1)), fx = (F.x - k0.x) / k0.w, fy = (F.y - k0.y) / k0.h, gx = (F.x - k.x) / k.w, gy = (F.y - k.y) / k.h, m = p * p * (3 - 2 * p);
       const c = 1 - av; // un pas de marche, à peine perceptible
       uP.uCF.value.set(fx + (gx - fx) * m - souris.lx * .012 * c + Math.sin(av * 26) * .004 * c, fy + (gy - fy) * m - souris.ly * .01 * c + Math.abs(Math.sin(av * 26)) * .006 * c, w, h); uP.uAv.value = av; uP.uYeux.value = s.yeux * (1 - borne(av * 1.6 - .5));
       rendu.render(ecran, camO);

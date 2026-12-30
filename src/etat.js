@@ -2,6 +2,10 @@
 // entaille du mot PITCH, relevée sur la planche (fractions de l'image)
 export const ENTAILLE = { x0: .298, y0: .478, x1: .705, y1: .368 };
 
+// raccord entre la forêt au loin et l'arche de près. fx, fy : point de fuite commun ; e : agrandissement ;
+// c, x, y : déformation relevée sur les deux illustrations, qui superpose les deux arches au pixel près.
+export const RACCORD = { fx: .50166, fy: .53526, e: 6.5, c: [.5015, .51], x: [.5005, 6.9038, 9.807], y: [.3755, 6.103, 8.755] };
+
 // angle de la dernière coupe, commun à l'image et au nom
 export const COUPE_FINALE = -.62;
 
