@@ -30,7 +30,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 | --- | --- |
 | Lien de la boutique (vide : le bouton ouvre un faux écran de chargement) | `src/config.js` |
 | Noms, textes et statistiques des armes, configuration PC, légendes des captures | `index.html` |
-| Adresse absolue de l'image de partage, une fois le domaine connu (`og:image`) | `index.html` |
+| Domaine de l'image de partage (`og:image`) : automatique sur Vercel, à écrire à la main ailleurs | `index.html` |
 
 ## Organisation
 
