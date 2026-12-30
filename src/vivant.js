@@ -1,21 +1,25 @@
-// Les captures du jeu prennent vie : énergie qui coule et déborde, brume, cercle de runes qui tourne au sol.
+// Les captures du jeu et les quatre armes prennent vie : énergie qui coule et déborde, brume, cercle de runes qui tourne au sol.
 // Une seule carte graphique pour toutes : elle peint chaque image, recopiée ensuite dans son cadre. En cas de souci, l'image fixe reste dessous.
 import { bruit, vie } from './glsl.js';
 import { base, calme, tactile } from './etat.js';
 
 // repère du cercle au sol, relevé sur l'illustration (centre, rayons, fuite)
 const VUES = {
-  combat:    { fond: 'combat-nu', bande: 'cercle', mode: 1, force: 1, brume: .20, ton: [.62, .27, .14] },
-  torii:     { fond: 'torii', mode: 0, force: 1.15, brume: .34, ton: [.95, .52, .20] },
-  usaretama: { fond: 'usaretama', mode: 2, force: 1.25, brume: .42, ton: [.30, .29, .42] },
+  combat:    { fond: 'combat-nu', bande: 'cercle', mode: 1, force: 1, brume: .20, ton: [.62, .27, .14], teinte: [1, .42, .08, 1] },
+  torii:     { fond: 'torii', mode: 0, force: 1.15, brume: .34, ton: [.95, .52, .20], teinte: [1, .42, .08, 0] },
+  usaretama: { fond: 'usaretama', mode: 2, force: 1.25, brume: .42, ton: [.30, .29, .42], teinte: [.62, .30, 1, 1] },
+  // armes : foyer = d'où part l'énergie, heros = ovale (centre, rayons) qui reste net pendant que le décor bouge
+  'arme-1': { mode: 3, force: 1.15, brume: .50, ton: [.36, .40, .36], teinte: [1, .44, .08, 1], foyer: [.455, .63], heros: [.36, .53, .13, .30] },
+  'arme-2': { mode: 4, force: 1.25, brume: .55, ton: [.22, .34, .62], teinte: [.24, .56, 1, 2], foyer: [.58, .66], heros: [.395, .50, .10, .20] },
+  'arme-3': { mode: 5, force: 1.25, brume: .60, ton: [.24, .50, .42], teinte: [.42, 1, .28, 2], foyer: [.567, .53], heros: [.215, .60, .11, .23] },
+  'arme-4': { mode: 6, force: 1.35, brume: .55, ton: [.36, .32, .42], teinte: [1, .13, .11, 2], foyer: [.50, .437], heros: [.29, .60, .17, .33] },
 };
 const FRAG = `#version 300 es
 precision highp float;
 #define texture2D texture
 in vec2 vU;out vec4 sortie;
-uniform sampler2D uT,uE,uC;uniform float uTemps,uForce,uBrume,uMode;uniform vec3 uTon;uniform vec4 uCadre;
+uniform sampler2D uT,uE,uC;uniform float uTemps,uForce,uBrume,uMode;uniform vec3 uTon;uniform vec4 uCadre,uTeinte,uHeros;uniform vec2 uFoyer;uniform float uAsp,uEclat,uEveil;
 ${bruit}${vie}
-const float ASP=1.77778;
 vec3 feu(float l){return vec3(1.,.24+.46*l,.03+.24*l*l)*l;}
 vec3 cercle(vec3 k,vec2 u,float t){
   const vec2 C=vec2(.49458,.57471),S=vec2(.14986,.16721);const float P=.17052;
@@ -44,10 +48,56 @@ vec3 cercle(vec3 k,vec2 u,float t){
   // la chaleur éclaire la terre
   k*=1.+vec3(.55,.42,.16)*(exp(-abs(r-1.)*3.6)*.5*respire+.2*exp(-r*r*1.4));
   return k+lum*(1.-.8*devant)*(1.-clamp(k,0.,1.)*.6);}
+// ── armes ──
+float lueur(vec2 d,float k){return exp(-dot(d,d)*k);}
+void arme(){
+  vec2 u=uCadre.xy+vU*uCadre.zw,A=vec2(uAsp,1.),q=u*A,p=u,f=(u-uFoyer)*A;float t=uTemps,r=length(f);
+  float ener=textureLod(uE,vec2(u.x,1.-u.y),4.).r,decor=smoothstep(.75,1.5,length((u-uHeros.xy)/uHeros.zw))*(1.-smoothstep(.02,.16,ener));
+  vec2 w=nappe(q*.7+vec2(t*.018,0.)).rg-.5;p+=w*.014*decor;
+  if(uMode>3.5&&uMode<4.5){ // l'eau ondule, les herbes se couchent sous le vent
+    float bas=smoothstep(.56,.80,u.y)*decor,herbe=smoothstep(.62,.72,u.x)+smoothstep(.26,.16,u.x);
+    p.x+=bas*(sin(u.y*95.-t*2.6+w.x*14.)*.0026*(1.-min(herbe,1.))+sin(t*1.15+u.x*7.+w.y*9.)*.010*(1.-u.y)*herbe);}
+  if(uMode>4.5&&uMode<5.5){ // l'étoile vibre sur son axe, comme retenue par la chaîne
+    float an=(sin(t*1.7)*.055+sin(t*4.3)*.018)*(1.+uEveil*3.)*smoothstep(.30,.10,r),c=cos(an),s=sin(an);p+=(vec2(f.x*c-f.y*s,f.x*s+f.y*c)-f)/A;}
+  if(uMode>5.5)p.x+=sin(t*.16)*.016*smoothstep(.36,.16,u.y)*(1.-lueur((u-vec2(.30,.20))*A,90.)); // les nuages passent devant la lune
+  float lo=niveau(uT,uCadre.w);vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
+  // brume
+  float br=brume(q*1.15,t*1.5),b2=brume(q*1.9+.37,t*2.1),zone=(.30+.70*smoothstep(.02,.16,lu))*(.35+.65*decor);
+  k*=1.+(br-.5)*uBrume*.8*zone;k+=uTon*(br*.65+b2*.35)*uBrume*zone*(.12+1.5*lu)*(1.-k);
+  // la lumière de l'arme danse sur le décor
+  float va=.62+.38*nappe(vec2(t*.21,.37)).r*2.-.38,force=uForce*(.55+.45*uEclat)*(1.+uEveil*.9);
+  k*=1.+uTeinte.rgb*(lueur(f,7.)*.75+lueur(f,1.8)*.28)*(va-.35+uEveil*1.2)*uEclat;
+  vec3 net=k;k=vif(uT,uE,p,uAsp,k,force,uTeinte,t,lo);vec3 aj=vec3(0.);
+  if(uMode>4.5&&uMode<5.5)k=mix(k,net,lueur(f,420.)); // le cœur de l'étoile reste bien rond
+  if(uMode<3.5){ // braises soulevées par la course
+    for(int i=0;i<2;i++){float g=float(i),n=11.+7.*g;vec2 z=q*n+vec2(-t*(.5+.3*g)+sin(t*.8+q.y*6.)*.4,t*(1.1+.5*g)),id=floor(z);float al=h2(id+g*31.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.7;
+      aj+=vec3(1.,.42,.08)*smoothstep(.085,.0,length(z))*step(.80,al)*(.45+.55*sin(t*(3.+al*6.)+al*40.))*(lueur(f*vec2(.75,1.),5.)*1.1);}
+  }else if(uMode<4.5){ // la pointe électrise l'eau : ondes et éclats
+    vec2 o=(u-vec2(.565,.70))*A*vec2(1.,2.7);float d=length(o),eau=smoothstep(.55,.66,u.y)*decor*(1.-.6*smoothstep(.70,.80,u.x));
+    for(int i=0;i<3;i++){float g=fract(t*.30+float(i)/3.);aj+=uTeinte.rgb*exp(-abs(d-g*.85+(w.x)*.10)*52.)*(1.-g)*smoothstep(0.,.12,g)*eau*(.35+nappe(q*1.6+t*.04).g)*.62;}
+    float ec=smoothstep(.70,.80,nappe(vec2(t*.55,.11)).g);k*=1.+uTeinte.rgb*ec*.7*uEclat*lueur(f*.8,1.6);
+  }else if(uMode<5.5){ // le cœur bat et pousse des anneaux de lumière
+    float bat=pow(.5+.5*sin(t*2.4),3.);aj+=uTeinte.rgb*lueur(f,90.)*(.25+.55*bat)+vec3(.9,1.,.8)*lueur(f,900.)*bat*.5;
+    for(int i=0;i<2;i++){float g=fract(t*.382+float(i)*.5),n=nappe(vec2(atan(f.y,f.x)/6.28318*3.,g*.4)).b;aj+=uTeinte.rgb*(exp(-abs(r-.05-g*.42)*(80.-40.*g))*.42+exp(-abs(r-.05-g*.42)*14.)*.07)*(1.-g)*smoothstep(0.,.15,g)*(.2+1.3*n);}
+  }else{ // les deux flèches se chargent, la lune respire
+    for(int i=0;i<2;i++){float y=i==0?.424:.4535,g=fract(t*.62+float(i)*.43),x=mix(.33,.655,g*g*(3.-2.*g));vec2 d=(u-vec2(x,y))*A;
+      aj+=(uTeinte.rgb*exp(-abs(d.y)*120.)*exp(-abs(d.x)*(d.x>0.?46.:13.))*.95+vec3(1.,.8,.75)*exp(-abs(d.y)*300.-abs(d.x)*70.)*.8)*sin(g*3.1416);
+      vec2 e=(u-vec2(.628,y))*A;aj+=uTeinte.rgb*(exp(-abs(e.x)*90.-abs(e.y)*14.)+exp(-abs(e.y)*160.-abs(e.x)*9.))*pow(smoothstep(.62,.95,g),2.)*.55;}
+    aj+=vec3(.50,.55,.68)*lueur((u-vec2(.303,.203))*A,55.)*(.13+.09*sin(t*.7))*(.6+.8*br);
+  }
+  // les monstres guettent : leurs yeux s'allument et s'éteignent
+  float y=max(k.r-max(k.g,k.b)*1.35,0.)*decor*smoothstep(.75,.6,u.y),n=nappe(u*1.4+.2).g*30.;
+  k*=1.-.75*smoothstep(.10,.30,y)*smoothstep(.93,.99,sin(t*.55+n*1.7));k+=vec3(1.,.10,.04)*y*(1.3+1.5*sin(t*1.5+n));
+  // au moment du choix, l'arme se réveille : une onde de sa couleur balaie l'image
+  float on=(1.-uEveil)*1.7;aj+=uTeinte.rgb*(exp(-abs(r-on)*16.)*.55+exp(-abs(r-on)*60.)*.5)*uEveil*uEveil;
+  k+=aj*(1.-clamp(k,0.,1.)*.8)*(.45+.55*uEclat);
+  // arme au repos : assourdie, mais jamais éteinte
+  float g=dot(k,vec3(.3,.55,.15));sortie=vec4(mix(mix(vec3(g),k,.55)*.62,k,uEclat),1.);}
 void main(){
+  if(uMode>2.5){arme();return;}
   vec2 u=uCadre.xy+vU*uCadre.zw;float t=uTemps;
   if(uMode<.5){vec2 c=u-vec2(.5,.36);u-=c*.010*sin(t*.8)*exp(-dot(c,c)*9.);}         // le portail respire
-  vec2 q=u*vec2(ASP,1.),p=u;
+  vec2 q=u*vec2(uAsp,1.),p=u;
   float br=brume(q*1.15,t*1.5),b2=brume(q*1.9+.37,t*2.1);
   if(uMode>1.5){vec2 w=(nappe(q*.7+vec2(t*.018,0.)).rg-.5)*.022;vec2 c=(u-vec2(.47,.45))/vec2(.10,.30);p=u+w*smoothstep(.6,1.6,length(c))*smoothstep(.22,.30,u.x);}
   float lo=niveau(uT,uCadre.w);vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
@@ -55,14 +105,14 @@ void main(){
   // la brume prend la lumière du décor
   float zone=uMode<.5?smoothstep(.30,.95,u.y)*.8+.35*exp(-pow((u.x-.5)*4.,2.)):uMode<1.5?.55+.45*smoothstep(.9,.1,u.y):smoothstep(.02,.16,lu);
   k*=1.+(br-.5)*uBrume*.9*zone;k+=uTon*(br*.65+b2*.35)*uBrume*zone*(.18+1.5*lu)*(1.-k);
-  k=vif(uT,uE,p,ASP,k,uForce,vec4(uMode>1.5?vec3(.62,.30,1.):vec3(1.,.42,.08),uMode>.5?1.:0.),t,lo);
+  k=vif(uT,uE,p,uAsp,k,uForce,uTeinte,t,lo);
   if(uMode>1.5){ // les yeux rouges clignent dans la brume
     float m=max(k.r-max(k.g,k.b)*1.25,0.);k+=vec3(1.,.12,.04)*m*(1.4+1.2*sin(t*2.+floor(u.x*24.)*1.7));}
   sortie=vec4(k,1.);}`;
 
 export function creerVivant(images) {
   if (calme) return { animer() {}, montrer() {} };
-  let g, prog, U = {}, bruitT = null, perdu = false, essais = 0, file = Promise.resolve(), dernier = 0, lent = 0, qualite = 1;
+  let g, prog, U = {}, bruitT = null, perdu = false, essais = 0, file = Promise.resolve(), dernier = 0, tour = 0, lent = 0, qualite = 1;
   const toile = document.createElement('canvas'), jeux = {}, cadres = [];
   const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800;
 
@@ -78,7 +128,7 @@ export function creerVivant(images) {
     prog = g.createProgram(); const v = sh(g.VERTEX_SHADER, '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'), f = sh(g.FRAGMENT_SHADER, FRAG);
     g.attachShader(prog, v); g.attachShader(prog, f); g.linkProgram(prog);
     if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn(g.getShaderInfoLog(f)); perdu = true; return false; }
-    g.useProgram(prog); U = {}; for (const n of ['uT', 'uE', 'uC', 'uBruit', 'uTemps', 'uForce', 'uBrume', 'uMode', 'uTon', 'uCadre', 'uPx']) U[n] = g.getUniformLocation(prog, n);
+    g.useProgram(prog); U = {}; for (const n of ['uT', 'uE', 'uC', 'uBruit', 'uTemps', 'uForce', 'uBrume', 'uMode', 'uTon', 'uCadre', 'uPx', 'uTeinte', 'uHeros', 'uFoyer', 'uAsp', 'uEclat', 'uEveil']) U[n] = g.getUniformLocation(prog, n);
     [U.uT, U.uE, U.uC, U.uBruit].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null;
     texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {}); return true;
   }
@@ -96,13 +146,13 @@ export function creerVivant(images) {
   }
   function charger(nom) {
     if (jeux[nom] || !preparer()) return; const V = VUES[nom], j = jeux[nom] = {};
-    Promise.all([texture(V.fond + (petit ? '-m' : '')), texture(nom + '-e'), V.bande ? texture(V.bande, 'x') : null]).then((t) => { if (jeux[nom] === j) j.t = t; else t.forEach((x) => x && g.deleteTexture(x)); }).catch(() => { if (jeux[nom] === j) delete jeux[nom]; });
+    Promise.all([texture((V.fond || nom) + (petit ? '-m' : '')), texture(nom + '-e'), V.bande ? texture(V.bande, 'x') : null]).then((t) => { if (jeux[nom] === j) j.t = t; else t.forEach((x) => x && g.deleteTexture(x)); }).catch(() => { if (jeux[nom] === j) delete jeux[nom]; });
   }
   const liberer = (nom) => { const j = jeux[nom]; if (!j) return; j.t?.forEach((x) => x && g.deleteTexture(x)); delete jeux[nom]; };
 
   function encadrer(img, nom) {
     const cv = document.createElement('canvas'); cv.className = 'vivante'; cv.setAttribute('aria-hidden', 'true'); img.after(cv);
-    const c = { cv, c2: cv.getContext('2d', { alpha: false }), nom, vu: false }; cadres.push(c); return c;
+    const c = { cv, c2: cv.getContext('2d', { alpha: false }), nom, vu: false, img, arme: img.closest('.arme'), eclat: 0, eveil: 0, choisie: null }; cadres.push(c); return c;
   }
   // les cartes arrivent avant l'image, et repartent quand on s'éloigne : la mémoire du téléphone reste libre
   const pres = new IntersectionObserver((l) => l.forEach((e) => { const c = cadres.find((x) => x.cv === e.target); c.pres = e.isIntersecting; if (c.pres) charger(c.nom); else if (!cadres.some((x) => x.nom === c.nom && x.pres)) { liberer(c.nom); cadres.forEach((x) => { if (x.nom === c.nom) x.cv.classList.remove('vit'); }); } }), { rootMargin: '120% 0px' });
@@ -113,18 +163,26 @@ export function creerVivant(images) {
 
   function peindre(c, t) {
     const w = c.cv.clientWidth, h = c.cv.clientHeight, j = jeux[c.nom]; if (!w || !j?.t || !bruitT) return;
-    const D = Math.min(devicePixelRatio || 1, 1.5) * qualite, W = Math.round(w * D), H = Math.round(h * D); if (c.cv.width !== W || c.cv.height !== H) { c.cv.width = W; c.cv.height = H; }
+    const D = Math.min(devicePixelRatio || 1, 1.5) * qualite, W = Math.round(w * D), H = Math.round(h * D); if (c.cv.width !== W || c.cv.height !== H) { c.cv.width = W; c.cv.height = H; if (c.arme) c.place = getComputedStyle(c.img).objectPosition.split(' ').map((v) => parseFloat(v) / 100); }
     if (toile.width < W || toile.height < H) { toile.width = Math.max(toile.width, W); toile.height = Math.max(toile.height, H); }
-    const V = VUES[c.nom], r = w / h, R = 16 / 9, cw = Math.min(1, r / R), ch = Math.min(1, R / r);
+    const V = VUES[c.nom], r = w / h, R = c.arme ? 1800 / 1227 : 16 / 9, [px, py] = c.place || [.5, .5], cw = Math.min(1, r / R), ch = Math.min(1, R / r);
     g.viewport(0, 0, W, H); [...j.t, bruitT].forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x || bruitT); });
-    g.uniform1f(U.uTemps, t % 900); g.uniform1f(U.uForce, V.force); g.uniform1f(U.uBrume, V.brume); g.uniform1f(U.uMode, V.mode); g.uniform1f(U.uPx, H); g.uniform3fv(U.uTon, V.ton); g.uniform4f(U.uCadre, (1 - cw) / 2, (1 - ch) / 2, cw, ch);
+    g.uniform1f(U.uTemps, t % 900); g.uniform1f(U.uForce, V.force); g.uniform1f(U.uBrume, V.brume); g.uniform1f(U.uMode, V.mode); g.uniform1f(U.uPx, H); g.uniform3fv(U.uTon, V.ton); g.uniform4f(U.uCadre, (1 - cw) * px, (1 - ch) * py, cw, ch); g.uniform4fv(U.uTeinte, V.teinte); g.uniform1f(U.uAsp, R);
+    if (c.arme) { g.uniform4fv(U.uHeros, V.heros); g.uniform2fv(U.uFoyer, V.foyer); g.uniform1f(U.uEclat, c.eclat); g.uniform1f(U.uEveil, c.eveil); }
     g.drawArrays(g.TRIANGLES, 0, 3); c.c2.drawImage(toile, 0, toile.height - H, W, H, 0, 0, W, H); c.cv.classList.add('vit');
   }
   function animer(t, dt) {
     if (!g || perdu) return; const ouvert = grand?.cv.closest('dialog')?.open, L = ouvert ? [grand] : cadres.filter((c) => c.vu && !c.vis); if (!L.length) return;
-    if (t - dernier < (tactile ? .030 : .015)) return; dernier = t;
+    if (t - dernier < (tactile ? .030 : .015)) return; const pas = Math.min(t - dernier, .1); dernier = t; tour++;
     if (dt > .04) { if (++lent > 40 && qualite > .6) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5); // machine modeste : on allège l'image plutôt que le mouvement
-    L.forEach((c) => peindre(c, t));
+    L.forEach((c, i) => {
+      if (c.arme) {
+        const oui = c.arme.getAttribute('aria-pressed') === 'true', but = oui || c.arme.matches(':hover') ? 1 : 0; if (oui && c.choisie === false) c.eveil = 1; c.choisie = oui;
+        const bouge = Math.abs(but - c.eclat) > .01; c.eclat += (but - c.eclat) * (1 - Math.exp(-pas * 6)); c.eveil = Math.max(0, c.eveil - pas / 1.3);
+        if (!oui && !bouge && (tour + i) % 2) return; // au repos : une image sur deux suffit
+      }
+      peindre(c, t);
+    });
   }
   return { animer, montrer };
 }

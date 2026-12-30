@@ -37,7 +37,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt et planches en relief (Three.js)
 - `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
-- `src/vivant.js` : captures animées (cercle de runes, portail, sabre d'Usaretama)
+- `src/vivant.js` : captures et armes animées (cercle de runes, portail, katana, chaîne, étoile, arc)
 - `src/glsl.js` : énergie et brume, communes au film et aux captures ; chaque image a sa carte `-e.webp`
 - `src/rotation.js` : garde le même endroit quand le téléphone tourne
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises

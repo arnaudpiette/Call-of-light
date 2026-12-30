@@ -38,6 +38,16 @@ carte('affiche',lambda x,y:un(np.where(y>.6,1.,np.where(y<.09,np.sign(x-.5),np.w
 carte('choc',lambda x,y:un(-1+0*x,-.4+0*x),seuil=(.3,.7),sat=(.2,.4))
 carte('amaterasu',lambda x,y:un(1+0*x,.5+0*x),alpha=True,exclure=[(0,0,1,.36),(0,0,.4,1),(0,.75,1,1)],seuil=(.6,.9),sat=(.35,.6))
 carte('double',lambda x,y:un(1+0*x,.35+0*x),alpha=True,exclure=[(0,.12,.44,1),(0,.2,1,.33),(0,.62,1,1)],seuil=(.5,.8),sat=(.25,.45))
+# ── les quatre armes ──
+def seg(x0,y0,x1,y1,l):  # proximité d'un segment, en fraction de la largeur
+    def f(x,y):
+        y=y/1.467; a,b=y0/1.467,y1/1.467; dx,dy=x1-x0,b-a; q=np.clip(((x-x0)*dx+(y-a)*dy)/(dx*dx+dy*dy),0,1); return 1-ss(l*.6,l,np.hypot(x-x0-q*dx,y-a-q*dy))
+    return f
+carte('arme-1',lambda x,y:un(1+0*x,.5+0*x),inclure=seg(.335,.545,.565,.71,.055),seuil=(.62,.9),sat=(.35,.6))
+carte('arme-2',lambda x,y:un(np.where((x>.6)&(y>.47)&(x-.6<.15),.2,1.),np.where(x>.68,.6,.15)),inclure=lambda x,y:(x>.10)*(x<.745)*(y>.40)*(y<.75)*1.,seuil=(.5,.8),sat=(.35,.6))
+carte('arme-3',lambda x,y:un(x-.567,(y-.53)/1.467),inclure=lambda x,y:1-ss(.17,.21,np.hypot(x-.567,(y-.53)/1.467)),seuil=(.45,.75),sat=(.25,.45))
+carte('arme-4',lambda x,y:un(np.where(y<.40,-.2,np.where(y>.48,.2,1.)),np.where((y>.40)&(y<.48),.05,-1.)),inclure=lambda x,y:np.maximum(seg(.335,.424,.63,.424,.022)(x,y),np.maximum(seg(.335,.45,.63,.457,.022)(x,y),((x>.465)&(x<.512)&(y>.19)&(y<.70))*1.)),seuil=(.35,.65),sat=(.3,.5))
+for n_ in range(1,5): Image.open(I+f'arme-{n_}.webp').convert('RGB').resize((1024,698),Image.LANCZOS).save(I+f'arme-{n_}-m.webp',quality=84,method=6)
 # ── cercle de la capture en plongée ──
 im=np.asarray(Image.open(I+'combat.webp').convert('RGB')).astype(float)/255; OX,OY=560,340
 f=lambda p:[p[0]-p[1]/(1+p[2])-243,p[0]+p[1]/(1-p[2])-708,p[0]-p[3]*p[1]/(1+p[3]*p[2])-281,p[0]+p[3]*p[1]/(1-p[3]*p[2])-638]
