@@ -221,8 +221,8 @@ tbody tr{border-top:2px solid rgba(7,6,13,.14)}
 tbody th{font-weight:700;width:11em}
 
 /* ───── image finale : tout brûle, il ne reste qu'à jouer ───── */
-/* --h : hauteur de l'image, choisie pour que le logo tienne en largeur ; --b : marge sous l'image. La coupe oblique s'ajoute au-dessus : en bas de page, l'image occupe tout l'écran */
-.finale{--h:max(100svh,58vw);--b:0px;position:relative;z-index:4;height:calc(var(--h) + 2*var(--b) + var(--o));background:#07060d;overflow:hidden}
+/* --h : hauteur de l'image, choisie pour que le logo tienne en largeur ; --b : place sous l'image, pour la signature. La coupe oblique s'ajoute au-dessus : en bas de page, l'image occupe tout l'écran */
+.finale{--h:max(calc(100svh - 36px),58vw);--b:36px;position:relative;z-index:4;height:max(calc(var(--h) + var(--b) + var(--o)),calc(100svh + var(--o)));background:#07060d;overflow:hidden}
 .finale-image{position:absolute;inset:auto 0 var(--b);height:var(--h)}
 .finale-image img,.finale-image canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .finale-image canvas{transition:opacity .6s}
@@ -243,7 +243,7 @@ tbody th{font-weight:700;width:11em}
 @keyframes reflet{0%,45%{transform:translateX(-160%) skewX(-24deg)}80%,100%{transform:translateX(420%) skewX(-24deg)}}
 @keyframes forge{0%{clip-path:polygon(53% 0,53.6% 0,50.3% 50%,47.6% 100%,47% 100%,49.7% 50%);filter:brightness(4)}45%{filter:brightness(2.2)}100%{clip-path:var(--coupe-bouton);filter:none}}
 
-.finale footer{position:absolute;inset:auto var(--marge) max(18px,env(safe-area-inset-bottom,0px));text-align:center;font-size:.95rem;text-shadow:0 0 8px #07060d}
+.finale footer{position:absolute;inset:auto var(--marge) max(18px,env(safe-area-inset-bottom,0px));text-align:center;text-wrap:balance;font-size:.95rem;text-shadow:0 0 8px #07060d}
 footer a{font-weight:700;text-underline-offset:.2em}
 
 /* ───── fenêtres ───── */
@@ -302,7 +302,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .arme[aria-pressed=false] strong{margin:0}
   .arme[aria-pressed=true]{flex-grow:3.8}
   .armes,.chasse,.captures,.salon,.finale{--o:14vw}
-  .finale{--h:min(170vw,calc(100svh - 56px));--b:calc((100svh - var(--h))/2)}
+  .finale{--h:min(170vw,calc(100svh - 90px));--b:max(90px,calc((100svh - var(--h))/2))}
   .finale footer{bottom:max(14px,env(safe-area-inset-bottom,0px));font-size:.85rem}
   .armes{height:auto;min-height:0;padding-top:0}
   .armes h2{position:relative;top:0;padding:calc(12vh + var(--o)) 0 .6em;left:0;margin-inline:var(--marge)}
@@ -324,7 +324,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .faisceau{top:58%;height:36%;padding:0 20vw}
   .bord{display:block;width:50%;height:100%}
   .bord-g{float:left;shape-outside:polygon(0 0,62% 0,0 62%)}.bord-d{float:right;shape-outside:polygon(100% 0,38% 0,100% 62%)}
-  .finale{--b:22px}.finale footer{bottom:10px;font-size:.85rem}
+  .finale{--b:44px}.finale footer{bottom:10px;font-size:.85rem}
   .faisceau p{font-size:clamp(12px,3.7vh,16px);line-height:1.3}
   .faisceau p>span{display:inline}
 }
