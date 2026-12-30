@@ -6,11 +6,13 @@ const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud'
 const BUT = 30, DUREE = 10; // monstres à trancher, en secondes
 export function creerChasse(section) {
   const cv = section.querySelector('canvas'), c = cv.getContext('2d'), score = section.querySelector('.score'), titre = section.querySelector('h2'), texte = section.querySelector('.chasse-texte p'), bouton = section.querySelector('[data-chasse]'), chrono = section.querySelector('.chrono'), chiffres = chrono.firstElementChild;
-  const S = []; let W = 0, H = 0, D = 1, joue = false, pts = 0, prochain = 0, vues = false, msg = 0, reste = DUREE, attente = 0, court = false, fin = 0;
+  const S = []; let W = 0, H = 0, D = 1, joue = false, pts = 0, prochain = 0, vues = false, msg = 0, reste = DUREE, attente = 0, patience = 0, court = false, fin = 0;
   const doigts = new Map(); // un geste par doigt : on peut jouer à deux pouces
   const V = [], B = [], E = [];
   function charger() { if (S.length) return; NOMS.forEach((n) => { const i = new Image(); i.src = `${base}img/monstres/${n}.webp`; i.n = n; S.push(i); }); }
   new IntersectionObserver(([e]) => { vues = e.isIntersecting; if (vues) charger(); }, { rootMargin: '20%' }).observe(section);
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { charger(); o.disconnect(); } }, { rootMargin: '250%' }).observe(section); // les monstres se chargent bien avant qu'on arrive
+  const charges = () => S.filter((i) => i.complete && i.naturalWidth).length;
   // place : position dans la volée, de 0 à 1 (en partie seulement)
   function lancer(place) {
     let pret = S.filter((i) => i.complete && i.naturalWidth && !V.some((v) => v.im === i)); if (joue) pret = pret.filter((i) => i.n !== 'panda' || Math.random() < .8); if (!pret.length) return;
@@ -28,7 +30,7 @@ export function creerChasse(section) {
     texte.textContent = gagne ? `En ${temps} secondes. Le panda vous remercie, il a un canapé à retrouver.` : pts > 19 ? 'Il ne manquait presque rien. Visez les groupes : un seul geste peut en trancher plusieurs.' : 'Dix secondes, c’est court. Faites de grands gestes, d’un bord à l’autre de l’écran.';
     bouton.firstElementChild.textContent = 'Rejouer';
   }
-  bouton.addEventListener('click', () => { joue = true; court = false; fin = 0; pts = 0; prochain = 0; msg = 0; reste = DUREE; attente = 1.6; V.length = 0; afficher(); score.textContent = `0/${BUT}`; section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); });
+  bouton.addEventListener('click', () => { joue = true; court = false; fin = 0; pts = 0; prochain = 0; msg = 0; reste = DUREE; attente = 1.6; patience = 20; V.length = 0; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src; afficher(); score.textContent = `0/${BUT}`; section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); });
   function trancher(v, a) {
     const n = [-Math.sin(a), Math.cos(a)];
     if (fin) { /* la partie est jouée, on tranche pour le plaisir */ } else if (v.im.n === 'panda' && joue) { pts = Math.max(0, pts - 1); score.textContent = 'Pas le panda !'; msg = performance.now() + 900; } else if (joue) { court = true; pts++; if (!msg) score.textContent = `${pts}/${BUT}`; if (pts >= BUT) { fin = .8; msg = 0; score.textContent = `${pts}/${BUT}`; } }
@@ -46,10 +48,15 @@ export function creerChasse(section) {
     if (!vues) return; const w = cv.clientWidth, h = cv.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H) { W = w; H = h; cv.width = w * D; cv.height = h * D; }
     c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
     if (msg && performance.now() > msg) { msg = 0; if (joue) score.textContent = `${pts}/${BUT}`; }
-    // le chrono part au premier monstre tranché, ou tout seul après un court répit
-    if (joue && !fin) { if (!court && (attente -= dt) < 0) court = true; if (court) { reste = Math.max(0, reste - dt); if (!reste) { fin = .8; msg = 0; score.textContent = `${pts}/${BUT}`; } } afficher(); }
+    // le chrono part au premier monstre tranché, ou tout seul après un court répit ; sur une connexion lente, il attend les monstres
+    const attend = joue && !court && charges() < 8; section.classList.toggle('patiente', attend);
+    if (attend) {
+      if (!msg) score.textContent = 'Ils arrivent…';
+      if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifiez votre connexion, puis relancez la chasse.'; }
+    } else if (joue && !pts && !msg && score.textContent === 'Ils arrivent…') score.textContent = `0/${BUT}`;
+    if (joue && !fin) { if (!court && charges() > 7 && (attente -= dt) < 0) court = true; if (court) { reste = Math.max(0, reste - dt); if (!reste) { fin = .8; msg = 0; score.textContent = `${pts}/${BUT}`; } } afficher(); }
     if (fin && (fin -= dt) <= 0) finir();
-    prochain -= dt; if (prochain < 0 && joue && !fin) { volee(); prochain = .5 + Math.random() * .25; } else if (prochain < 0 && !joue && !calme && V.length < 4) { lancer(0); prochain = .55 + Math.random() * .6; }
+    prochain -= dt; if (prochain < 0 && joue && !fin && charges() > 7) { volee(); prochain = .5 + Math.random() * .25; } else if (prochain < 0 && !joue && !calme && V.length < 4) { lancer(0); prochain = .55 + Math.random() * .6; }
     const img = (v) => { c.drawImage(v.im, -v.w / 2, -v.h / 2, v.w, v.h); };
     for (let i = V.length - 1; i >= 0; i--) { const v = V[i]; v.vy += v.g * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.a += v.va * dt; if (v.y > H + v.h && v.vy > 0) { V.splice(i, 1); continue; } c.save(); c.translate(v.x, v.y); c.rotate(v.a); img(v); c.restore(); }
     for (let i = B.length - 1; i >= 0; i--) {

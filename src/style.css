@@ -175,6 +175,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .score{position:absolute;z-index:2;right:var(--marge);top:calc(118px + var(--o));font:900 clamp(3rem,8vw,8rem)/.8 var(--titre);color:var(--lame);pointer-events:none}
 .chrono{position:absolute;z-index:2;left:var(--marge);right:var(--marge);top:calc(118px + var(--o));font:900 clamp(3rem,8vw,8rem)/.8 var(--titre);color:var(--parchemin);pointer-events:none;visibility:hidden;font-variant-numeric:tabular-nums lining-nums}
 .joue .chrono{visibility:visible}
+.patiente .chrono{visibility:hidden}
 .chrono i{display:block;margin-top:.28em;height:6px;background:linear-gradient(90deg,var(--braise),var(--lame));transform-origin:0 50%;transform:scaleX(var(--r,1));box-shadow:0 0 14px rgba(255,122,24,.7)}
 .chrono.urgent{color:#ff5a36}.chrono.urgent i{background:#ff5a36}
 
