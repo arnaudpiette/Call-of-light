@@ -22,19 +22,21 @@ export function creerMonde(canvas) {
   const rendu = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   rendu.autoClear = false;
   rendu.setClearColor(0x07060d, 1);
-  const petit = innerWidth < 800;
+  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800;
   const temps = { value: 0 };
   // images décodées hors du fil principal, envoyées une par une à la carte graphique : aucun à-coup pendant le scroll.
   // Les illustrations 4K existent aussi en 1920 px pour les petits écrans.
   const grand = innerWidth * Math.min(devicePixelRatio || 1, 1.5) > 1500 && rendu.capabilities.maxTextureSize >= 4096;
-  let file = Promise.resolve();
+  let file = Promise.resolve(), tour = 0, pertes = 0; // tour : numéro du chargement en cours, pertes : fois où le téléphone a vidé la mémoire graphique
   const tex = async (nom, fine = false) => {
-    const url = `${base}img/${nom}${fine && !grand ? '-m' : ''}.webp`; let source, t;
-    try { source = await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t = new Texture(source); t.flipY = false; }
+    const url = `${base}img/${nom}${(fine ? !grand : petit && !nom.endsWith('-z')) ? '-m' : ''}.webp`, n = tour; let source, t;
+    // après une perte, on repasse par une image classique : sur iPhone les images déjà décodées reviennent vides
+    try { if (pertes) throw 0; source = await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t = new Texture(source); t.flipY = false; }
     catch { source = new Image(); source.src = url; await source.decode(); t = new Texture(source); }
     t.magFilter = LinearFilter; t.minFilter = fine ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = fine; if (fine) { t.anisotropy = 4; t.wrapS = t.wrapT = MirroredRepeatWrapping; }
     t.needsUpdate = true;
-    file = file.then(() => new Promise((ok) => { requestAnimationFrame(() => { rendu.initTexture(t); ok(); }); })); await file; return t;
+    file = file.then(() => new Promise((ok) => { requestAnimationFrame(() => { if (n === tour) rendu.initTexture(t); source.close?.(); ok(); }); })); // la copie décodée est rendue tout de suite : moitié moins de mémoire
+    await file; if (n !== tour) throw new Error('chargement abandonné'); return t;
   };
   const haie = creerHaie({ temps, tex });
 
@@ -153,18 +155,44 @@ export function creerMonde(canvas) {
   })));
 
   function chargerPlanches() {
-    if (planchesDemandees) return; planchesDemandees = true;
+    if (planchesDemandees || perdu) return; planchesDemandees = true; const n = tour;
     // dans l'ordre du film
     const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu'], ['double', 'double'], ['choc', 'choc'], ['chocz', 'choc-z'], ['affiche', 'affiche'], ['affichez', 'affiche-z']];
-    const prendre = (l) => Promise.all(l.map(([cle, nom, fine]) => tex(nom, fine).then((t) => { T[cle] = t; }).catch((e) => console.warn(nom, e))));
-    prendre(L).then(() => haie.charger()).catch((e) => console.warn(e)).then(() => prendre(suite));
+    const prendre = (l) => Promise.all(l.map(([cle, nom, fine]) => tex(nom, fine).then((t) => { T[cle] = t; if (cle === 'arche') reperer(); }).catch((e) => { if (n === tour) console.warn(nom, e); })));
+    prendre(L).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite));
+  }
+
+  /* ───────────── Mémoire graphique : un téléphone peut la vider à tout moment ───────────── */
+  let perdu = false, point = null, scene = '';
+  // un seul pixel de l'arche, relu dans la carte graphique
+  function lire(x, y) {
+    const g = rendu.getContext(), tx = T.arche && rendu.properties.get(T.arche).__webglTexture; if (!tx) return 0;
+    const fb = g.createFramebuffer(), o = new Uint8Array(4); rendu.state.bindFramebuffer(g.FRAMEBUFFER, fb);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tx, 0); g.readPixels(x, y, 1, 1, g.RGBA, g.UNSIGNED_BYTE, o);
+    rendu.state.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); return o[0] + o[1] + o[2];
+  }
+  function reperer() { point = null; for (const y of [.38, .46, .54, .62]) for (const x of [.42, .5, .58]) { const p = { x: Math.round(x * 1900), y: Math.round(y * 1070), v: 0 }; p.v = lire(p.x, p.y); if (p.v > (point?.v ?? 60)) point = p; } }
+  function vider() { tour++; planchesDemandees = false; point = null; for (const c in T) { if (!perdu) T[c].dispose(); delete T[c]; } haie.vider(); }
+  function recharger() { pertes++; vider(); W = 0; if (pertes < 5) chargerPlanches(); }
+  canvas.addEventListener('webglcontextlost', () => { perdu = true; vider(); });
+  canvas.addEventListener('webglcontextrestored', () => { perdu = false; recharger(); });
+  const verifier = () => { if (!perdu && point && lire(point.x, point.y) < point.v * .4) recharger(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verifier(); });
+
+  // les images de la scène en cours sont-elles là ? Sinon les illustrations prennent le relais
+  function prete() {
+    const s = etat, n = s.planche < .5 ? (s.foret > 0 ? 'foret' : '') : s.planche > 1.5 ? 'affiche' : 'duel';
+    if (n !== scene) { scene = n; if (n) verifier(); }
+    if (perdu) return false; if (!n) return true; chargerPlanches();
+    if (s.pousse > 0 && s.chute < 1 && !haie.pret()) return false;
+    return (n === 'foret' ? ['loin', 'arche', 'archez', 'pitch'] : n === 'duel' ? ['duel', 'duelz', 'amaterasu', 'double', ...(s.ouvre > 0 ? ['choc', 'chocz'] : [])] : ['choc', 'chocz', 'affiche', 'affichez']).every((c) => T[c]);
   }
 
   let W = 0, HT = 0, ratio = 1;
   function taille() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || (w === W && h === HT)) return;
     W = w; HT = h; ratio = w / h;
-    rendu.setPixelRatio(Math.min(devicePixelRatio || 1, petit ? 1.3 : 1.5)); rendu.setSize(w, h, false);
+    rendu.setPixelRatio(Math.min(devicePixelRatio || 1, petit ? (pertes > 1 ? 1 : 1.3) : 1.5)); rendu.setSize(w, h, false);
     haie.taille(ratio);
   }
 
@@ -175,7 +203,7 @@ export function creerMonde(canvas) {
     const s = etat, sx = (Math.random() - .5) * s.secousse, sy = (Math.random() - .5) * s.secousse;
     rendu.clear();
     if (s.planche < .5) {
-      if (s.foret <= 0) return; chargerPlanches();
+      if (s.foret <= 0) return;
       const A = PLANCHES.pitch, k = cadre(A.ratio, ratio, s.zoomP, A.fx, A.fy, A.mini); vec(uP.uCA.value, k); uP.uCB.value.copy(uP.uCA.value);
       uP.uA.value = uP.uB.value = T.arche; uP.uZA.value = uP.uZB.value = T.archez; uP.uMot.value = T.pitch; uP.uLoin.value = T.loin;
       uP.uR.value = ratio; uP.uG.value.set(1, 1); uP.uM.value.set(souris.lx * 1.5 + sx * 6, souris.ly * 1.5 + sy * 6);
@@ -205,5 +233,5 @@ export function creerMonde(canvas) {
   }
   // position de la lame à l'écran (0–1), pour les étincelles 2D
   const lame = () => haie.lame(etat);
-  return { rendre, chargerPlanches, lame, ratio: () => ratio };
+  return { rendre, prete, chargerPlanches, lame, ratio: () => ratio };
 }

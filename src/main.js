@@ -62,10 +62,13 @@ function illustrer() {
   if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
 }
 
-// un téléphone peut couper la carte graphique (rotation, mémoire) : les illustrations prennent le relais, puis la 3D revient
-let coupee = false;
-$('.monde').addEventListener('webglcontextlost', () => { coupee = true; racine.classList.add('sans-webgl'); });
-$('.monde').addEventListener('webglcontextrestored', () => { coupee = false; racine.classList.remove('sans-webgl'); planche = ''; $('.scene').style.backgroundImage = ''; });
+// tant que les images 3D manquent (chargement, mémoire vidée par le téléphone), les illustrations tiennent la scène
+let relais = false;
+function peindreScene(t) {
+  const ok = monde.prete();
+  if (ok === relais) { relais = !ok; racine.classList.toggle('sans-webgl', relais); if (ok) { planche = ''; $('.scene').style.backgroundImage = ''; } }
+  if (ok) monde.rendre(t); else illustrer();
+}
 
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
 const demarre = performance.now(); let avant = demarre;
@@ -73,7 +76,7 @@ function image() {
   const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
-  if (filmVisible && !document.hidden) { film.peindre(t); if (monde && !coupee) monde.rendre(t); else illustrer(); fx.dessiner(t, dt); }
+  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else illustrer(); fx.dessiner(t, dt); }
   chasse.dessiner(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
@@ -81,4 +84,4 @@ gsap.ticker.add(image);
 // les grandes images du duel se chargent dès que la première scène est prête
 addEventListener('load', () => { setTimeout(() => monde?.chargerPlanches(), 600); ScrollTrigger.refresh(); });
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
-if (import.meta.env.DEV) window.__col = { etat, film, lenis };
+if (import.meta.env.DEV) window.__col = { etat, film, lenis, monde };

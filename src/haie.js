@@ -134,6 +134,8 @@ export function creerHaie({ temps, tex }) {
 
   function charger() { return Promise.all(['bambous-fond', 'bambous', 'bambous-coupes', 'bambous-fond-coupes'].map((n) => tex(n, true).then((t) => { T[n] = t; }))).then(() => { calques.forEach(([n, m]) => { m.material.uniforms.uTex.value = T[n]; }); pret = true; }); }
 
+  const vider = () => { pret = false; for (const n in T) { T[n].dispose(); delete T[n]; } calques.forEach(([, m]) => { m.material.uniforms.uTex.value = null; }); };
+
   const lameX = (s) => (s.coupe - .02) / .56;
   let k = { x: 0, y: 0, w: 1, h: 1 }, ratio = R;
   function taille(r) { ratio = r; cam.aspect = r; cam.updateProjectionMatrix(); u.uE.value.set(DEMI * r, DEMI); }
@@ -148,5 +150,5 @@ export function creerHaie({ temps, tex }) {
     rendu.render(scene, cam);
   }
   const lame = (s) => { const x = lameX(s); return { x, y: lameY(x), pente: PENTE }; };
-  return { rendre, charger, taille, lame, pret: () => pret };
+  return { rendre, charger, vider, taille, lame, pret: () => pret };
 }
