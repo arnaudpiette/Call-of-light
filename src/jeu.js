@@ -8,17 +8,18 @@ import { base, borne, calme, souris, tactile } from './etat.js';
 
 const TENUE = 1500; // millisecondes
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
-const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
+const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
 const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 3], 6: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
+const cadence = (p) => p.rythme || PERIODE;
 const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // coordonnées de l'illustration ramenées à 0–1, rangées pour la carte graphique
 const liste = (n, max, taille, f) => { const t = new Float32Array(max * taille); (n || []).forEach((v, i) => t.set(f(v), i * taille)); return t; };
 const boite = (v) => [v[0] / L, v[1] / H, v[2] / L, v[3] / H];
 const donnees = plans.map((p) => ({
-  uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uUi: liste(p.ui, MAX.ui, 4, boite),
+  uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uMonstreF: liste(p.monstres, MAX.monstres, 1, (v) => [v[4] ?? 1]), uCourant: liste(p.courants, MAX.courants, 4, boite), uCourantL: liste(p.courants, MAX.courants, 1, (v) => [v[4] / H]), uUi: liste(p.ui, MAX.ui, 4, boite),
   uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uPente: liste(p.choix && (p.pentes || p.choix.map((c) => [c[1], c[1], c[3], c[3]])), MAX.choix, 4, (v) => v.map((y) => y / H)), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
 }));
 
@@ -63,7 +64,7 @@ export function creerJeu(el, lenis) {
     const f = sh(g.FRAGMENT_SHADER, FRAGMENT); prog = g.createProgram(); g.attachShader(prog, sh(g.VERTEX_SHADER, SOMMET)); g.attachShader(prog, f); g.linkProgram(prog);
     if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn(g.getShaderInfoLog(f)); perdu = true; return; }
     g.useProgram(prog); U = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = g.getUniformLocation(prog, n))) });
-    [U.uT, U.uE, U.uR, U.uBruit].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null; texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {});
+    [U.uT, U.uE, U.uR, U.uBruit, U.uH].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null; texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {});
   }
   function preparer() {
     if (g || perdu) return !perdu;
@@ -75,7 +76,7 @@ export function creerJeu(el, lenis) {
   }
   function charger(i) {
     if (i < 0 || i >= N || cartes[i] || !preparer()) return; const c = cartes[i] = {}, n = `jeu-${plans[i].id}`;
-    Promise.all([texture(fichier(i)), texture(`${n}-e`), texture(`${n}-r`)]).then((t) => { if (cartes[i] === c) c.t = t; else t.forEach((x) => g.deleteTexture(x)); }).catch(() => { if (cartes[i] === c) delete cartes[i]; });
+    Promise.all([texture(fichier(i)), texture(`${n}-e`), texture(`${n}-r`), ...(plans[i].marteau ? [texture(`${n}-h`)] : [])]).then((t) => { if (cartes[i] === c) c.t = t; else t.forEach((x) => g.deleteTexture(x)); }).catch(() => { if (cartes[i] === c) delete cartes[i]; });
   }
   // seuls le plan montré et ses voisins restent en mémoire : le téléphone respire
   function ranger() {
@@ -86,8 +87,8 @@ export function creerJeu(el, lenis) {
 
   // cadrage : la caméra respire, encaisse les coups et, sur un écran debout, va du héros vers sa cible
   function camera(i, T, r) {
-    const p = plans[i], d = T < PREMIER ? 99 : (T - PREMIER) % PERIODE, doucement = p.calme ? .25 : 1;
-    const elan = T < PREMIER ? doux(.05, PREMIER, T) : doux(PERIODE - 1.1, PERIODE - .1, d);
+    const p = plans[i], C = cadence(p), d = T < PREMIER ? 99 : (T - PREMIER) % C, doucement = p.rythme ? .12 : p.calme ? .25 : 1;
+    const elan = T < PREMIER ? doux(.05, PREMIER, T) : doux(C - 1.1, C - .1, d), vif = !p.calme || p.rythme ? { d, elan: p.calme ? 0 : elan } : { d: 99, elan: 0 };
     const va = p.calme ? .5 - .5 * Math.cos(Math.max(0, T - .8) * .62) : T < PREMIER ? doux(.1, PREMIER + .05, T) : 1 - doux(2.1, 3.4, d) + doux(PERIODE - .4, PERIODE, d);
     const zoom = p.entier && r > LARGE ? 1.005 + .05 * Math.pow(1 - borne(T / 1.5), 3) : 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
     if (p.panneaux && r > LARGE) { // écran de menu sur un écran large : on le montre en entier, au-dessus des repères
@@ -96,20 +97,24 @@ export function creerJeu(el, lenis) {
     }
     if (p.entier && r > LARGE && r < R) { // écran un peu moins large que l'image : on la garde entière, le bas passe sous les repères
       const h = Math.min(R / r, 1.2) / zoom, w = h * r / R;
-      return { d: 99, elan: 0, cadre: [borne(.6 - w / 2, 0, Math.max(0, 1 - w)), 0, w, h] };
+      return { ...vif, cadre: [borne(.6 - w / 2, 0, Math.max(0, 1 - w)), 0, w, h] };
     }
     const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
     const x = borne(p.entier && r > LARGE ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = p.entier && r > R ? ch / 2 : borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
-    return { d: Math.min(d, 99), elan: elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
+    return { d: Math.min(d, 99), elan: p.rythme ? 0 : elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
   }
   function poser(i, T, r, role, c) {
     const p = plans[i], D = donnees[i], k = camera(i, T, r), couleur = p.lieu === 3 && p.panneaux ? [1, .7, .3] : COULEURS[p.lieu];
-    [...cartes[i].t, bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
-    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix', 'uPente']) g.uniform4fv(U[n], D[n]);
+    const [t0, t1, t2, th] = cartes[i].t; [t0, t1, t2, bruitT, th || bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
+    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix', 'uPente', 'uCourant']) g.uniform4fv(U[n], D[n]);
     g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact); g.uniform3fv(U.uChoixC, D.uChoixC);
     const t = (T + i * 13.7) % 600, lent2 = p.calme ? .7 : 1;
-    const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor(T / PERIODE) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uMarche: p.calme && !p.panneaux && !p.debout ? 1 : 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
+    const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor((p.rythme ? Math.max(0, T - PREMIER) : T) / cadence(p)) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uMarche: p.calme && !p.panneaux && !p.debout ? 1 : 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
     for (const n in F) g.uniform1f(U[n], F[n]);
+    g.uniform1fv(U.uMonstreF, D.uMonstreF); g.uniform1fv(U.uCourantL, D.uCourantL);
+    g.uniform3fv(U.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07]));
+    // le marteau monte lentement et retombe d'un coup, juste avant les étincelles
+    const M = p.marteau, C = cadence(p); g.uniform4fv(U.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform1f(U.uLeve, !M ? 0 : T < PREMIER ? doux(0, PREMIER * .7, T) * (1 - doux(PREMIER - .1, PREMIER, T)) : doux(.12 * C, .74 * C, k.d) * (1 - doux(C - .1, C, k.d)));
     g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);
     const h = p.heros, m = p.impacts[0]; g.uniform4f(U.uHeros, h[0] / L, h[1] / H, h[2] / L, h[3] / H); g.uniform2f(U.uCible, m[0] / L, m[1] / H);
     g.uniform2f(U.uCam, (Math.sin(t * .23) * .009 + souris.lx * .011) * lent2, (Math.sin(t * .31) * .005 + souris.ly * .006) * lent2);
