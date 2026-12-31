@@ -1,7 +1,9 @@
 import { allure } from './allure.js';
 import { base, calme, tactile } from './etat.js';
 import { titrer } from './entaille.js';
-import { compter, facteur, rang, lettres, expert, COUPS_GEANT, PARFAIT } from './points.js';
+import { compter, facteur, rang, lettres, expert, nombre, COUPS_GEANT, PARFAIT } from './points.js';
+import { DEFI, dessinerCarte, partager } from './partage.js';
+import { noter as compterEtape } from './mesure.js';
 
 // Mini-jeu : chaque monstre porte un trait de lumière, il faut le trancher dans ce sens.
 const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
@@ -15,12 +17,12 @@ const DEBUT = [
 ];
 const EXPERTS = ['La horde', 'Le grand panda', 'Les jumeaux', 'La toupie', 'L’essaim', 'La furie', 'La tempête', 'Les titans', 'Le chaos', 'Sans fin'];
 const REPIT = .9; // secondes de répit après une vie perdue : une seule vague n'emporte pas toute la partie
-const nombre = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
 const memoire = (v) => { try { if (v) localStorage.setItem('col-meilleur', v); return +localStorage.getItem('col-meilleur') || 0; } catch { return 0; } };
 const ecart = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); }; // un trait se tranche dans les deux sens
 
 export function creerChasse(section) {
-  const $ = (s) => section.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), titre = $('h2'), amorce = $('.amorce'), texte = $('[role=status]'), bouton = $('[data-chasse]'), vies = [...section.querySelectorAll('.vies i')], score = $('.score b'), serie = $('.score span'), annonce = $('.annonce'), etage = $('.niveau'), consigne = $('.consigne'), zoneRecord = $('.record'), forme = $('.signature'), champ = $('.signature input');
+  const $ = (s) => section.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), titre = $('h2'), amorce = $('.amorce'), texte = $('[role=status]'), bouton = $('[data-chasse]'), vies = [...section.querySelectorAll('.vies i')], score = $('.score b'), serie = $('.score span'), annonce = $('.annonce'), etage = $('.niveau'), consigne = $('.consigne'), zoneRecord = $('.record'), forme = $('.signature'), champ = $('.signature input'), envoyer = $('.partage');
+  if (DEFI) { amorce.textContent = `Un défi vous attend : ${nombre(DEFI)} points à battre.`; compterEtape('/action/defi-recu'); }
   const S = [], V = [], B = [], E = [], A = [], F = [], Q = []; // images, monstres, moitiés, étincelles, attaques, mots, monstres qui vont sauter
   let W = 0, H = 0, D = 1, vues = false, prochain = 0, joue = false, partie = '', niveau = 0, vagues = [], repit = 0, chauffe = 1, battu = false, delai = 0, duree = 0, patience = 0, fin = 0, ralenti = 0, choc = 0, dernier = -1, appris = false, rappel = 0, record = null, finie = null;
   const doigts = new Map();
@@ -76,19 +78,26 @@ export function creerChasse(section) {
   const conseiller = (t) => { if (t) consigne.textContent = t; consigne.classList.toggle('montre', !!t); };
   const mot = (v, t, col = '#fff3d4') => { for (let i = F.length - 1; i >= 0; i--) if (F[i].geant) F.splice(i, 1); F.push({ geant: v.geant, x: v.x, y: v.y - v.h * (v.geant ? .3 : .55), t: 0, mot: t, col }); };
   const gain = (parfait, n) => `${parfait && niveau <= DEBUT.length ? 'Parfait ' : ''}+${nombre(n)}`; // dans la foule, le chiffre suffit
-  const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintiens le clic et glisse dans le sens du trait';
+  const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintenez le clic et glissez dans le sens du trait';
   function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = Q.length = 0; section.style.removeProperty('--feu'); }
   bouton.addEventListener('click', () => {
-    arreter(); joue = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
+    arreter(); compterEtape('/action/partie'); joue = true; envoyer.hidden = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
     noter(''); section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' });
   });
   function finir() {
     const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); if (mieux) memoire(r.points);
     titrer(titre, `${nom}.<br>${nombre(r.points)} points.`); amorce.hidden = true;
     const conseil = { Apprenti: 'Regardez le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaînez sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Votre lame est brûlante. Visez le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[nom];
-    texte.textContent = `Votre partie s’arrête au niveau ${lieu}. ${conseil} ${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
+    texte.textContent = `Votre partie s’arrête au niveau ${lieu}. ${conseil} ${DEFI ? (r.points > DEFI ? 'Défi relevé. ' : `Il manque ${nombre(DEFI - r.points + 1)} points pour relever le défi. `) : ''}${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
+    carte = null; envoyer.hidden = !r.points; envoyer.textContent = 'Partager mon score'; if (r.points) dessinerCarte({ points: r.points, nom, lieu, monstre: choisir() }).then((b) => { if (finie?.points === r.points) carte = b; }).catch(() => {}); // sans image, le texte et le lien suffisent
     const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = `Votre partie s’arrête au niveau ${lieu}. Personne n’a fait mieux. Signez votre record, il restera affiché ici.`; forme.hidden = false; } });
   }
+
+  let carte = null;
+  envoyer.addEventListener('click', async () => {
+    if (!finie) return; compterEtape('/action/partage'); const r = await partager({ points: finie.points, nom: rang(compter(finie.partie)), carte });
+    if (r === 'copie') envoyer.textContent = 'Lien copié, à coller où vous voulez'; else if (r === 'partage') envoyer.textContent = 'Partager encore'; else if (r === 'echec') envoyer.textContent = 'Le partage n’a pas marché. Réessayer';
+  });
 
   // ───── record de tous les visiteurs
   function afficherRecord(neuf) {
@@ -99,10 +108,11 @@ export function creerChasse(section) {
   async function lireRecord() { try { const { statut, corps } = await demander(); if (statut === 200 && Number.isFinite(corps.points) && corps.points >= (record?.points || 0)) { record = corps; afficherRecord(); } } catch { /* sans réseau, on joue sans record */ } }
   champ.addEventListener('input', () => { champ.value = champ.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase(); });
   forme.addEventListener('submit', async (e) => {
-    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? 'Il faut trois lettres.' : 'Choisis trois autres lettres.'; champ.focus(); return; }
+    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? 'Il faut trois lettres.' : 'Choisissez trois autres lettres.'; champ.focus(); return; }
     const jouee = finie; signer.disabled = true;
     try {
       const { statut, corps } = await demander({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, partie: jouee.partie, duree: jouee.duree }) }); if (finie !== jouee) return;
+      if (statut === 429) { texte.textContent = 'Trop d’envois à la suite. Réessayez dans quelques minutes.'; return; }
       if (statut !== 200 && statut !== 409) throw 0;
       record = corps; afficherRecord(true); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
     } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.'; } finally { signer.disabled = false; }

@@ -21,7 +21,7 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes.
-7. Le jeu en 20 plans animés, plein écran : exploration, villageois possédés, marchand, forge, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
+7. Le jeu en 12 plans animés (8 autres sont mis de côté dans `src/jeu.json` : retirer « hors » pour les remettre), plein écran : exploration, villageois possédés, marchand, forge, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
 8. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
@@ -47,6 +47,10 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/petales.js` : pétales de cerisier devant et derrière la manette du premier écran
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js` : mini-jeu ; `src/points.js` : ses règles, le barème et les niveaux expert (`expert(k)`), partagés avec `api/record.js` qui garde le record
+- `src/partage.js` : image et lien pour partager son score ; `?defi=12000` ouvre la page sur le mini-jeu avec ce score à battre
+- `src/mesure.js` : mesure des visites sans cookie (Vercel Web Analytics, à activer dans le projet) ; chaque étape compte comme une page, `/etape/…` ou `/action/…`
+- `src/frein.js` : limite d'envois par visiteur, pour `api/record.js` et `api/avertir.js`
+- `vercel.json` : cache et règles de sécurité du navigateur ; un service extérieur doit y être autorisé
 - `src/ui.js` : interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)
 

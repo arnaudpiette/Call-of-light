@@ -1,5 +1,6 @@
 import { base, calme, borne } from './etat.js';
 import { BOUTIQUE } from './config.js';
+import { noter } from './mesure.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 export function creerUi(lenis) {
@@ -25,7 +26,7 @@ export function creerUi(lenis) {
   if (BOUTIQUE) { btns.forEach((b) => { b.href = BOUTIQUE; $('span', b).textContent = 'Jouer maintenant'; }); } else {
     btns.forEach((b) => {
       b.setAttribute('role', 'button'); b.setAttribute('aria-haspopup', 'dialog');
-      b.addEventListener('click', (e) => { e.preventDefault(); ouvrir(fen); requestAnimationFrame(() => requestAnimationFrame(() => fen.classList.add('ferme-lame'))); });
+      b.addEventListener('click', (e) => { e.preventDefault(); noter('/action/avertir-ouvert'); ouvrir(fen); requestAnimationFrame(() => requestAnimationFrame(() => fen.classList.add('ferme-lame'))); });
       b.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); b.click(); } });
     });
     surFermeture(fen, () => { fen.classList.remove('ferme-lame'); texte.textContent = invite; forme.hidden = false; suite.hidden = true; });
@@ -37,7 +38,7 @@ export function creerUi(lenis) {
         if (r.status === 422) { texte.textContent = 'Cette adresse semble incomplète. Vérifiez-la, puis recommencez.'; mail.focus(); return; }
         if (r.status === 429) { texte.textContent = 'Trop d’essais à la suite. Réessayez dans quelques minutes.'; return; }
         if (!r.ok) throw new Error(r.status);
-        texte.textContent = 'C’est noté. Rendez‑vous en 2027.'; forme.reset(); forme.hidden = true; suite.hidden = false; suite.focus();
+        texte.textContent = 'C’est noté. Rendez‑vous en 2027.'; noter('/action/avertir-inscrit'); forme.reset(); forme.hidden = true; suite.hidden = false; suite.focus();
       } catch { texte.textContent = 'Votre adresse n’est pas passée. Vérifiez votre connexion, puis recommencez.'; } finally { envoi = false; }
     });
   }
