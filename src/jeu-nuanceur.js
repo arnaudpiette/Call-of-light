@@ -11,7 +11,7 @@ uniform sampler2D uT,uE,uR;
 uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
 uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
 uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
-uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];
+uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
 uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
 ${bruit}${vie}
 const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
@@ -75,7 +75,7 @@ void main(){
         vec2 dir=vec2(cos(an),sin(an)*.8-.25),x=dir*v*(1.-exp(-e*2.6))*1.25+vec2(0.,.10*e*e),y=normalize(dir*exp(-e*2.6)+vec2(0.,.35*e));vec2 z=d-x;float h=clamp(dot(z,y),-.018*(1.-e),.0),g=length(z-y*h);
         aj+=mix(w,vec3(1.,.95,.85),.45)*exp(-g*g*260000.)*(1.-e)*(.55+1.6*coup)*m.z*step(h1(al*13.),.45+.7*coup);}}}
   // menu et marchand : la sélection passe d'un choix à l'autre, chacun se réveille à son tour
-  float actif=0.;vec3 sel=vec3(0.);if(uChoix[0].z>0.){float c=t*.42,f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);int j=int(mod(c,uChoix[4].z>0.?5.:4.));vec4 r=uChoix[j];vec3 w=uChoixC[j];vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
+  float actif=0.;vec3 sel=vec3(0.);if(uChoix[0].z>0.){float c=t*.42,f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);int j=int(mod(c,uChoix[4].z>0.?5.:4.));vec4 r=uChoix[j],pe=uPente[j];float qx=clamp((u.x-r.x)/(r.z-r.x),0.,1.);r.y=mix(pe.x,pe.y,qx);r.w=mix(pe.z,pe.w,qx);vec3 w=uChoixC[j];vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
     actif=a*step(d,0.);k*=1.+.28*actif;float fil=pow(.5+.5*cos((u.x-r.x)*9.+(u.y-r.y)*7.-f*13.),6.);sel=w*a*(exp(-abs(d)*520.)*(.55+.9*fil)+exp(-abs(d)*60.)*.16*step(0.,d)+.05*step(d,0.));
     float bal=(u.x-r.x)/(r.z-r.x)-f*2.6+.3-(u.y-r.y)*.6;sel+=w*.16*exp(-bal*bal*60.)*actif;}
   // énergie : elle coule dans les runes, la lame, la chaîne

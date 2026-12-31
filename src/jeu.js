@@ -17,7 +17,7 @@ const liste = (n, max, taille, f) => { const t = new Float32Array(max * taille);
 const boite = (v) => [v[0] / L, v[1] / H, v[2] / L, v[3] / H];
 const donnees = plans.map((p) => ({
   uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uUi: liste(p.ui, MAX.ui, 4, boite),
-  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
+  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uPente: liste(p.choix && (p.pentes || p.choix.map((c) => [c[1], c[1], c[3], c[3]])), MAX.choix, 4, (v) => v.map((y) => y / H)), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
 }));
 
 export function creerJeu(el, lenis) {
@@ -98,7 +98,7 @@ export function creerJeu(el, lenis) {
   function poser(i, T, r, role, c) {
     const p = plans[i], D = donnees[i], k = camera(i, T, r), couleur = p.lieu === 3 && p.panneaux ? [1, .7, .3] : COULEURS[p.lieu];
     [...cartes[i].t, bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
-    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix']) g.uniform4fv(U[n], D[n]);
+    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix', 'uPente']) g.uniform4fv(U[n], D[n]);
     g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact); g.uniform3fv(U.uChoixC, D.uChoixC);
     const t = (T + i * 13.7) % 600, lent2 = p.calme ? .7 : 1;
     const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor(T / PERIODE) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uMarche: p.calme && !p.panneaux && !p.debout ? 1 : 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
