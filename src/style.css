@@ -200,7 +200,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 
 .vivante{opacity:0;pointer-events:none}.vivante.vit{opacity:1}
 /* ───── en jeu : une scène fixe, chaque coup de lame ouvre l'image sur la suivante ───── */
-.jeu{position:relative;height:calc(100lvh + 17*50vh);background:var(--encre)}
+.jeu{position:relative;height:calc(100lvh + 18*50vh);background:var(--encre)}
 .jeu-fixe{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}
 .jeu-ecran{position:absolute;inset:0;touch-action:pan-y}
 .jeu-ecran img,.jeu-ecran canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -213,11 +213,20 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .lieu .entaille>span{background:var(--metal) 0 .26em/100% 1.02em;-webkit-background-clip:text;background-clip:text;color:transparent}
 .lieu p{margin-top:.7em;max-width:34em;font-size:clamp(1rem,1.2vw,1.3rem);text-shadow:0 0 14px #07060d,0 1px 3px #07060d}
 /* écran d'équipement : il porte déjà son titre et ses compteurs, le site se retire */
-@media (min-aspect-ratio:1/1){.jeu:not(.ouvre) .lieu,.jeu.menu .lieu{opacity:0;visibility:hidden}.jeu:not(.ouvre) .jeu-ecran::after,.jeu.menu .jeu-ecran::after{opacity:.6;transform:scaleY(.62)}}
+@media (min-aspect-ratio:1/1){.jeu:not(.ouvre) .lieu,.jeu.menu .lieu{opacity:0;visibility:hidden}.jeu:not(.ouvre) .jeu-ecran::after,.jeu.menu .jeu-ecran::after{opacity:.9;transform:scaleY(.62)}}
 /* grand écran : le bouton descend à la place de la jauge, les barres de vie des boss restent entières */
 @media (min-aspect-ratio:1/1) and (min-height:521px){.en-jeu .tete-actions{transform:translateY(calc(100vh - 100% - 2.2rem))}.en-jeu .ath-jauge{opacity:0}.ath-jauge{transition:opacity .4s}}
 .jeu-ecran::after,.tete-actions{transition:opacity .4s,transform .6s;transform-origin:50% 100%}
-.plans{list-style:none;padding:0;position:absolute;left:var(--marge);right:var(--marge);bottom:calc(70px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:3fr 1.7fr 3fr 3fr 3.2fr 4fr;gap:18px}
+/* armes en main pendant les combats : une de plus à chaque lieu */
+.arsenal{--w:clamp(104px,11.5vw,196px);list-style:none;padding:0;position:absolute;right:var(--marge);bottom:calc(142px + env(safe-area-inset-bottom,0px));display:flex;pointer-events:none}
+.arsenal li{--e:0;position:relative;width:0;height:calc(var(--w)*.36);opacity:0;transform:translateY(14px) skewX(-14deg);transition:width .45s cubic-bezier(.2,.7,.1,1),margin .45s,opacity .3s,transform .5s cubic-bezier(.2,.8,.1,1);overflow:hidden;background:#0b0a10;border:0 solid #8a6a3a}
+.arsenal li.la{width:var(--w);margin-left:9px;opacity:1;transform:skewX(-14deg);border-width:1.5px;transition-delay:.3s}
+.arsenal li::before{content:'';position:absolute;inset:0 -9%;background:url(/img/arsenal.webp) calc(var(--n,0)*33.3333%) 50%/400% 100%;transform:skewX(14deg);filter:saturate(.55) brightness(.62);transition:filter .3s}
+.arsenal li:nth-child(2){--n:1}.arsenal li:nth-child(3){--n:2}.arsenal li:nth-child(4){--n:3}
+.arsenal .main{border-color:var(--c);box-shadow:0 0 calc(10px + 22px*var(--coup,0)) color-mix(in srgb,var(--c) calc(45% + 45%*var(--coup,0)),transparent)}
+.arsenal .main::before{filter:brightness(calc(1.08 + .75*var(--coup,0)))}
+.arsenal b{position:absolute;left:9px;bottom:3px;transform:skewX(14deg);font:700 .78rem/1.2 var(--texte,inherit);color:#f6dfb0;text-shadow:0 0 4px #000,0 0 2px #000}
+.plans{list-style:none;padding:0;position:absolute;left:var(--marge);right:var(--marge);bottom:calc(70px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:3.6fr 1.7fr 3fr 3fr 3fr 4fr;gap:18px}
 .plans button{display:block;width:100%;text-align:left;min-height:48px;font-weight:700;font-size:clamp(.82rem,1.2vw,1rem);opacity:.72;transition:opacity .3s;text-shadow:0 0 10px #07060d,0 0 3px #07060d}
 .plans button:hover,.plans .la button{opacity:1}
 .plans span{display:block;padding-bottom:9px;white-space:nowrap}
@@ -341,6 +350,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .jeu-ecran::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:44px;background:linear-gradient(var(--encre),transparent)}
   .jeu-ecran::after{height:34%;background:linear-gradient(transparent,var(--encre))}
   .lieux{top:calc(66px + 68lvh - 3.4rem);bottom:auto}.lieu{top:0;bottom:auto}
+  .arsenal{--w:min(21vw,92px);right:auto;left:calc(var(--marge) - 5px);bottom:auto;top:calc(66px + 68lvh - 3.4rem - var(--w)*.36 - 16px)}.arsenal li.la{margin:0 7px 0 0}.arsenal b{font-size:.68rem;left:7px;bottom:1px}
   .lieu p{max-width:26em}
   .plans{gap:10px;bottom:calc(66px + var(--bas,0px))}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:4px}.plans i{height:6px}
   .fin-haut,.config{grid-template-columns:1fr}
@@ -376,6 +386,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .lieux{bottom:88px}.lieu p{margin-top:.4em;font-size:.92rem}.lieu h3{font-size:1.7rem}
   .plans{bottom:46px}.plans button{min-height:28px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans i{height:5px}
   .en-jeu .tete-actions{opacity:0;pointer-events:none}
+  .arsenal{--w:88px;bottom:88px}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01s!important;animation:none!important}

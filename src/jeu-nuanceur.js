@@ -1,7 +1,7 @@
 // Dessin d'une scène de jeu : un seul passage par image. Repère : u = position dans l'illustration (0–1, origine en haut à gauche).
 import { bruit, vie } from './glsl.js';
 
-export const MAX = { voiles: 10, monstres: 4, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4 };
+export const MAX = { voiles: 10, monstres: 4, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 4 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 export const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
@@ -11,7 +11,7 @@ uniform sampler2D uT,uE,uR;
 uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
 uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
 uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
-uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau;
+uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];
 uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
 ${bruit}${vie}
 const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
@@ -28,7 +28,7 @@ vec2 bouge(vec2 u,out float sujet){
   {vec4 m=uHeros;vec2 d=u-m.xy;float l=length(d/m.zw);if(l<1.3){float k=1.-smoothstep(.4,1.3,l),haut=1.-.9*smoothstep(.0,.8,d.y/m.w);sujet=max(sujet,k);vec2 v=normalize((uCible-m.xy)*A);d*=A;
     o+=k*haut*(d*vec2(.006,.016)*sin(t*2.1)+(v*(recul*.020-uElan*.012)+vec2(-d.y,d.x)*(uElan*.05-recul*.07)*sign(v.x))*(1.-uCalme));
     // en exploration, il marche : le corps se balance, les jambes alternent
-    float w=t*3.1,mar=uCalme*(1.-uPanneau);o+=k*mar*(vec2(sin(w)*.0034,-abs(cos(w))*.0040)*(.4+.6*haut)+vec2(sin(w+d.x*60.)*.0040,0.)*smoothstep(.35,.9,d.y/ m.w));}}
+    float w=t*3.1,mar=uMarche;o+=k*mar*(vec2(sin(w)*.0034,-abs(cos(w))*.0040)*(.4+.6*haut)+vec2(sin(w+d.x*60.)*.0040,0.)*smoothstep(.35,.9,d.y/ m.w));}}
   if(uFlotte.z>0.){vec2 d=(u-uFlotte.xy)*A;float k=1.-smoothstep(.75,1.5,length(d)/uFlotte.z);o+=k*(vec2(0.,sin(t*1.5)*.0085)+vec2(-d.y,d.x)*.09*sin(t*.9));}
   for(int i=0;i<${MAX.voiles};i++){vec4 v=uVoile[i];vec2 f=uVoileF[i];if(f.x<=0.)break;vec2 a=v.xy*A,b=v.zw*A-a,x=q-a;float L=length(b);b/=L;float h=dot(x,b)/L,n=dot(x,vec2(-b.y,b.x));if(h<-.1||h>1.5||abs(n)>f.x*1.8)continue;
     float m=(1.-smoothstep(f.x*.75,f.x*1.8,abs(n)))*smoothstep(-.02,.85,h)*(1.-smoothstep(1.12,1.5,h)),w=t*(3.+.35*float(i))+float(i)*1.9;
@@ -74,11 +74,10 @@ void main(){
       for(int j=0;j<11;j++){float f=float(j),vie=.55+.5*h1(f+m.x*9.),c=t/vie+h1(f*3.1+m.y*7.),id=floor(c),e=fract(c),al=h2(vec2(id+uGraine,f*1.7+m.x*31.)),an=al*6.283,v=(.05+.20*h1(al*91.))*(.55+1.1*coup)*m.z;
         vec2 dir=vec2(cos(an),sin(an)*.8-.25),x=dir*v*(1.-exp(-e*2.6))*1.25+vec2(0.,.10*e*e),y=normalize(dir*exp(-e*2.6)+vec2(0.,.35*e));vec2 z=d-x;float h=clamp(dot(z,y),-.018*(1.-e),.0),g=length(z-y*h);
         aj+=mix(w,vec3(1.,.95,.85),.45)*exp(-g*g*260000.)*(1.-e)*(.55+1.6*coup)*m.z*step(h1(al*13.),.45+.7*coup);}}}
-  // menu : la sélection passe d'une arme à l'autre, chacune se réveille à son tour
-  float actif=0.;if(uPanneau>.5){float c=t*.42,j=floor(mod(c,4.)),f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);vec4 r=vec4(54.,206.+166.*j,650.,(j>2.5?856.:362.+166.*j))/vec4(2000.,1125.,2000.,1125.);
-    vec3 w=j<.5?vec3(1.,.5,.1):j<1.5?vec3(.35,.5,1.):j<2.5?vec3(.35,1.,.25):vec3(1.,.14,.10);vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
-    actif=a*step(d,0.);k*=1.+.28*actif;float fil=pow(.5+.5*cos((u.x-r.x)*9.+(u.y-r.y)*7.-f*13.),6.);aj+=w*a*(exp(-abs(d)*520.)*(.55+.9*fil)+exp(-abs(d)*60.)*.16*step(0.,d)+.05*step(d,0.));
-    float bal=(u.x-r.x)/(r.z-r.x)-f*2.6+.3-(u.y-r.y)*.6;aj+=w*.16*exp(-bal*bal*60.)*actif;}
+  // menu et marchand : la sélection passe d'un choix à l'autre, chacun se réveille à son tour
+  float actif=0.;vec3 sel=vec3(0.);if(uChoix[0].z>0.){float c=t*.42,f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);int j=int(mod(c,4.));vec4 r=uChoix[j];vec3 w=uChoixC[j];vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
+    actif=a*step(d,0.);k*=1.+.28*actif;float fil=pow(.5+.5*cos((u.x-r.x)*9.+(u.y-r.y)*7.-f*13.),6.);sel=w*a*(exp(-abs(d)*520.)*(.55+.9*fil)+exp(-abs(d)*60.)*.16*step(0.,d)+.05*step(d,0.));
+    float bal=(u.x-r.x)/(r.z-r.x)-f*2.6+.3-(u.y-r.y)*.6;sel+=w*.16*exp(-bal*bal*60.)*actif;}
   // énergie : elle coule dans les runes, la lame, la chaîne
   float ener=textureLod(uE,vec2(u.x,1.-u.y),3.4).r;
   k=vif(uT,uE,p,ASP,k,uForce*(.85+.25*uElan+.55*coup)*(1.-net*(1.-uPanneau))*(1.+1.1*actif),uTeinte,t,lo);
@@ -102,7 +101,7 @@ void main(){
   if(uTemps.z>0.)for(int i=0;i<2;i++){float g=float(i),N=4.6-1.7*g;vec2 z=q*N+vec2(t*(.42+.16*g)+sin(t*.8+q.y*4.+g*2.)*.22,-t*(.52+.2*g)),id=floor(z);float al=h2(id+g*13.+3.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.6;
     float an=al*20.+t*(1.2+al*2.),co=cos(an),si=sin(an);z=vec2(z.x*co-z.y*si,z.x*si+z.y*co);z.y/=.35+.65*abs(sin(t*1.7+al*30.));float f=smoothstep(.0,.012,.055*(1.-pow(abs(z.x)/.115,2.))-abs(z.y))*step(.80,al)*(1.-ui);
     vec3 cf=uLieu>1.5&&uLieu<2.5?vec3(.42,.50,.16):vec3(.66,.13,.07);k=mix(k,cf*(.16+1.7*lu+.7*coup*lueur((u-uCible)*A,3.))*(1.-.35*smoothstep(.006,.0,abs(z.y))),f*uTemps.z*.92);}
-  k+=aj*(1.-clamp(k,0.,1.)*.78)*(1.-.9*net*(1.-uPanneau));
+  k+=aj*(1.-clamp(k,0.,1.)*.78)*(1.-.9*net*(1.-uPanneau))+sel*(1.-clamp(k,0.,1.)*.78);
   // barres de vie : la perte apparaît en clair, puis se vide
   for(int i=0;i<${MAX.vie};i++){vec4 v=uVie[i];if(v.y<=0.)break;float l=mix(v.y,v.x,smoothstep(.55,1.25,uTrait)),y=1.-smoothstep(.85,1.,abs(u.y-v.z)/v.w),dedans=step(v.x,u.x)*step(u.x,l)*y,texte=smoothstep(.42,.66,min(brut.r,min(brut.g,brut.b)));
     k=mix(k,mix(vec3(1.,.66,.26),vec3(.98,.42,.10),smoothstep(.1,.7,uTrait)),dedans*(1.-texte)*step(.001,uTrait)*(1.-smoothstep(1.2,1.25,uTrait)));}

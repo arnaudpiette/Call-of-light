@@ -21,7 +21,7 @@ def faire(s):
     rouge=(r>.62)&(r-g>.42)&(b<.45)&(g<.42)&~ui&~lampes; l,k=label(rouge); taille=somme(rouge,l,range(k+1)); petits=(taille<90)&(taille>0); petits[0]=False
     proche=np.zeros((H,W),bool)
     for a in s['monstres']: proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
-    if s['chapitre']==5 or n=='03': proche|=(Y<470)
+    if s["chapitre"]==5 or n=='03': proche|=(Y<470)
     for k in s.get('regards',[]): proche|=boite(k)
     # un œil n'est pas une braise : on écarte ce qui touche une zone orange
     orange=G(((r>.75)&(g>.45)&(b<.4)&~ui).astype(float),5)

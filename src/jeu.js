@@ -9,6 +9,7 @@ import { base, borne, calme, souris, tactile } from './etat.js';
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
+const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main
 const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // coordonnées de l'illustration ramenées à 0–1, rangées pour la carte graphique
@@ -16,13 +17,15 @@ const liste = (n, max, taille, f) => { const t = new Float32Array(max * taille);
 const boite = (v) => [v[0] / L, v[1] / H, v[2] / L, v[3] / H];
 const donnees = plans.map((p) => ({
   uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uUi: liste(p.ui, MAX.ui, 4, boite),
-  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
+  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
 }));
 
 export function creerJeu(el, lenis) {
   const $ = (s) => el.querySelector(s), ecran = $('.jeu-ecran'), img = $('img'), cv = $('canvas'), lieux = [...el.querySelectorAll('.lieu')], nav = $('.plans');
   const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `jeu-${plans[i].id}${petit ? '-m' : ''}`;
-  let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0;
+  let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0, eclat = '';
+
+  const armes = [...el.querySelectorAll('.arsenal li')];
 
   // ── textes et repères ──
   const traits = lieux.map((l, c) => {
@@ -38,6 +41,7 @@ export function creerJeu(el, lenis) {
     vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
     el.classList.toggle('ouvre', plans[i - 1]?.chapitre !== p.chapitre); // le titre ne reste que sur le premier plan : ensuite, toute la place est au jeu
+    const [n, main] = ARSENAL[p.chapitre] || [0, -1]; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
     if (p.chapitre !== chapitre) { chapitre = p.chapitre; el.classList.toggle('menu', !!p.panneaux); document.documentElement.classList.toggle('en-menu', !!p.panneaux); lieux.forEach((l, c) => l.classList.toggle('la', c === chapitre)); traits.forEach((t, c) => { t.li.classList.toggle('la', c === chapitre); if (c === chapitre) t.b.setAttribute('aria-current', 'true'); else t.b.removeAttribute('aria-current'); }); }
   }
   // au doigt, un geste de côté passe au plan suivant
@@ -78,22 +82,22 @@ export function creerJeu(el, lenis) {
     const p = plans[i], d = T < PREMIER ? 99 : (T - PREMIER) % PERIODE, doucement = p.calme ? .25 : 1;
     const elan = T < PREMIER ? doux(.05, PREMIER, T) : doux(PERIODE - 1.1, PERIODE - .1, d);
     const va = p.calme ? .5 - .5 * Math.cos(Math.max(0, T - .8) * .62) : T < PREMIER ? doux(.1, PREMIER + .05, T) : 1 - doux(2.1, 3.4, d) + doux(PERIODE - .4, PERIODE, d);
-    const zoom = 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
+    const zoom = p.entier && r > 1 ? 1.005 + .05 * Math.pow(1 - borne(T / 1.5), 3) : 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
     if (p.panneaux && r > 1) { // écran de menu sur un écran large : on le montre en entier, au-dessus des repères
       const H1 = cv.clientHeight, h = H1 / (H1 - (H1 < 520 ? 74 : 132)) * (1 + .03 * Math.exp(-T * 2)), w = h * r / R, e = w < 1.02 ? 1.02 / w : 1;
       return { d: 99, elan: 0, cadre: [.5 - w * e / 2, -.012, w * e, h * e] };
     }
     const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
-    const x = borne(p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
+    const x = borne(p.entier && r > 1 ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
     return { d: Math.min(d, 99), elan: elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
   }
   function poser(i, T, r, role, c) {
     const p = plans[i], D = donnees[i], k = camera(i, T, r), couleur = p.lieu === 3 && p.panneaux ? [1, .7, .3] : COULEURS[p.lieu];
     [...cartes[i].t, bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
-    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec']) g.uniform4fv(U[n], D[n]);
-    g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact);
+    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix']) g.uniform4fv(U[n], D[n]);
+    g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact); g.uniform3fv(U.uChoixC, D.uChoixC);
     const t = (T + i * 13.7) % 600, lent2 = p.calme ? .7 : 1;
-    const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor(T / PERIODE) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
+    const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor(T / PERIODE) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uMarche: p.calme && !p.panneaux && !p.debout ? 1 : 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
     for (const n in F) g.uniform1f(U[n], F[n]);
     g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);
     const h = p.heros, m = p.impacts[0]; g.uniform4f(U.uHeros, h[0] / L, h[1] / H, h[2] / L, h[3] / H); g.uniform2f(U.uCible, m[0] / L, m[1] / H);
@@ -115,6 +119,7 @@ export function creerJeu(el, lenis) {
       if (c.c >= .27) poser(c.vers, T, r, 1, c);
       if (c.c < 1) poser(montre, scene, r, 2, c); else { montre = c.vers; scene = T; coupe = null; ranger(); }
     } else { scene += dt; poser(montre, scene, r, 0); }
+    if (ARSENAL[plans[montre].chapitre]) { const d = scene < PREMIER ? 9 : (scene - PREMIER) % PERIODE, f = Math.exp(-d * 3.4).toFixed(2); if (f !== eclat) el.style.setProperty('--coup', eclat = f); } // l'arme en main s'allume à chaque coup
     cv.classList.add('vit');
   }
 
