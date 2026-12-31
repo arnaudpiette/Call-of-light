@@ -1,7 +1,7 @@
 # À lancer depuis la racine du dépôt : python3 outils/jeu.py DOSSIER   (DOSSIER contient src-01.webp… et d-01.png…, profondeur calculée par depth.py)
 # Pour chaque scène de jeu : l'image en deux tailles, sa carte d'énergie « -e » (R = cœur brûlant, G/B = sens d'écoulement)
 # et sa carte de relief « -r » (R = profondeur, G = lanternes et fenêtres, B = yeux rouges).
-import sys, json, numpy as np
+import os, sys, json, numpy as np
 from multiprocessing import Pool
 from PIL import Image
 from scipy.ndimage import gaussian_filter as G, label, sum as somme
@@ -10,7 +10,7 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 y,x=np.mgrid[0:H,0:W]; X=(x+.5)/W*2000; Y=(y+.5)/H*1125
 boite=lambda r,m=0:(X>r[0]-m)&(X<r[2]+m)&(Y>r[1]-m)&(Y<r[3]+m)
 def faire(s):
-    n=s['id']; im=Image.open(f'{D}/src-{n}.webp').convert('RGB'); N=f'{I}jeu-{n}'
+    n=s['id']; nu=f'{D}/nu-{n}.png'; im=Image.open(nu if os.path.exists(nu) else f'{D}/src-{n}.webp').convert('RGB'); N=f'{I}jeu-{n}'
     im.resize((2560,1440),Image.LANCZOS).save(N+'.webp',quality=80,method=6); im.resize((1600,900),Image.LANCZOS).save(N+'-m.webp',quality=80,method=6)
     c=np.asarray(im.resize((W,H),Image.LANCZOS)).astype(float)/255; r,g,b=c[...,0],c[...,1],c[...,2]; m=c.max(2); q=m-c.min(2)
     ui=np.zeros((H,W),bool); lampes=ui.copy()
@@ -21,7 +21,7 @@ def faire(s):
     rouge=(r>.62)&(r-g>.42)&(b<.45)&(g<.42)&~ui&~lampes; l,k=label(rouge); taille=somme(rouge,l,range(k+1)); petits=(taille<90)&(taille>0); petits[0]=False
     proche=np.zeros((H,W),bool)
     for a in s['monstres']: proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
-    if s["chapitre"]==5 or n=='03': proche|=(Y<470)
+    if s["chapitre"]==6 or n=='03': proche|=(Y<470)
     for k in s.get('regards',[]): proche|=boite(k)
     # un œil n'est pas une braise : on écarte ce qui touche une zone orange
     orange=G(((r>.75)&(g>.45)&(b<.4)&~ui).astype(float),5)
@@ -29,6 +29,7 @@ def faire(s):
     chaud=ss(.45,.75,m)*ss(.30,.5,r-b)*(g>r*.35); lamp=np.clip(G(chaud*lampes,.8)*1.2,0,1)*(1-ui_)
     # énergie : bleu, vert, violet ou feu selon le lieu
     bleu=ss(.42,.75,b)*ss(.10,.34,b-r); vert=ss(.38,.7,g)*ss(.16,.4,g-np.maximum(r*.85,b)); viol=ss(.42,.72,b)*ss(.10,.3,b-g)*(r>g); feu=ss(.62,.92,r)*ss(.34,.6,r-b)*ss(.20,.34,g)
+    if s.get('fin'): vert=ss(.26,.55,g)*ss(.09,.26,g-np.maximum(r*.9,b)) # traits verts fins et clairs
     sang=np.zeros((H,W))
     for k in s.get('rouge',[]): sang=np.maximum(sang,ss(.5,.8,r)*ss(.32,.55,r-np.maximum(g,b))*boite(k))
     hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu)}[s['lieu']],sang)

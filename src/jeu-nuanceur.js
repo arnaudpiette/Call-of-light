@@ -1,7 +1,7 @@
 // Dessin d'une scène de jeu : un seul passage par image. Repère : u = position dans l'illustration (0–1, origine en haut à gauche).
 import { bruit, vie } from './glsl.js';
 
-export const MAX = { voiles: 10, monstres: 4, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 4 };
+export const MAX = { voiles: 10, monstres: 4, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 export const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
@@ -75,7 +75,7 @@ void main(){
         vec2 dir=vec2(cos(an),sin(an)*.8-.25),x=dir*v*(1.-exp(-e*2.6))*1.25+vec2(0.,.10*e*e),y=normalize(dir*exp(-e*2.6)+vec2(0.,.35*e));vec2 z=d-x;float h=clamp(dot(z,y),-.018*(1.-e),.0),g=length(z-y*h);
         aj+=mix(w,vec3(1.,.95,.85),.45)*exp(-g*g*260000.)*(1.-e)*(.55+1.6*coup)*m.z*step(h1(al*13.),.45+.7*coup);}}}
   // menu et marchand : la sélection passe d'un choix à l'autre, chacun se réveille à son tour
-  float actif=0.;vec3 sel=vec3(0.);if(uChoix[0].z>0.){float c=t*.42,f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);int j=int(mod(c,4.));vec4 r=uChoix[j];vec3 w=uChoixC[j];vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
+  float actif=0.;vec3 sel=vec3(0.);if(uChoix[0].z>0.){float c=t*.42,f=fract(c),a=smoothstep(0.,.10,f)*smoothstep(1.,.86,f);int j=int(mod(c,uChoix[4].z>0.?5.:4.));vec4 r=uChoix[j];vec3 w=uChoixC[j];vec2 e=(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5)*A;float d=length(max(e,0.))+min(max(e.x,e.y),0.);
     actif=a*step(d,0.);k*=1.+.28*actif;float fil=pow(.5+.5*cos((u.x-r.x)*9.+(u.y-r.y)*7.-f*13.),6.);sel=w*a*(exp(-abs(d)*520.)*(.55+.9*fil)+exp(-abs(d)*60.)*.16*step(0.,d)+.05*step(d,0.));
     float bal=(u.x-r.x)/(r.z-r.x)-f*2.6+.3-(u.y-r.y)*.6;sel+=w*.16*exp(-bal*bal*60.)*actif;}
   // énergie : elle coule dans les runes, la lame, la chaîne

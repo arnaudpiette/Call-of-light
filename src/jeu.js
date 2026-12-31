@@ -9,7 +9,7 @@ import { base, borne, calme, souris, tactile } from './etat.js';
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
-const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main
+const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 3], 6: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
 const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // coordonnées de l'illustration ramenées à 0–1, rangées pour la carte graphique
@@ -41,7 +41,7 @@ export function creerJeu(el, lenis) {
     vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
     el.classList.toggle('ouvre', plans[i - 1]?.chapitre !== p.chapitre); // le titre ne reste que sur le premier plan : ensuite, toute la place est au jeu
-    const [n, main] = ARSENAL[p.chapitre] || [0, -1]; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
+    const [n, tenue] = ARSENAL[p.chapitre] || [0, -1], main = p.arme ?? tenue; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
     if (p.chapitre !== chapitre) { chapitre = p.chapitre; el.classList.toggle('menu', !!p.panneaux); document.documentElement.classList.toggle('en-menu', !!p.panneaux); lieux.forEach((l, c) => l.classList.toggle('la', c === chapitre)); traits.forEach((t, c) => { t.li.classList.toggle('la', c === chapitre); if (c === chapitre) t.b.setAttribute('aria-current', 'true'); else t.b.removeAttribute('aria-current'); }); }
   }
   // au doigt, un geste de côté passe au plan suivant

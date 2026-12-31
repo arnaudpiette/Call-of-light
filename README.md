@@ -21,7 +21,7 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes.
-7. Le jeu en 18 plans animés, plein écran : exploration, marchand, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
+7. Le jeu en 24 plans animés, plein écran : exploration, marchand, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
 8. Le mini-jeu, le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
