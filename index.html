@@ -130,16 +130,18 @@
   <section class="chasse" id="chasse" aria-labelledby="t-chasse">
     <canvas class="arene" aria-hidden="true"></canvas>
     <div class="chasse-texte">
-      <h2 id="t-chasse">Un trait.<br>Une entaille.</h2>
-      <p role="status">Chaque monstre porte un trait de lumière. Tranchez dans ce sens, sinon la lame rebondit. Trois vies, et on ne touche pas au panda.</p>
+      <h2 id="t-chasse">Fais chauffer<br>ta lame.</h2>
+      <p class="amorce">Pour patienter jusqu’à la sortie du jeu, éclate les monstres et tous les scores.</p>
+      <p role="status">Tranche chaque monstre dans le sens de son trait de lumière. Tu as trois vies, les niveaux n’ont pas de fin, et on ne touche pas aux pandas.</p>
       <form class="signature" hidden>
-        <label for="lettres">Vos trois lettres</label>
+        <label for="lettres">Tes trois lettres</label>
         <input id="lettres" name="nom" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
         <button class="bouton" type="submit"><span>Signer le record</span></button>
       </form>
       <button class="bouton" type="button" data-chasse><span>Lancer la chasse</span></button>
     </div>
     <p class="vies" aria-hidden="true"><i></i><i></i><i></i></p>
+    <p class="niveau" aria-hidden="true"></p>
     <p class="score" aria-hidden="true"><b></b><span></span></p>
     <p class="annonce" aria-hidden="true"></p>
     <p class="consigne" aria-hidden="true"></p>

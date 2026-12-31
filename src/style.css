@@ -172,10 +172,15 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .joue .arene{touch-action:none;cursor:crosshair}
 .chasse-texte{position:absolute;z-index:2;left:var(--marge);top:calc(50% + var(--o)/2);transform:translateY(-50%);max-width:min(760px,88vw);transition:opacity .4s,transform .5s}
 .chasse-texte p{margin:1.1em 0 1.5em;font-size:clamp(1rem,1.3vw,1.3rem);max-width:32ch}
+.chasse-texte .amorce{margin-bottom:0;font-size:clamp(1.15rem,1.75vw,1.75rem);font-weight:700;line-height:1.3;color:var(--lame);max-width:26ch}
+.chasse-texte .amorce[hidden]{display:none}.chasse-texte .amorce+p{margin-top:.8em}
 .joue .chasse-texte{opacity:0;pointer-events:none;transform:translate(-40px,-50%);visibility:hidden;transition:opacity .4s,transform .5s,visibility 0s .5s}
 .joue{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .vies,.score{position:absolute;z-index:2;top:calc(118px + var(--o));pointer-events:none;visibility:hidden}
-.joue .vies,.joue .score{visibility:visible}
+.joue .vies,.joue .score,.joue .niveau{visibility:visible}
+.niveau{position:absolute;z-index:2;left:var(--marge);top:calc(178px + var(--o));pointer-events:none;visibility:hidden;font:900 clamp(1.1rem,1.7vw,1.6rem)/1 var(--titre);color:var(--parchemin);text-shadow:0 1px 8px #000}
+.annonce small{display:block;margin-bottom:.5em;font-size:max(.36em,1.05rem);color:var(--parchemin)}
+.chasse::before{content:'';position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 105%,rgba(255,96,14,.62),rgba(150,24,4,.34) 50%,transparent 78%);opacity:var(--feu,0);transition:opacity 1.4s;pointer-events:none}
 .vies{left:var(--marge);display:flex;gap:10px}
 .vies i{width:15px;height:44px;background:linear-gradient(#fffbe6,#ffd36b 40%,#ff7a18);clip-path:polygon(50% 0,100% 22%,72% 100%,28% 100%,0 22%);transition:transform .45s cubic-bezier(.3,0,.2,1),opacity .45s,filter .45s}
 .vies i.perdue{transform:translateY(12px) rotate(24deg);opacity:.28;filter:grayscale(1)}
@@ -381,7 +386,8 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .chasse-texte h2{font-size:1.75rem}.chasse-texte p{margin:.7em 0 .9em;font-size:.95rem;max-width:36ch}
   .chasse-texte .bouton{font-size:.95rem;padding:.85em 1.6em}
   .signature{gap:8px 14px;margin-bottom:10px}.signature input{font-size:1.35rem}
-  .vies,.score{top:calc(92px + var(--o))}
+  .chasse-texte .amorce{font-size:1.05rem;max-width:36ch}
+  .vies,.score{top:calc(92px + var(--o))}.niveau{top:calc(146px + var(--o))}
   .record{left:auto;right:var(--marge);text-align:right;bottom:76px}
   .consigne{bottom:76px;text-align:left}
 }

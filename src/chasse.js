@@ -1,26 +1,27 @@
 import { base, calme, tactile } from './etat.js';
 import { titrer } from './entaille.js';
-import { compter, facteur, rang, lettres, COUPS_GEANT, PARFAIT } from './points.js';
+import { compter, facteur, rang, lettres, expert, COUPS_GEANT, PARFAIT } from './points.js';
 
 // Mini-jeu : chaque monstre porte un trait de lumière, il faut le trancher dans ce sens.
 const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
 const GEANTS = ['sanglier', 'araignee', 'cerf', 'scorpion'], D45 = Math.PI / 4, SENS = [0, Math.PI / 2, D45, -D45];
 const TOLERANCE = .54; // écart d'angle accepté, en radians (31°)
-const COLERE = 2.3; // secondes laissées pour chaque coup sur le géant
-// déroulé : une annonce, puis des vagues. t = temps de vol en secondes, n = monstres, p = le panda s'en mêle
-const PLAN = [
-  { dit: 'L’éveil' }, { t: 3.4, n: 1, doux: 1, sens: 0 }, { t: 3.2, n: 1, doux: 1, sens: 1 }, { t: 3, n: 1, doux: 1, sens: 2 }, { t: 2.8, n: 1, doux: 1, sens: 3 },
-  { dit: 'La meute' }, { t: 2.7, n: 2 }, { t: 2.5, n: 2, p: 1 }, { t: 2.3, n: 2 }, { t: 2.15, n: 2, p: 1 },
-  { dit: 'Le géant' }, { t: 1.8, n: 1 }, { t: 1.65, n: 1 }, { geant: 1 },
+// les trois premiers niveaux : un nom, puis des vagues (mêmes lettres que dans points.js, qui écrit les niveaux expert)
+const DEBUT = [
+  ['L’éveil', { t: 3.4, n: 1, doux: 1, sens: 0 }, { t: 3.2, n: 1, doux: 1, sens: 1 }, { t: 3, n: 1, doux: 1, sens: 2 }, { t: 2.8, n: 1, doux: 1, sens: 3 }],
+  ['La meute', { t: 2.7, n: 2 }, { t: 2.5, n: 2, p: 1 }, { t: 2.3, n: 2 }, { t: 2.15, n: 2, p: 1 }],
+  ['Le géant', { t: 1.8, n: 1 }, { t: 1.65, n: 1 }, { g: 1, coups: COUPS_GEANT, colere: 2.3, n: 0 }],
 ];
+const EXPERTS = ['La horde', 'Le grand panda', 'Les jumeaux', 'La toupie', 'L’essaim', 'La furie', 'La tempête', 'Les titans', 'Le chaos', 'Sans fin'];
+const REPIT = .9; // secondes de répit après une vie perdue : une seule vague n'emporte pas toute la partie
 const nombre = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
 const memoire = (v) => { try { if (v) localStorage.setItem('col-meilleur', v); return +localStorage.getItem('col-meilleur') || 0; } catch { return 0; } };
 const ecart = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); }; // un trait se tranche dans les deux sens
 
 export function creerChasse(section) {
-  const $ = (s) => section.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), titre = $('h2'), texte = $('.chasse-texte p'), bouton = $('[data-chasse]'), vies = [...section.querySelectorAll('.vies i')], score = $('.score b'), serie = $('.score span'), annonce = $('.annonce'), consigne = $('.consigne'), zoneRecord = $('.record'), forme = $('.signature'), champ = $('.signature input');
-  const S = [], V = [], B = [], E = [], A = [], F = []; // images, monstres, moitiés, étincelles, attaques, mots
-  let W = 0, H = 0, D = 1, vues = false, prochain = 0, joue = false, partie = '', etape = 0, delai = 0, duree = 0, patience = 0, fin = 0, ralenti = 0, choc = 0, dernier = -1, appris = false, rappel = 0, record = null, finie = null;
+  const $ = (s) => section.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), titre = $('h2'), amorce = $('.amorce'), texte = $('[role=status]'), bouton = $('[data-chasse]'), vies = [...section.querySelectorAll('.vies i')], score = $('.score b'), serie = $('.score span'), annonce = $('.annonce'), etage = $('.niveau'), consigne = $('.consigne'), zoneRecord = $('.record'), forme = $('.signature'), champ = $('.signature input');
+  const S = [], V = [], B = [], E = [], A = [], F = [], Q = []; // images, monstres, moitiés, étincelles, attaques, mots, monstres qui vont sauter
+  let W = 0, H = 0, D = 1, vues = false, prochain = 0, joue = false, partie = '', niveau = 0, vagues = [], repit = 0, chauffe = 1, battu = false, delai = 0, duree = 0, patience = 0, fin = 0, ralenti = 0, choc = 0, dernier = -1, appris = false, rappel = 0, record = null, finie = null;
   const doigts = new Map();
 
   // ───── monstres
@@ -29,7 +30,7 @@ export function creerChasse(section) {
   new IntersectionObserver(([e], o) => { if (e.isIntersecting) { charger(); lireRecord(); o.disconnect(); } }, { rootMargin: '250%' }).observe(section); // tout se charge bien avant qu'on arrive
   const pretes = () => S.filter((i) => i.complete && i.naturalWidth), pretAJouer = () => { const p = pretes(); return p.length > 8 && p.some((i) => i.n === 'panda'); };
   const parmi = (l) => l[Math.floor(Math.random() * l.length)];
-  function choisir(noms) { const p = pretes().filter((i) => i.n !== 'panda' && !V.some((v) => v.im === i)), q = noms && p.filter((i) => noms.includes(i.n)); return parmi(q?.length ? q : p); }
+  function choisir(noms) { const p = pretes().filter((i) => i.n !== 'panda' && !V.some((v) => v.im === i)), q = noms && p.filter((i) => noms.includes(i.n)); return parmi(q?.length ? q : p.length ? p : pretes().filter((i) => i.n !== 'panda')); }
   const sensSuivant = () => { let s; do s = Math.floor(Math.random() * 4); while (s === dernier); return (dernier = s); };
   function lancer(im, x, h, haut, t, plus) {
     const y = H + h * .5, g = 8 * (y - haut) / (t * t);
@@ -39,55 +40,78 @@ export function creerChasse(section) {
     const l = pretes(); if (!l.length) return; const im = parmi(l), h = Math.min(H * .33, W * .42) * (.8 + Math.random() * .35);
     if (!V.some((v) => v.im === im)) lancer(im, W < H ? W * (.15 + Math.random() * .7) : W * (.56 + Math.random() * .36), h, H * (W < H ? .6 + Math.random() * .1 : .18 + Math.random() * .24), 1.9, { va: (Math.random() - .5) * 1.1 });
   }
+  const panda = () => S.find((i) => i.n === 'panda'), geants = () => V.filter((v) => v.geant), melanger = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const tournant = (e) => (Math.random() < (e.tourne || 0) ? (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * .5) : 0);
+  // niveaux expert : chacun son couloir, sur plusieurs hauteurs quand l'écran est étroit
+  function salve(e) {
+    const debout = W < H, m = e.n + e.p, cols = debout ? Math.min(3, m) : m, h = Math.max(H * .13, Math.min(H * (debout ? .17 : .3), W / cols * .95, W * .36)), places = [];
+    for (let i = 0; i < m; i++) { const col = i % cols, rang = Math.floor(i / cols); let x = (col + .5) / cols; if (e.mur && !debout) x = x < .5 ? x * .72 : 1 - (1 - x) * .72; places.push({ x: W * (.06 + .88 * x), haut: H * (debout ? .27 + rang * .15 + (col % 2) * .06 : .36 + (i % 2) * .2), d: rang * .22 + (col % 2) * .12 }); }
+    if (e.mur) { const k = Math.min(H * .5, W * .6); lancer(panda(), W / 2, k, H * (debout ? .66 : .56), e.t * 1.35, { panda: true }); }
+    melanger(places).forEach((l, i) => Q.push({ d: l.d, f: () => (i < e.n ? lancer(choisir(), l.x, h, l.haut, e.t, { sens: SENS[sensSuivant()], tourne: tournant(e) }) : lancer(panda(), l.x, h * .85, l.haut, e.t * 1.15, { panda: true })) }));
+  }
+  function dresser(e) { // un, deux ou trois géants, et les monstres qui sautent autour
+    const debout = W < H, g = e.g, seul = niveau <= DEBUT.length;
+    for (let i = 0; i < g; i++) {
+      const im = choisir(GEANTS), r = im.naturalHeight / im.naturalWidth, k = seul ? Math.min(H * .56, W * .86 * r) : debout ? Math.min(H * [.36, .22, .155][g - 1], W * .72 * r) : Math.min(H * [.54, .44, .37][g - 1], W * [.5, .36, .27][g - 1] * r);
+      const x = debout ? .5 : (i + .5) / g * (g > 1 ? .84 : 1) + (g > 1 ? .08 : 0), y = seul ? .52 : debout ? [[.46], [.36, .64], [.31, .505, .7]][g - 1][i] : .56;
+      V.push({ im, x: W * x, y: H + k * .6, but: y, vx: 0, vy: 0, g: 0, a: 0, va: 0, h: k, w: k / r, geant: true, coups: 0, max: e.coups, rage: e.colere, colere: 0, sonne: .7 + i * e.colere / g, sens: SENS[sensSuivant()], plaies: [] });
+    }
+    const h = Math.min(H * (debout ? .13 : .22), W * .3);
+    for (let i = 0; i < e.n; i++) Q.push({ d: 1.6 + i * e.t * 1.1, f: () => lancer(choisir(), W * (debout ? (i % 2 ? .76 : .24) : g === 2 ? .5 : g === 3 ? (i % 2 ? .655 : .345) : i % 2 ? .88 : .12), h, H * (debout ? .84 : g > 1 ? .3 : .5), e.t, { sens: SENS[sensSuivant()] }) });
+  }
   function vague(e) {
+    if (e.g) return dresser(e); if (niveau > DEBUT.length) return salve(e);
     const h = Math.min(H * .3, W * (e.n > 1 ? .36 : .46)), haut = H * .5;
     if (e.geant) { const im = choisir(GEANTS), k = Math.min(H * .56, W * .86 * im.naturalHeight / im.naturalWidth); V.push({ im, x: W / 2, y: H + k * .6, vx: 0, vy: 0, g: 0, a: 0, va: 0, h: k, w: k * im.naturalWidth / im.naturalHeight, geant: true, coups: 0, colere: 0, sonne: .7, sens: SENS[sensSuivant()], plaies: [] }); return; }
     for (let i = 0; i < e.n; i++) lancer(choisir(), e.n > 1 ? W * (i ? .74 : .26) : W * (.38 + Math.random() * .24), h, haut + (e.n > 1 ? (i ? -1 : 1) * H * .06 : 0), e.t * (i ? 1.06 : 1), { sens: SENS[e.sens ?? sensSuivant()], doux: e.doux });
-    if (e.p) lancer(S.find((i) => i.n === 'panda'), W / 2, h * .8, H * .36, e.t * 1.1, { panda: true });
+    if (e.p) lancer(panda(), W / 2, h * .8, H * .36, e.t * 1.1, { panda: true });
   }
 
   // ───── partie
-  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); const f = facteur(r.serie); serie.textContent = f > 1 ? `Série ×${f}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (!r.vies && !fin) fin = 1.1; return r; };
-  function annoncer(t) { annonce.textContent = t; annonce.classList.remove('vue-un-instant'); void annonce.offsetWidth; annonce.classList.add('vue-un-instant'); }
+  const briller = () => { zoneRecord.classList.remove('neuf'); void zoneRecord.offsetWidth; zoneRecord.classList.add('neuf'); };
+  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); chauffe = facteur(r.serie); serie.textContent = chauffe > 1 ? `Série ×${chauffe}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (record?.points && r.points > record.points && !battu) { battu = true; zoneRecord.firstChild.data = 'Record battu !'; briller(); }
+    if (!r.vies && !fin) fin = 1.1; return r; };
+  function annoncer(rangee, t) { const p = document.createElement('small'); p.textContent = rangee; annonce.replaceChildren(p, t); annonce.classList.remove('vue-un-instant'); void annonce.offsetWidth; annonce.classList.add('vue-un-instant'); }
   const conseiller = (t) => { if (t) consigne.textContent = t; consigne.classList.toggle('montre', !!t); };
   const mot = (v, t, col = '#fff3d4') => { for (let i = F.length - 1; i >= 0; i--) if (F[i].geant) F.splice(i, 1); F.push({ geant: v.geant, x: v.x, y: v.y - v.h * (v.geant ? .3 : .55), t: 0, mot: t, col }); };
-  const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintenez le clic et glissez dans le sens du trait';
-  function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = 0; }
+  const gain = (parfait, n) => `${parfait && niveau <= DEBUT.length ? 'Parfait ' : ''}+${nombre(n)}`; // dans la foule, le chiffre suffit
+  const GESTE = tactile ? 'Glisse le doigt dans le sens du trait' : 'Maintiens le clic et glisse dans le sens du trait';
+  function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = Q.length = 0; section.style.removeProperty('--feu'); }
   bouton.addEventListener('click', () => {
-    arreter(); joue = true; partie = ''; etape = 0; delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
+    arreter(); joue = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
     noter(''); section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' });
   });
   function finir() {
-    const r = compter(partie), nom = rang(r), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); if (mieux) memoire(r.points);
-    titrer(titre, `${nom}.<br>${nombre(r.points)} points.`);
-    const conseil = !r.gagne ? 'La nuit a eu le dernier mot. Regardez le trait avant de lever la lame.' : nom === 'Lame de lumière' ? 'Rien à redire. Le panda s’incline.' : nom === 'Samouraï' ? 'Belle lame. Visez le milieu du trait pour des coups parfaits.' : 'Le géant est tombé. Enchaînez sans erreur, chaque série vaut plus cher.';
-    texte.textContent = `${conseil} ${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
-    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = 'Personne n’a fait mieux. Signez votre record, il restera affiché ici.'; forme.hidden = false; } });
+    const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); if (mieux) memoire(r.points);
+    titrer(titre, `${nom}.<br>${nombre(r.points)} points.`); amorce.hidden = true;
+    const conseil = { Apprenti: 'Regarde le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaîne sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Ta lame est brûlante. Vise le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[nom];
+    texte.textContent = `Tu es tombé au niveau ${lieu}. ${conseil} ${mieux ? 'C’est ton meilleur score.' : `Ton meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
+    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = `Tu es tombé au niveau ${lieu}. Personne n’a fait mieux. Signe ton record, il restera affiché ici.`; forme.hidden = false; } });
   }
 
   // ───── record de tous les visiteurs
   function afficherRecord(neuf) {
     zoneRecord.hidden = !record; if (!record) return; zoneRecord.replaceChildren(record.points ? 'Record à battre' : 'Record à prendre'); const b = document.createElement('b'); b.textContent = record.points ? `${nombre(record.points)} ${record.nom}` : 'Personne encore'; zoneRecord.append(b);
-    zoneRecord.classList.remove('neuf'); if (neuf) { void zoneRecord.offsetWidth; zoneRecord.classList.add('neuf'); }
+    zoneRecord.classList.remove('neuf'); if (neuf) briller();
   }
   const demander = async (o) => { const r = await fetch(`${base}api/record`, { ...o, signal: AbortSignal.timeout(8000) }); return { statut: r.status, corps: await r.json() }; };
   async function lireRecord() { try { const { statut, corps } = await demander(); if (statut === 200 && Number.isFinite(corps.points) && corps.points >= (record?.points || 0)) { record = corps; afficherRecord(); } } catch { /* sans réseau, on joue sans record */ } }
   champ.addEventListener('input', () => { champ.value = champ.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase(); });
   forme.addEventListener('submit', async (e) => {
-    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? 'Il faut trois lettres.' : 'Choisissez trois autres lettres.'; champ.focus(); return; }
+    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? 'Il faut trois lettres.' : 'Choisis trois autres lettres.'; champ.focus(); return; }
     const jouee = finie; signer.disabled = true;
     try {
       const { statut, corps } = await demander({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, partie: jouee.partie, duree: jouee.duree }) }); if (finie !== jouee) return;
       if (statut !== 200 && statut !== 409) throw 0;
       record = corps; afficherRecord(true); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
-    } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.'; } finally { signer.disabled = false; }
+    } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifie ta connexion et signe à nouveau.'; } finally { signer.disabled = false; }
   });
 
   // ───── lame
   function etinceler(v, a, n) { E.push({ x: v.x, y: v.y, a, l: v.h * (v.geant ? .85 : 1.5), t: 0 }); for (let i = 0; i < n; i++) { const b = a + (Math.random() < .5 ? 0 : Math.PI) + (Math.random() - .5) * .9, f = 200 + Math.random() * 700; E.push({ p: 1, x: v.x, y: v.y, vx: Math.cos(b) * f, vy: Math.sin(b) * f, t: 0 }); } }
   function fendre(v, a) { const n = [-Math.sin(a), Math.cos(a)]; for (const s of [-1, 1]) B.push({ ...v, s, ca: a - v.a, g: H * 1.3, vx: v.vx + n[0] * s * 190, vy: v.vy * .3 + n[1] * s * 190 - 60, va: v.va + s * 1.5, t: 0 }); etinceler(v, a, v.geant ? 46 : 20); }
   const oter = (v) => { const i = V.indexOf(v); if (i >= 0) V.splice(i, 1); };
-  function attaquer(v, t) { choc = 1; A.push({ ...v, t: 0 }); mot(v, t, '#ff8a6b'); noter('x'); }
+  function attaquer(v, t) { A.push({ ...v, t: 0 }); mot(v, t, '#ff8a6b'); if (repit > 0) { choc = Math.max(choc, .5); return; } choc = 1; repit = REPIT; noter('x'); }
   function faute(v, t) { if (v.geant) { attaquer(v, t); v.colere = 0; v.sonne = .55; v.sens = SENS[sensSuivant()]; } else { oter(v); attaquer(v, t); } }
   function juger(v, a, centre) {
     if (fin) return; if (v.panda) return faute(v, 'Pas le panda !');
@@ -99,16 +123,16 @@ export function creerChasse(section) {
     // la précision mêle la direction du geste et son passage au milieu du trait
     const note = Math.round(99 * (1 - .65 * d / TOLERANCE - .35 * Math.min(1, centre / (v.h * .4)))), parfait = note >= PARFAIT, code = String(note).padStart(2, '0'), avant = compter(partie).points; appris = true; conseiller('');
     if (v.geant) {
-      v.coups++; const r = noter(`b${code}`), dernierCoup = v.coups >= COUPS_GEANT; mot(v, `${parfait ? 'Parfait ' : ''}+${nombre(r.points - avant)}`);
-      if (dernierCoup) { oter(v); fendre(v, v.sens); if (!calme) ralenti = 1.1; fin = 2; } else { v.plaies.push(v.sens - v.a); etinceler(v, v.sens, 26); v.colere = 0; v.sonne = .5; v.sens = SENS[sensSuivant()]; }
-    } else { oter(v); fendre(v, a); const r = noter(`n${code}`); mot(v, `${parfait ? 'Parfait ' : ''}+${nombre(r.points - avant)}`); if (parfait && !calme) ralenti = .16; }
+      v.coups++; const r = noter(`b${code}`), dernierCoup = v.coups >= v.max; mot(v, gain(parfait, r.points - avant));
+      if (dernierCoup) { oter(v); fendre(v, v.sens); const seul = !geants().length; if (seul) { Q.length = 0; delai = 1.1; } if (!calme) ralenti = seul ? 1.1 : .35; } else { v.plaies.push(v.sens - v.a); etinceler(v, v.sens, 26); v.colere = 0; v.sonne = .5; v.sens = SENS[sensSuivant()]; }
+    } else { oter(v); fendre(v, a); const r = noter(`n${code}`); mot(v, gain(parfait, r.points - avant)); if (parfait && !calme) ralenti = .16; }
   }
   const lieu = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
   section.addEventListener('pointerdown', (e) => { if (e.target.closest('button,form') || (joue && e.button > 0)) return; if (joue) e.preventDefault(); doigts.set(e.pointerId, { p: lieu(e), trace: [], bas: true, entre: new Map(), juges: new Set() }); });
   section.addEventListener('pointermove', (e) => {
     const p = lieu(e); let d = doigts.get(e.pointerId); if (!d) { d = { p, trace: [], bas: e.pointerType !== 'mouse' && joue, entre: new Map(), juges: new Set() }; doigts.set(e.pointerId, d); return; }
     const q = d.p, dx = p.x - q.x, dy = p.y - q.y, L = Math.hypot(dx, dy); if (p.t - q.t > 160 && L < 9) { d.p = p; d.entre.clear(); return; } if (L < 9) return; d.p = p; // les petits pas s'additionnent : un écran rapide en envoie beaucoup
-    if (d.bas && joue) d.trace.push(p);
+    if (d.bas && joue) { d.trace.push(p); if (chauffe > 3 && !calme && Math.random() < .4) E.push({ p: 1, x: p.x, y: p.y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 260, t: 0 }); } // la lame chauffe avec la série
     for (const v of [...V]) {
       const k = Math.max(0, Math.min(1, ((v.x - q.x) * dx + (v.y - q.y) * dy) / (L * L))), pres = Math.hypot(q.x + dx * k - v.x, q.y + dy * k - v.y);
       if (!joue) { if (pres < v.h * .36 && p.t - q.t < 120) { oter(v); fendre(v, Math.atan2(dy, dx)); } continue; }
@@ -124,20 +148,29 @@ export function creerChasse(section) {
   for (const n of ['pointerleave', 'pointerup', 'pointercancel']) section.addEventListener(n, (e) => doigts.delete(e.pointerId));
 
   // ───── déroulé
+  const nomNiveau = () => (niveau > DEBUT.length ? `Expert ${niveau - DEBUT.length}` : `${niveau}`);
+  function monter() {
+    niveau++; const k = niveau - DEBUT.length, d = DEBUT[niveau - 1]; if (k > 0) { noter('e'); section.style.setProperty('--feu', Math.min(1, .25 + k * .1)); }
+    vagues = d ? d.slice(1) : expert(k); etage.textContent = d ? `Niveau ${niveau}` : nomNiveau(); annoncer(etage.textContent, d ? d[0] : EXPERTS[Math.min(k, EXPERTS.length) - 1]); delai = 1.15;
+  }
   function mener(dt, ds) {
     if (!duree && !pretAJouer()) { // connexion lente : la partie attend les monstres
-      section.classList.add('patiente'); conseiller('Ils arrivent…'); if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifiez votre connexion, puis relancez la chasse.'; } return;
+      section.classList.add('patiente'); conseiller('Ils arrivent…'); if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifie ta connexion, puis relance la chasse.'; } return;
     }
     if (!duree) { section.classList.remove('patiente'); conseiller(''); } duree += dt;
     if (rappel > 0 && (rappel -= dt) <= 0) conseiller('');
-    if (fin) { if ((fin -= dt) <= 0) finir(); return; }
+    if (repit > 0) repit -= dt; if (fin) { if ((fin -= dt) <= 0) finir(); return; }
     for (const v of [...V]) {
       if (v.rebond > 0) v.rebond -= dt * 3;
-      if (v.geant) { v.y += (H * .52 - v.y) * Math.min(1, ds * 4.5); v.a = Math.sin(duree * 1.3) * .05; if (v.sonne > 0) v.sonne -= dt; else if ((v.colere += dt / COLERE) >= 1) faute(v, 'Trop tard'); }
+      if (v.tourne) v.sens += v.tourne * ds;
+      if (v.geant) { v.y += (H * v.but - v.y) * Math.min(1, ds * 4.5); v.a = Math.sin(duree * 1.3) * .05; if (v.sonne > 0) v.sonne -= dt; else if ((v.colere += dt / v.rage) >= 1) faute(v, 'Trop tard'); }
       else if (v.y > H + v.h * .55 && v.vy > 0) { oter(v); if (v.panda) continue; if (v.doux) { if (partie && !partie.endsWith('o')) noter('o'); } else { v.y = H - v.h * .3; attaquer(v, 'Manqué'); } }
       else if (v.doux && !appris && v.y < H * .8) conseiller(GESTE);
     }
-    if (!fin && !V.length && etape < PLAN.length && (delai -= ds) <= 0) { const e = PLAN[etape++]; if (e.dit) { annoncer(e.dit); delai = 1.15; } else { vague(e); delai = .32; } }
+    if (fin) return; for (let i = Q.length - 1; i >= 0; i--) if ((Q[i].d -= ds) <= 0) Q.splice(i, 1)[0].f();
+    // les pandas encore en l'air n'arrêtent pas la vague suivante, sauf avant un géant ou un nouveau niveau
+    if (Q.length || V.some((v) => !v.panda || !vagues.length || vagues[0].g) || (delai -= ds) > 0) return;
+    if (vagues.length) { vague(vagues.shift()); delai = niveau > DEBUT.length ? .2 : .32; } else monter();
   }
 
   // ───── dessin
@@ -163,6 +196,7 @@ export function creerChasse(section) {
     for (const v of V) if (joue) trait(v, t);
     for (const v of V) if (v.geant && !(v.sonne > 0)) { // l'anneau se referme : il faut trancher avant
       const r = v.h * (.62 - .1 * v.colere), a = -Math.PI / 2; c.lineWidth = 5; c.strokeStyle = 'rgba(255,211,107,.16)'; c.beginPath(); c.arc(v.x, v.y, r, 0, 7); c.stroke(); c.strokeStyle = v.colere > .6 ? '#ff5a36' : '#ffd36b'; c.beginPath(); c.arc(v.x, v.y, r, a, a + Math.PI * 2 * (1 - v.colere)); c.stroke();
+      for (let i = 0; i < v.max - v.coups; i++) { const b = a + (i - (v.max - v.coups - 1) / 2) * 24 / r, x = v.x + Math.cos(b) * (r + 19), y = v.y + Math.sin(b) * (r + 19); c.fillStyle = '#ffd36b'; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 5, y); c.lineTo(x, y + 9); c.lineTo(x - 5, y); c.fill(); } // coups qu'il reste à porter
     }
     for (let i = B.length - 1; i >= 0; i--) {
       const b = B[i]; b.t += ds; b.vy += b.g * ds; b.x += b.vx * ds; b.y += b.vy * ds; b.a += b.va * ds; if (b.y > H + b.h) { B.splice(i, 1); continue; }
@@ -175,16 +209,16 @@ export function creerChasse(section) {
       if (e.p) { e.vy += 900 * ds; e.x += e.vx * ds; e.y += e.vy * ds; c.strokeStyle = '#ffa23c'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(e.x - e.vx * .02, e.y - e.vy * .02); c.stroke(); }
       else { c.save(); c.translate(e.x, e.y); c.rotate(e.a); lueur(e.l, k, [['rgba(255,110,20,.5)', 16], ['#fff3d4', 4]]); c.restore(); } }
     c.globalAlpha = 1; const n = performance.now();
-    for (const d of doigts.values()) { const T = d.trace; while (T.length && n - T[0].t > 170) T.shift(); for (let i = 1; i < T.length; i++) { const k = i / T.length; c.lineCap = 'round'; for (const [col, ep] of [['rgba(255,106,20,.45)', 13], ['#fff4d8', 4.5]]) { c.strokeStyle = col; c.lineWidth = ep * k; c.beginPath(); c.moveTo(T[i - 1].x, T[i - 1].y); c.lineTo(T[i].x, T[i].y); c.stroke(); } } }
+    for (const d of doigts.values()) { const T = d.trace; while (T.length && n - T[0].t > 170) T.shift(); for (let i = 1; i < T.length; i++) { const k = i / T.length; c.lineCap = 'round'; for (const [col, ep] of [[`rgba(255,${90 + chauffe * 16},${20 + chauffe * 12},.45)`, 9 + chauffe * 4], ['#fff4d8', 3.5 + chauffe]]) { c.strokeStyle = col; c.lineWidth = ep * k; c.beginPath(); c.moveTo(T[i - 1].x, T[i - 1].y); c.lineTo(T[i].x, T[i].y); c.stroke(); } } }
     c.globalCompositeOperation = 'source-over';
     if (choc) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.hypot(W, H) * .55); g.addColorStop(0, 'rgba(200,20,0,0)'); g.addColorStop(1, `rgba(210,30,6,${.62 * choc})`); c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40); }
-    c.textAlign = 'center'; const corps = Math.max(22, Math.min(W * .034, 44)); c.font = `900 ${corps}px Cinzel, serif`; c.lineJoin = 'round';
+    c.textAlign = 'center'; const corps = Math.max(20, Math.min(W * .034, 44) * (niveau > DEBUT.length ? .74 : 1)); c.font = `900 ${corps}px Cinzel, serif`; c.lineJoin = 'round';
     for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; f.t += dt; if (f.t > .95) { F.splice(i, 1); continue; } const l = c.measureText(f.mot).width / 2 + 14, x = Math.max(l, Math.min(W - l, f.x)), y = Math.min(H * .72, Math.max(H * .3, f.y)) - 34 * Math.min(1, f.t * 2.2); c.globalAlpha = Math.min(1, (.95 - f.t) * 3); c.lineWidth = 6; c.strokeStyle = 'rgba(10,5,8,.8)'; c.strokeText(f.mot, x, y); c.fillStyle = f.col; c.fillText(f.mot, x, y); }
     c.globalAlpha = 1;
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && joue) arreter(); });
   // hors de l'écran, la partie s'arrête
   new IntersectionObserver(([e]) => { if (!e.isIntersecting && joue) arreter(); }).observe(section);
-  if (import.meta.env.VITE_ESSAI) window.__chasse = { V, get partie() { return partie; }, get joue() { return joue; }, get duree() { return duree; } };
+  if (import.meta.env.VITE_ESSAI) window.__chasse = { V, aller(n) { niveau = n - 1; vagues = []; V.length = Q.length = 0; delai = 0; }, finale() { vagues = vagues.slice(-1); V.length = 0; delai = 0; }, get niveau() { return niveau; }, get reste() { return vagues.length; }, get partie() { return partie; }, get joue() { return joue; }, get duree() { return duree; } };
   return { dessiner };
 }
