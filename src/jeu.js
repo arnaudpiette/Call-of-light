@@ -6,6 +6,7 @@ import { textures } from './textures.js';
 import { titrer } from './entaille.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
+const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
@@ -82,17 +83,17 @@ export function creerJeu(el, lenis) {
     const p = plans[i], d = T < PREMIER ? 99 : (T - PREMIER) % PERIODE, doucement = p.calme ? .25 : 1;
     const elan = T < PREMIER ? doux(.05, PREMIER, T) : doux(PERIODE - 1.1, PERIODE - .1, d);
     const va = p.calme ? .5 - .5 * Math.cos(Math.max(0, T - .8) * .62) : T < PREMIER ? doux(.1, PREMIER + .05, T) : 1 - doux(2.1, 3.4, d) + doux(PERIODE - .4, PERIODE, d);
-    const zoom = p.entier && r > 1 ? 1.005 + .05 * Math.pow(1 - borne(T / 1.5), 3) : 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
-    if (p.panneaux && r > 1) { // écran de menu sur un écran large : on le montre en entier, au-dessus des repères
+    const zoom = p.entier && r > LARGE ? 1.005 + .05 * Math.pow(1 - borne(T / 1.5), 3) : 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
+    if (p.panneaux && r > LARGE) { // écran de menu sur un écran large : on le montre en entier, au-dessus des repères
       const H1 = cv.clientHeight, h = H1 / (H1 - (H1 < 520 ? 74 : 132)) * (1 + .03 * Math.exp(-T * 2)), w = h * r / R, e = w < 1.02 ? 1.02 / w : 1;
       return { d: 99, elan: 0, cadre: [.5 - w * e / 2, -.012, w * e, h * e] };
     }
-    if (p.entier && r > 1 && r < R) { // écran un peu moins large que l'image : on la garde entière, le bas passe sous les repères
+    if (p.entier && r > LARGE && r < R) { // écran un peu moins large que l'image : on la garde entière, le bas passe sous les repères
       const h = Math.min(R / r, 1.2) / zoom, w = h * r / R;
       return { d: 99, elan: 0, cadre: [borne(.6 - w / 2, 0, Math.max(0, 1 - w)), 0, w, h] };
     }
     const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
-    const x = borne(p.entier && r > 1 ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
+    const x = borne(p.entier && r > LARGE ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = p.entier && r > R ? ch / 2 : borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
     return { d: Math.min(d, 99), elan: elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
   }
   function poser(i, T, r, role, c) {
