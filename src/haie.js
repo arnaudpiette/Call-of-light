@@ -150,5 +150,5 @@ export function creerHaie({ temps, tex }) {
     rendu.render(scene, cam);
   }
   const lame = (s) => { const x = lameX(s); return { x, y: lameY(x), pente: PENTE }; };
-  return { rendre, charger, vider, taille, lame, pret: () => pret };
+  return { rendre, preparer: (rendu) => rendu.compileAsync(scene, cam), charger, vider, taille, lame, pret: () => pret };
 }

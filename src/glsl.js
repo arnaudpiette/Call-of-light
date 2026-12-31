@@ -3,7 +3,9 @@ float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float bruit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+#ifndef LEGER
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*bruit(p);p=p*2.03+7.1;a*=.5;}return s;}
+#endif
 `;
 
 // L'énergie vivante, commune au film et aux captures. Chaque image a sa carte « -e » :
@@ -14,9 +16,27 @@ uniform sampler2D uBruit;uniform float uPx;
 // au bord d'une image, celle d'un iPhone se trompe et laisse une ligne d'un pixel. part = fraction de l'image visible sur la hauteur de l'écran.
 float niveau(sampler2D t,float part){return max(0.,log2(part*float(textureSize(t,0).y)/uPx)-.25);}
 vec3 nappe(vec2 p){return textureLod(uBruit,p,0.).rgb;}
+#ifdef LEGER
+float fbm(vec2 p){return nappe(p*.11).r*.94;} // une lecture au lieu de seize calculs
+#endif
 // brume : deux nappes qui glissent l'une sur l'autre
 float brume(vec2 q,float t){vec2 a=nappe(q*vec2(.30,.52)+vec2(-t*.016,t*.004)).rg;float b=nappe(q*vec2(.55,.86)+vec2(t*.024,-t*.006)+a*.16).b;return smoothstep(.40,.86,a.r*.55+b*.55);}
 // t image, e carte, u position (0–1, origine en haut), k couleur de départ, F force, lo finesse (voir niveau), teinte.a = 1 si la couleur est imposée, 2 pour des éclairs plus fins
+#ifdef LEGER
+// version des téléphones modestes : la matière coule et déborde toujours, en trois fois moins de lectures
+vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,float T,float lo){
+  if(F<=.001||u.x<0.||u.x>1.||u.y<0.||u.y>1.)return k;
+  vec2 v=vec2(u.x,1.-u.y);float e2=textureLod(e,v,3.7).r;if(e2<.008)return k;
+  vec3 m=textureLod(e,v,1.).rgb;vec2 fl=(m.gb-.5)*2.,q=u*vec2(asp,1.),ia=vec2(1./asp,1.);vec3 n=nappe(q*.9+vec2(T*.02,-T*.03));
+  float ph=T*.62+n.r*1.6,a=fract(ph),pa=1.-abs(2.*a-1.),b=fract(ph+.5);vec2 ua=u-fl*.034*(a-.5)*ia,ub=u-fl*.034*(b-.5)*ia;
+  if(m.r>.03){vec3 c=textureLod(t,vec2(ua.x,1.-ua.y),lo).rgb*pa+textureLod(t,vec2(ub.x,1.-ub.y),lo).rgb*(1.-pa);k=mix(k,max(c*1.04,k*.55),smoothstep(.04,.42,m.r)*min(F,1.));}
+  vec3 w=teinte.rgb;if(teinte.a<.5){vec3 z=textureLod(t,v,4.).rgb;float mx=max(z.r,max(z.g,z.b))+.001,mn=min(z.r,min(z.g,z.b));w=(z-mn*.82)/(mx-mn*.82);w=w*w*.85+w*.15;}
+  float respire=.72+.20*sin(T*1.25+n.g*7.)+.16*sin(T*2.9+n.b*11.),o=smoothstep(.2,1.,sin(dot(q,fl)*16.-T*3.2+n.b*9.));
+  k*=1.+m.r*F*(o*.75-.16+.08*respire);
+  float r=abs(nappe(q*.92*(teinte.a>1.5?1.75:1.)+(n.gb-.5)*.3-fl*a*.10+floor(ph)*vec2(.37,.19)).r-.5),fil=exp(-r*80.)*pa*1.5;
+  vec3 aj=w*m.r*o*F*.16+(w*(fil*1.25+exp(-r*24.)*pa*.2)+.5*fil*fil)*smoothstep(.015,.34,e2)*(1.-.62*smoothstep(.35,.9,m.r))*min(F,1.5)*respire+w*e2*F*respire*.34*(1.-.75*e2);
+  return k+aj*(1.-clamp(k,0.,1.)*.82);}
+#else
 vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,float T,float lo){
   if(F<=.001||u.x<0.||u.x>1.||u.y<0.||u.y>1.)return k;
   vec2 v=vec2(u.x,1.-u.y);float e3=textureLod(e,v,5.2).r;if(e3<.004)return k;
@@ -46,4 +66,5 @@ vec3 vif(sampler2D t,sampler2D e,vec2 u,float asp,vec3 k,float F,vec4 teinte,flo
   vec2 g=q*vec2(26.,22.)+vec2(sin(T*.7+q.y*9.)*.5,T*2.1),id=floor(g);float al=h2(id);vec2 z=fract(g)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.7;
   aj+=(w*.7+.3)*smoothstep(.10,.0,length(z))*step(.80,al)*(.4+.6*sin(T*(3.+al*6.)+al*40.))*smoothstep(.01,.16,e3)*F*1.2;
   return k+aj*(1.-clamp(k,0.,1.)*.82);}
+#endif
 `;

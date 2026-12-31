@@ -2,11 +2,13 @@ import { WebGLRenderer, Scene, OrthographicCamera, ShaderMaterial, Mesh, PlaneGe
 import { bruit, vie } from './glsl.js';
 import { ENTAILLE, RACCORD as RA, COUPE_FINALE, poseDuel, etat, souris, base, borne, cadre, calme } from './etat.js';
 import { creerHaie } from './haie.js';
+import { allure } from './allure.js';
 
 import { PLANCHES, pointImpact } from './planches.js';
 
 export function creerMonde(canvas) {
-  const rendu = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const leger = allure.legere, defines = leger ? { LEGER: 1 } : {};
+  const rendu = new WebGLRenderer({ canvas, antialias: !leger, powerPreference: 'high-performance' });
   rendu.autoClear = false;
   rendu.setClearColor(0x07060d, 1);
   const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800;
@@ -16,7 +18,7 @@ export function creerMonde(canvas) {
   const grand = innerWidth * Math.min(devicePixelRatio || 1, 1.5) > 1500 && rendu.capabilities.maxTextureSize >= 4096;
   let file = Promise.resolve(), tour = 0, pertes = 0; // tour : numéro du chargement en cours, pertes : fois où le téléphone a vidé la mémoire graphique
   const tex = async (nom, fine = false, option = '') => { // option : « mip » (versions floues pour les halos), « nappe » (image répétée)
-    const url = `${base}img/${nom}${(fine ? !grand : petit && !/-[ze]$|^bruit/.test(nom)) ? '-m' : ''}.webp`, n = tour; let source, t;
+    const url = `${base}img/${nom}${leger && fine ? '-p' : (fine ? !grand : petit && !/-[ze]$|^bruit/.test(nom)) ? '-m' : ''}.webp`, n = tour; let source, t;
     // après une perte, on repasse par une image classique : sur iPhone les images déjà décodées reviennent vides
     try { if (pertes) throw 0; source = await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t = new Texture(source); t.flipY = false; }
     catch { source = new Image(); source.src = url; await source.decode(); t = new Texture(source); }
@@ -29,7 +31,7 @@ export function creerMonde(canvas) {
 
   /* ───────────── Planches : images en relief, tranchables ───────────── */
   const ecran = new Scene(), camO = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const T = {}; let planchesDemandees = false;
+  const T = {}; let planchesDemandees = false, ouvrir = null;
   const uP = {
     uT: temps, uA: { value: null }, uB: { value: null }, uZA: { value: null }, uZB: { value: null },
     uCA: { value: new Vector4() }, uCB: { value: new Vector4() }, uR: { value: 1 }, uM: { value: new Vector2() }, uG: { value: new Vector2(1, 1) },
@@ -40,14 +42,22 @@ export function creerMonde(canvas) {
   };
   const { x0: eX0, x1: eX1 } = ENTAILLE;
   ecran.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-    uniforms: uP, depthTest: false, depthWrite: false,
+    uniforms: uP, defines, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vU;void main(){vU=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
+    fragmentShader: `
+#ifdef LEGER
+#define PAS_RELIEF 2
+#define PAS_FLOU 3
+#else
+#define PAS_RELIEF 4
+#define PAS_FLOU 7
+#endif
+${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
       float part=0.;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.,lo=niveau(t,part>0.?part:c.w);
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
         if(uPitch.x>.5){float v=smoothstep(.19,.30,abs(u.x-.5))*smoothstep(.30,.60,u.y)+smoothstep(.10,.0,u.y)*.8;u+=vec2(sin(uT*.95+u.y*15.+u.x*8.),cos(uT*.75+u.x*19.)*.7)*.0024*v*(.6+.4*sin(uT*.31+u.x*4.));} // le feuillage respire
-        for(int i=0;i<4;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
+        for(int i=0;i<PAS_RELIEF;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
         u+=o;vec3 k=textureLod(t,vec2(u.x,1.-u.y),lo).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(textureLod(t,vec2(u.x,1.-u.y),lo).rgb,k,step(1.01,gain));
         float m=max(k.r,max(k.g,k.b)),s=m-min(k.r,min(k.g,k.b));
         k+=k*smoothstep(.45,.95,m)*smoothstep(.25,.6,s)*(.35*bruit(vec2(uT*9.,u.x*5.))+.12*sin(uT*3.)); // les lames et les yeux vibrent
@@ -78,7 +88,7 @@ export function creerMonde(canvas) {
         vec2 e=s-uCF.xy,g=e*uCF.zw;float r=length(e*vec2(uR,1.)),viv=uAv*(1.-uAv)*4.;
         vec3 l=vec3(0.);float pas=.016*viv*smoothstep(.12,.9,r),tun=1.+viv*.55*smoothstep(.05,1.,r)*r; // les bords filent plus vite que le lointain
         float grain=h2(s*937.),ln=niveau(uLoin,uCF.w);
-        for(int i=0;i<7;i++){vec2 q=F+g/tun*(1.-pas*(float(i)+grain));l+=textureLod(uLoin,vec2(q.x,1.-q.y),ln).rgb;}l/=7.;
+        for(int i=0;i<PAS_FLOU;i++){vec2 q=F+g/tun*(1.-pas*(float(i)*7./float(PAS_FLOU)+grain));l+=textureLod(uLoin,vec2(q.x,1.-q.y),ln).rgb;}l/=float(PAS_FLOU);
         vec2 q=F+g/tun;l=oeil(l,q,vec2(.338,.468),.1);l=oeil(l,q,vec2(.668,.452),.45);l=oeil(l,q,vec2(.405,.492),.7);l=oeil(l,q,vec2(.742,.505),.27);
         float eclat=pow(bruit(vec2(uT*3.,2.)),3.);l+=l*vec3(.2,1.,.3)*exp(-length((q-F)*vec2(7.,5.)))*(.06+eclat*.4);l*=1.-.62*smoothstep(.12,.95,r)*smoothstep(.15,.7,uAv);
         // au loin, l'arche proche épouse exactement l'autre ; en marchant, elle retrouve sa propre perspective
@@ -133,6 +143,9 @@ export function creerMonde(canvas) {
         vec3 teinte=mix(vec3(1.,.40,.08),vec3(.56,.20,1.),max(froid*.92,smoothstep(-.26,.26,r.x+w*.5)));
         // la scène reçoit la lumière : brume, chapeaux et tissus s'éclairent
         c*=1.+teinte*e*puls*(.95*exp(-d*5.5)+.30*exp(-d*2.4));
+        #ifdef LEGER
+        if(d>.42)return c;
+        #endif
         // filaments : ils partent du point d'impact et se tordent comme une flamme
         float v=fbm(r*15.+vec2(-uT*.7,uT*.9))-.47;
         float n=anneau(vec2(a*9.+w*2.2+v*.6,ld*.8-uT*.8),9.)*.68+anneau(vec2(a*21.+w*4.+v*1.3,ld*1.9-uT*1.6),21.)*.32;
@@ -144,6 +157,9 @@ export function creerMonde(canvas) {
         float voile=exp(-d*4.2)*(.35+.9*fbm(r*3.2+w*1.4-vec2(0.,uT*.18)));
         float coeur=exp(-d*d*5200.)*1.5+exp(-d*46.)*.7,raie=exp(-abs(r.y)*260.)*exp(-x*6.)*.4;
         vec3 l=teinte*(fil*1.5+gaine*1.35+voile*.17+exp(-d*15.)*.4+raie)+vec3(1.,.93,.97)*(pow(fil,2.)*.75+gaine*gaine*.55+coeur+raie*.5);
+        #ifdef LEGER
+        l*=smoothstep(.42,.26,d);
+        #endif
         l*=e*puls;return c+(1.-exp(-l))*(1.-c*.55);}
       void main(){
         vec2 p=(vU-.5)*vec2(uR,1.);vec2 t=vec2(cos(uL.z),sin(uL.z)),n=vec2(-t.y,t.x);
@@ -176,8 +192,9 @@ export function creerMonde(canvas) {
     if (planchesDemandees || perdu) return; planchesDemandees = true; const n = tour;
     // dans l'ordre du film
     const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch'], ['bruit', 'bruit', false, 'nappe'], ['eArche', 'foret-arche-e', false, 'mip']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu', false, 'mip'], ['double', 'double', false, 'mip'], ['eHeros', 'amaterasu-e', false, 'mip'], ['eDouble', 'double-e', false, 'mip'], ['choc', 'choc'], ['chocz', 'choc-z'], ['eChoc', 'choc-e', false, 'mip'], ['eAffiche', 'affiche-e', false, 'mip'], ['affiche', 'affiche', false, 'mip'], ['affichez', 'affiche-z']];
-    const prendre = (l) => Promise.all(l.map(([cle, nom, fine, option]) => tex(nom, fine, option).then((t) => { T[cle] = t; if (cle === 'arche') reperer(); }).catch((e) => { if (n === tour) console.warn(nom, e); })));
-    prendre(L).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite));
+    const prendre = (l) => (leger ? (f) => l.reduce((p, x) => p.then(() => n === tour && f(x)), Promise.resolve()) : (f) => Promise.all(l.map(f)))(([cle, nom, fine, option]) => tex(nom, fine, option).then((t) => { T[cle] = t; if (cle === 'arche') reperer(); }).catch((e) => { if (n === tour) console.warn(nom, e); }));
+    // téléphone modeste : rien d'autre ne se charge tant que la manette n'est pas fendue
+    prendre(L).then(() => { if (leger && etat.foret <= 0) return new Promise((ok) => { ouvrir = ok; }); }).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite));
   }
 
   /* ───────────── Mémoire graphique : un téléphone peut la vider à tout moment ───────────── */
@@ -190,7 +207,7 @@ export function creerMonde(canvas) {
     rendu.state.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); return o[0] + o[1] + o[2];
   }
   function reperer() { point = null; for (const y of [.38, .46, .54, .62]) for (const x of [.42, .5, .58]) { const p = { x: Math.round(x * 1900), y: Math.round(y * 1070), v: 0 }; p.v = lire(p.x, p.y); if (p.v > (point?.v ?? 60)) point = p; } }
-  function vider() { tour++; planchesDemandees = false; point = null; for (const c in T) { if (!perdu) T[c].dispose(); delete T[c]; } haie.vider(); }
+  function vider() { tour++; planchesDemandees = false; point = null; for (const c in T) { if (!perdu) T[c].dispose(); delete T[c]; } for (const u in uP) if (uP[u].value?.isTexture) uP[u].value = null; haie.vider(); }
   function recharger() { pertes++; vider(); W = 0; if (pertes < 5) chargerPlanches(); }
   canvas.addEventListener('webglcontextlost', () => { perdu = true; vider(); });
   canvas.addEventListener('webglcontextrestored', () => { perdu = false; recharger(); });
@@ -199,25 +216,31 @@ export function creerMonde(canvas) {
 
   // les images de la scène en cours sont-elles là ? Sinon les illustrations prennent le relais
   function prete() {
+    if (ouvrir && etat.foret > 0) { ouvrir(); ouvrir = null; }
     const s = etat, n = s.planche < .5 ? (s.foret > 0 ? 'foret' : '') : s.planche > 1.5 ? 'affiche' : 'duel';
     if (n !== scene) { scene = n; if (n) verifier(); }
-    if (perdu) return false; if (!n) return true; chargerPlanches();
+    if (perdu) return false; if (!n) return true; chargerPlanches(); if (!compile) return false;
     if (s.pousse > 0 && s.chute < 1 && !haie.pret()) return false;
     return (n === 'foret' ? ['loin', 'arche', 'archez', 'pitch'] : n === 'duel' ? ['duel', 'duelz', 'amaterasu', 'double', ...(s.ouvre > 0 ? ['choc', 'chocz'] : [])] : ['choc', 'chocz', 'affiche', 'affichez']).every((c) => T[c]);
   }
 
+  // téléphone modeste : programmes préparés en arrière-plan, et toutes les images rendues à la mémoire dès qu'on a quitté le film
+  let compile = !leger; if (leger) Promise.all([rendu.compileAsync(ecran, camO), haie.preparer(rendu)]).catch(() => {}).then(() => { compile = true; });
+  const reposer = () => { if (planchesDemandees && !perdu) vider(); };
+
   let W = 0, HT = 0, ratio = 1, avant = 0, lent = 0, finesse = 1;
+  allure.suivre(() => { W = 0; }); // la taille sera recalculée
   function taille() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || (w === W && h === HT)) return;
     W = w; HT = h; ratio = w / h;
-    rendu.setPixelRatio(Math.min(devicePixelRatio || 1, petit ? (pertes > 1 ? 1 : 1.3) : 1.5) * finesse); rendu.setSize(w, h, false);
+    rendu.setPixelRatio(allure.legere ? .8 * allure.finesse : Math.min(devicePixelRatio || 1, petit ? (pertes > 1 ? 1 : 1.3) : 1.5) * finesse); rendu.setSize(w, h, false);
     haie.taille(ratio);
   }
 
   const vec = (v, c) => v.set(c.x, c.y, c.w, c.h);
   function rendre(t) {
     // appareil à la peine (moins de 25 images par seconde) : un peu moins de finesse, toujours autant de mouvement
-    const dt = t - avant; avant = t; if (dt > .04 && dt < .5) { if (++lent > 45 && finesse > .7) { finesse *= .84; lent = 0; W = 0; } } else lent = Math.max(0, lent - .5);
+    const dt = t - avant; avant = t; if (!allure.legere && dt > .04 && dt < .5) { if (++lent > 45 && finesse > .7) { finesse *= .84; lent = 0; W = 0; } } else lent = Math.max(0, lent - .5);
     taille(); if (!W) return;
     temps.value = calme ? 4 : t;
     const s = etat, sx = (Math.random() - .5) * s.secousse, sy = (Math.random() - .5) * s.secousse;
@@ -257,5 +280,5 @@ export function creerMonde(canvas) {
   }
   // position de la lame à l'écran (0–1), pour les étincelles 2D
   const lame = () => haie.lame(etat);
-  return { rendre, prete, chargerPlanches, lame, ratio: () => ratio };
+  return { rendre, prete, chargerPlanches, reposer, lame, ratio: () => ratio };
 }

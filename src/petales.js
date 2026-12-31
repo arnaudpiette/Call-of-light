@@ -1,3 +1,4 @@
+import { allure } from './allure.js';
 import { etat, souris, calme, tactile, borne } from './etat.js';
 
 // Pétales de cerisier du premier écran : un calque derrière la manette, un devant.
@@ -33,14 +34,15 @@ export function creerPetales(papier, manette) {
   // vise : un pétale de devant sur deux naît au-dessus de la manette, pour qu'il en passe toujours sur elle
   const naitre = (p, y) => Object.assign(p, { x: p.vise ? .34 + h() * .5 : h() * 1.3 - .08, y, gx: 0, gy: 0, a: h() * 6.28, f: h() * 6.28, va: (h() - .5) * 1.5, vf: 1 + h() * 1.7, o: h() * 6.28, i: h() * 3 | 0 });
   const semer = (n, devant, z0, z1, flou) => { for (let i = 0; i < n; i++) P.push(naitre({ devant, flou, vise: devant && !flou && i % 2,  z: z0 + (z1 - z0) * h() }, (i + h()) / n * 1.15 - .1)); };
-  semer(tactile ? 18 : 30, 0, .12, .5); semer(tactile ? 13 : 24, 1, .55, .9); semer(tactile ? 2 : 3, 1, 1.35, 1.8, true);
+  if (allure.legere) { semer(9, 0, .2, .5); semer(8, 1, .55, .9); } else { semer(tactile ? 18 : 30, 0, .12, .5); semer(tactile ? 13 : 24, 1, .55, .9); semer(tactile ? 2 : 3, 1, 1.35, 1.8, true); }
 
   let prec = 0, manche = 0, naissance = 0, libre = true;
   function dessiner(t, lame) {
     const dt = borne(t - prec, 0, .05), s = etat; prec = t;
     if (s.page >= 1) { if (!libre) { libre = true; couches.flat().forEach((c) => { c.width = c.height = 1; }); } return; } // la page est passée : mémoire rendue
+    if (allure.legere && s.page > .03) return; // téléphone modeste : la page s'envole avec ses pétales, sans les redessiner
     const W = fond.clientWidth, H = fond.clientHeight; if (!W || !H) return; libre = false; naissance = Math.min(1, naissance + dt * .9);
-    const D = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(W * D), ht = Math.round(H * D), u = Math.max(.74, Math.min(W * 1.25, H) / 900);
+    const D = allure.legere ? 1 : Math.min(devicePixelRatio || 1, 1.5), w = Math.round(W * D), ht = Math.round(H * D), u = Math.max(.74, Math.min(W * 1.25, H) / 900);
     const visibles = couches.map((c) => (s.page > 0 ? c : c.slice(0, 1))); // la seconde moitié de page n'existe qu'une fois la page fendue
     const x = visibles.map((c) => c.map((k) => { if (k.width !== w || k.height !== ht) { k.width = w; k.height = ht; } const q = k.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, ht); q.imageSmoothingQuality = 'high'; return q; }));
 

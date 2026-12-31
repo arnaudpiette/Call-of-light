@@ -39,6 +39,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt et planches en relief (Three.js)
 - `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
+- `src/allure.js`, `src/jeu-leger.js` : version légère pour les téléphones modestes (2 Go de mémoire ou moins, ou moins de 24 images par seconde pendant 5 secondes) : images `-p`, dessin allégé, 30 images par seconde, mémoire rendue hors du film. Si elle peine encore, les scènes de jeu et les armes deviennent fixes. Pour l’essayer sur n’importe quel appareil : `?leger` à la fin de l’adresse. Une nouvelle scène de jeu demande aussi son image `-p` (1200 px de large)
 - `src/jeu.js`, `src/jeu-nuanceur.js`, `src/jeu.json` : la partie « En jeu » (défilement, dessin, repères de chaque plan : héros, monstres, barres de vie, impacts, cours d’eau, marteau de la forge)
 - `src/vivant.js` : armes animées (katana, chaîne, étoile, arc) et image finale
 - `src/glsl.js` : énergie et brume, communes au film et aux images animées ; chaque image a sa carte d'énergie `-e.webp`, et `-r.webp` (relief, lanternes, yeux) pour la partie « En jeu »

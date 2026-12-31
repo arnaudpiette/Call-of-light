@@ -12,11 +12,13 @@ import { entailler } from './entaille.js';
 import { creerRotation } from './rotation.js';
 import { creerVivant } from './vivant.js';
 import { creerJeu } from './jeu.js';
+import { allure, mesurer } from './allure.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
 history.scrollRestoration = 'manual';
 gsap.ticker.lagSmoothing(0);
+allure.suivre(() => gsap.ticker.fps(30)); // téléphone modeste : 30 images régulières valent mieux que 60 qui trébuchent
 
 const lenis = calme ? null : new Lenis({ lerp: .1, wheelMultiplier: .95, anchors: { duration: 1.6 } });
 lenis?.on('scroll', ScrollTrigger.update);
@@ -76,12 +78,14 @@ function peindreScene(t) {
 }
 
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
+// téléphone modeste : loin du film, ses images quittent la mémoire ; elles reviennent un peu avant lui
+new IntersectionObserver(([e]) => { if (!allure.legere || !monde || !images) return; if (e.isIntersecting) monde.chargerPlanches(); else monde.reposer(); }, { rootMargin: '70% 0px' }).observe(film.film);
 const demarre = performance.now(); let avant = demarre;
 function image() {
-  const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
+  const n = performance.now(), dt = Math.min(allure.legere ? .1 : .05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n; mesurer(n);
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
-  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else if (etat.foret > .5) illustrer(); fx.dessiner(t, dt); }
+  if (filmVisible && !document.hidden) { film.peindre(t); if (monde && !(allure.legere && etat.foret <= 0)) peindreScene(t); else if (etat.foret > .5) illustrer(); fx.dessiner(t, dt); }
   chasse.dessiner(t, dt); vivant.animer(t, dt); jeu.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
