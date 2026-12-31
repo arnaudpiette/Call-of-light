@@ -43,6 +43,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/vivant.js` : armes animées (katana, chaîne, étoile, arc) et image finale
 - `src/glsl.js` : énergie et brume, communes au film et aux images animées ; chaque image a sa carte d'énergie `-e.webp`, et `-r.webp` (relief, lanternes, yeux) pour la partie « En jeu »
 - `src/rotation.js` : garde le même endroit quand le téléphone tourne
+- `src/petales.js` : pétales de cerisier devant et derrière la manette du premier écran
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js`, `src/ui.js` : mini-jeu, interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)
