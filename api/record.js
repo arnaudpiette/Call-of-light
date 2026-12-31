@@ -1,6 +1,6 @@
 // Le meilleur score, tous visiteurs confondus : trois lettres et un nombre, rien d'autre n'est gardé.
 import { get, put } from '@vercel/blob';
-import { verifier, lettres } from '../src/points.js';
+import { verifier, lettres, LONGUEUR } from '../src/points.js';
 const FICHIER = `record-${process.env.VERCEL_ENV || 'essai'}.json`; // les essais n'écrasent jamais le vrai record
 const rep = (corps, statut = 200, cache = 'no-store') => Response.json(corps, { status: statut, headers: { 'Cache-Control': cache } });
 
@@ -18,7 +18,7 @@ export async function GET() {
 export async function POST(requete) {
   const origine = requete.headers.get('origin'), hote = requete.headers.get('x-forwarded-host') || requete.headers.get('host');
   if (origine && origine.replace(/^https?:\/\//, '') !== hote) return rep({ erreur: 'origine' }, 403);
-  let c; try { const t = await requete.text(); if (t.length > 300) throw 0; c = JSON.parse(t); } catch { return rep({ erreur: 'demande' }, 400); }
+  let c; try { const t = await requete.text(); if (t.length > LONGUEUR + 200) throw 0; c = JSON.parse(t); } catch { return rep({ erreur: 'demande' }, 400); }
   const nom = lettres(c?.nom), points = verifier(c?.partie, c?.duree);
   if (!nom) return rep({ erreur: 'nom' }, 422); if (!points) return rep({ erreur: 'partie' }, 422);
   try {

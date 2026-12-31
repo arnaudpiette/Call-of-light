@@ -22,7 +22,7 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes.
 7. Le jeu en 19 plans animés, plein écran : exploration, marchand, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
-8. Le mini-jeu, le salon, puis la fiche du jeu.
+8. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
 
@@ -45,7 +45,8 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/rotation.js` : garde le même endroit quand le téléphone tourne
 - `src/petales.js` : pétales de cerisier devant et derrière la manette du premier écran
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
-- `src/chasse.js`, `src/ui.js` : mini-jeu, interface
+- `src/chasse.js` : mini-jeu ; `src/points.js` : ses règles, le barème et les niveaux expert (`expert(k)`), partagés avec `api/record.js` qui garde le record
+- `src/ui.js` : interface
 - `outils/` : scripts Python qui ont préparé les images, gardés pour mémoire (les chemins sont à adapter)
 
 Sans WebGL, la page affiche les planches en images fixes. Avec « réduire les animations », les effets sont coupés.
