@@ -36,7 +36,8 @@ addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 -
 /* étapes : la touche Espace tranche jusqu'à la scène suivante */
 const sections = ['#armes', '#chasse', '#salon', '#jouer'].map((s) => $(s));
 const hautDe = (el) => el.getBoundingClientRect().top + scrollY;
-function etapes() { const h = film.course(); return [...ETAPES.map((e) => Math.round(h * e)), ...jeu.etapes(), ...sections.map((s) => Math.round(hautDe(s) + (s.id === 'jouer' ? -110 : parseFloat(getComputedStyle(s).getPropertyValue('scroll-margin-top')) * -1 || 0))), document.documentElement.scrollHeight - innerHeight]; }
+const calage = (s) => Math.round(hautDe(s) + (parseFloat(getComputedStyle(s).getPropertyValue('scroll-margin-top')) * -1 || 0));
+function etapes() { const h = film.course(); return [...ETAPES.map((e) => Math.round(h * e)), ...jeu.etapes(), ...sections.map((s) => s.id === 'jouer' ? Math.round(hautDe(s) - 110) : calage(s)), document.documentElement.scrollHeight - innerHeight]; }
 addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || e.shiftKey || e.target.closest('button,a,input,dialog,summary') || $('dialog[open]')) return;
   e.preventDefault(); if (e.repeat) return;
@@ -45,15 +46,33 @@ addEventListener('keydown', (e) => {
   lenis.scrollTo(cible, { duration: borne((cible - y) / innerHeight * 1.15, 1.2, 4.2), easing: (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) });
 });
 
+/* « Passer l'intro » et le mini-jeu depuis la fenêtre de sortie : on y est tout de suite, sans faire défiler toute la page */
+document.querySelectorAll('[data-file]').forEach((a) => a.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); // Lenis ferait défiler jusque-là
+  a.closest('dialog')?.close(); const s = $(a.getAttribute('href')), y = calage(s);
+  if (lenis) { lenis.start(); lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else scrollTo({ top: y, behavior: 'instant' });
+  const but = s.querySelector('[data-chasse]') || s; if (but === s) s.tabIndex = -1; but.focus({ preventScroll: true });
+}));
+
 /* affichage tête haute */
 const racine = document.documentElement, ath = $('.ath'), teinte = $('meta[name=theme-color]'), finale = $('.fin'), rideau = $('.finale');
 let surPapier = null;
+// le logo et les repères du bas s'effacent quand un texte de la page passe dessous
+const reperes = ['.tete-logo', '.ath-touche', '.ath-jauge'].map((s) => $(s)), textes = [...document.querySelectorAll('.armes,.jeu,.chasse,.salon')].map((s) => [s, [...s.querySelectorAll('h2:not(.cachee),.arme kbd,.arme strong,.arme-detail,.stats,.plans,.chasse-texte,.record,.journal li')]]);
+const debout = matchMedia('(max-aspect-ratio: 1/1)');
+// arme repliée : seul son numéro se voit, et son nom sur téléphone
+function degager() {
+  const R = [], H = innerHeight;
+  for (const [s, L] of textes) { const b = s.getBoundingClientRect(); if (b.bottom < 0 || b.top > H) continue; for (const e of L) { if (e.tagName !== 'KBD' && e.closest('[aria-pressed=false]') && !(e.tagName === 'STRONG' && debout.matches)) continue; const r = e.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < H) R.push(r); } }
+  for (const e of reperes) { const a = R.length && e.getBoundingClientRect(); e.classList.toggle('efface', R.some((r) => r.left < a.right && r.right > a.left && r.top < a.bottom + 4 && r.bottom > a.top - 4)); }
+}
 // chaque section entre par une coupe oblique, parcourue par la lame au scroll
 const coutures = [...document.querySelectorAll('.armes,.jeu,.chasse,.salon,.fin,.finale')].map((s) => { const i = document.createElement('i'); i.className = 'couture'; i.setAttribute('aria-hidden', 'true'); s.append(i); return i; });
 function tableau() {
   const y = scrollY, h = film.course(), bas = finale.getBoundingClientRect().top, nuit = rideau.getBoundingClientRect().top;
   const papier = (y < h && etat.page < .55) || (bas < 60 && nuit > innerHeight * .02); // la page blanche passe sous l'en-tête
   if (papier !== surPapier) { surPapier = papier; racine.classList.toggle('sur-papier', papier); teinte.content = papier ? '#ecebf3' : '#07060d'; }
+  racine.classList.toggle('apres-intro', y > h - innerHeight * .1); degager();
   racine.classList.toggle('au-bout', bas < innerHeight * .4);
   const j = $('.jeu').getBoundingClientRect(), en = j.top < innerHeight * .15 && j.bottom > innerHeight * .6; racine.classList.toggle('en-jeu', en); // le jeu a ses propres barres : le logo s'efface
   racine.classList.toggle('grand-titre', nuit < innerHeight * .4 || etat.planche > 1.5 && etat.ouvre > .35 && y < h + innerHeight * .45); // un seul logo à l'écran

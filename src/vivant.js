@@ -11,7 +11,7 @@ const VUES = {
   'arme-2': { mode: 4, force: 1.25, brume: .55, ton: [.22, .34, .62], teinte: [.24, .56, 1, 2], foyer: [.58, .66], heros: [.395, .50, .10, .20] },
   'arme-3': { mode: 5, force: 1.25, brume: .60, ton: [.24, .50, .42], teinte: [.42, 1, .28, 2], foyer: [.567, .53], heros: [.215, .60, .11, .23] },
   'arme-4': { mode: 6, force: 1.35, brume: .55, ton: [.36, .32, .42], teinte: [1, .13, .11, 2], foyer: [.50, .437], heros: [.29, .60, .17, .33] },
-  // image finale : le bouton « Jouer maintenant » attise le feu quand on l'approche
+  // image finale : le bouton « Être averti de la sortie » attise le feu quand on l'approche
   final: { mode: 7, force: 1.1, brume: .40, ton: [.66, .40, .20], teinte: [1, .46, .08, 1] },
 };
 const FRAG = `#version 300 es

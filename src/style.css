@@ -31,8 +31,11 @@ a{color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid var(--braise);outline-offset:4px}
 html.lenis,html.lenis body{height:auto}
-.evite{position:fixed;z-index:90;left:var(--marge);top:-80px;background:var(--encre);color:var(--parchemin);padding:12px 20px}
-.evite:focus{top:16px}
+.passer{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px;color:var(--parchemin);font-size:.92rem;font-weight:700;text-underline-offset:.35em;text-decoration-thickness:1px;text-shadow:0 0 10px #07060d,0 0 3px #07060d;transition:opacity .3s,visibility .3s}
+.sur-papier .passer{color:var(--encre);text-shadow:none}.passer:hover{text-decoration-thickness:2px}
+.apres-intro .passer{opacity:0;visibility:hidden}
+.discret{min-height:44px;padding-inline:14px;font-weight:700;color:var(--parchemin);text-decoration:underline;text-underline-offset:.35em}
+.tete-logo.efface,.ath .efface{opacity:0!important;transition-duration:.15s!important}.ath-touche{transition:opacity .25s}
 kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;padding:0 .55em;border:2px solid currentColor;border-bottom-width:4px;border-radius:6px}
 
 /* bouton : la plaque taillée de l'emailing */
@@ -41,7 +44,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .bouton::before,.bouton::after{content:'';position:absolute;inset:0;background:#fff3cf;clip-path:polygon(0 0,0 0,0 100%,0 100%);transition:clip-path .32s cubic-bezier(.7,0,.2,1)}
 .bouton::after{display:none}
 .bouton:hover::before,.bouton:focus-visible::before{clip-path:polygon(0 0,112% 0,100% 100%,0 100%)}
-.bouton-petit{font-size:.92rem;padding:.95em 1.6em}
+.bouton-petit{font-size:.92rem;padding:0 1.6em;min-height:44px;display:inline-flex;align-items:center}
 .bouton-grand{font-size:clamp(1.15rem,1.7vw,1.8rem)}
 
 /* en-tête et affichage tête haute */
@@ -307,12 +310,18 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
 .lm-g{clip-path:polygon(0 0,64.1% 0,36.1% 100%,0 100%);transform:translate(-70%,8%)}
 .lm-d{clip-path:polygon(64% 0,100% 0,100% 100%,36% 100%);transform:translate(70%,-8%)}
 .lancement.ferme-lame .lancement-moitie{transform:none}
-.lancement-corps{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;padding:24px;opacity:0;transition:opacity .4s .4s}
+.lancement-corps{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:safe center;justify-items:center;gap:16px;text-align:center;padding:24px;overflow:auto;overscroll-behavior:contain;opacity:0;transition:opacity .4s .4s}
 .ferme-lame .lancement-corps{opacity:1}
-.lancement-corps img{width:min(620px,82vw,70vh);height:auto}
-.barre{width:min(460px,76vw);height:14px;background:rgba(246,223,176,.18);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
-.barre i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--braise),var(--lame));transform-origin:0 50%;transform:scaleX(0)}
-.etape{font:700 var(--t2)/1.2 var(--titre);min-height:2.4em;max-width:26ch}
+.lancement-corps img{width:min(380px,58vw,42vh);height:auto}
+#t-sortie{font-size:clamp(1.9rem,4vw,3.2rem);color:var(--lame)}
+.sortie-texte{font-size:clamp(1.05rem,1.4vw,1.25rem);line-height:1.45;max-width:34ch;min-height:2.9em;text-wrap:balance}
+.sortie{display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center;width:min(560px,100%);text-align:left}
+.sortie[hidden],.sortie-jeu[hidden]{display:none}
+.sortie label,.sortie-note{grid-column:1/-1}.sortie label{font-weight:700}
+.sortie input{min-width:0;width:100%;height:52px;padding:0 .8em;font:500 1.1rem/1 var(--texte,inherit);font-family:inherit;color:var(--parchemin);background:rgba(246,223,176,.08);border:0;border-bottom:3px solid var(--lame);border-radius:0}
+.sortie input::placeholder{color:rgba(246,223,176,.62)}.sortie input:focus-visible{outline:2px solid var(--lame);outline-offset:3px}
+.sortie .piege{position:absolute;left:-9999px;width:1px;height:1px}
+.sortie-note{font-size:.88rem;line-height:1.5;color:rgba(246,223,176,.82)}.sortie-note a{color:inherit}
 .lame{position:fixed;inset:0;z-index:80;pointer-events:none;width:100vw;height:100vh}
 
 /* ───── écrans verticaux ───── */
@@ -360,13 +369,14 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .lieux{top:calc(var(--seuil) + 24px);bottom:auto}.lieu{top:0;bottom:auto}
   .arsenal{--w:min(12.5vw,56px);right:auto;left:var(--marge);bottom:auto;top:calc(var(--seuil) - var(--w) - 28px)}.arsenal li.la{margin:0 calc(var(--w)*.17) 0 0}.arsenal b{font-size:.66rem}
   .lieu p{max-width:26em}
-  .plans{gap:10px;bottom:auto;top:calc(var(--seuil) - 42px)}.plans button{padding-top:42px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:4px}.plans i{height:6px}
+  .plans{gap:8px;grid-template-columns:repeat(7,1fr);bottom:auto;top:calc(var(--seuil) - 42px)}.plans button{padding-top:42px;position:relative}.plans button::before{content:'';position:absolute;inset:0 -4px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:2px}.plans i{height:6px}
   .fin-haut,.config{grid-template-columns:1fr}
   .journal{left:var(--marge);bottom:calc(74px + var(--bas))}
   table,tbody,tr,td,tbody th{display:block}thead{display:none}
   tbody th{width:auto;padding:.8em 0 .1em}td{padding:0 0 .5em}td:last-child::before{content:'Conseillé : '}
   .tete{padding-top:12px}.tete-logo{--l:124px}.tete-actions{gap:14px}
-  .bouton-petit{font-size:.8rem;padding:1em 1.3em}
+  .bouton-petit{font-size:.8rem;padding:0 1.3em}
+  .passer{position:fixed;left:calc(var(--marge) - 4px);bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 10px))}
   .arme:last-child .arme-texte{right:46%}
   .chasse-texte{top:20%;transform:none}.joue .chasse-texte{transform:translateX(-40px)}
 }
@@ -417,3 +427,6 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
 .legere .ecran-bleu{mix-blend-mode:normal}
 .fige .jeu-ecran img{animation:derive 16s ease-in-out infinite alternate;will-change:transform}
 @keyframes derive{from{transform:scale(1.04) translateX(-1.5%)}to{transform:scale(1.1) translateX(1.5%)}}
+.finale footer a{display:inline-block;padding:14px 4px;margin:-14px -4px}
+@media (max-width:480px){.sortie{grid-template-columns:1fr}.sortie .bouton{justify-self:center;margin-top:6px}}
+@media (max-width:359px){.chasse h2{font-size:1.75rem}.fin h2{font-size:1.3rem}.appel .bouton,.fin .bouton{padding-inline:1.4em}.sortie-jeu{font-size:.9rem;padding-inline:1.3em}.journal{font-size:.86rem}}

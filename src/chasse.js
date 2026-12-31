@@ -76,7 +76,7 @@ export function creerChasse(section) {
   const conseiller = (t) => { if (t) consigne.textContent = t; consigne.classList.toggle('montre', !!t); };
   const mot = (v, t, col = '#fff3d4') => { for (let i = F.length - 1; i >= 0; i--) if (F[i].geant) F.splice(i, 1); F.push({ geant: v.geant, x: v.x, y: v.y - v.h * (v.geant ? .3 : .55), t: 0, mot: t, col }); };
   const gain = (parfait, n) => `${parfait && niveau <= DEBUT.length ? 'Parfait ' : ''}+${nombre(n)}`; // dans la foule, le chiffre suffit
-  const GESTE = tactile ? 'Glisse le doigt dans le sens du trait' : 'Maintiens le clic et glisse dans le sens du trait';
+  const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintiens le clic et glisse dans le sens du trait';
   function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = Q.length = 0; section.style.removeProperty('--feu'); }
   bouton.addEventListener('click', () => {
     arreter(); joue = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
@@ -85,9 +85,9 @@ export function creerChasse(section) {
   function finir() {
     const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); if (mieux) memoire(r.points);
     titrer(titre, `${nom}.<br>${nombre(r.points)} points.`); amorce.hidden = true;
-    const conseil = { Apprenti: 'Regarde le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaîne sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Ta lame est brûlante. Vise le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[nom];
-    texte.textContent = `Tu es tombé au niveau ${lieu}. ${conseil} ${mieux ? 'C’est ton meilleur score.' : `Ton meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
-    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = `Tu es tombé au niveau ${lieu}. Personne n’a fait mieux. Signe ton record, il restera affiché ici.`; forme.hidden = false; } });
+    const conseil = { Apprenti: 'Regardez le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaînez sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Votre lame est brûlante. Visez le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[nom];
+    texte.textContent = `Votre partie s’arrête au niveau ${lieu}. ${conseil} ${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
+    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = `Votre partie s’arrête au niveau ${lieu}. Personne n’a fait mieux. Signez votre record, il restera affiché ici.`; forme.hidden = false; } });
   }
 
   // ───── record de tous les visiteurs
@@ -105,7 +105,7 @@ export function creerChasse(section) {
       const { statut, corps } = await demander({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, partie: jouee.partie, duree: jouee.duree }) }); if (finie !== jouee) return;
       if (statut !== 200 && statut !== 409) throw 0;
       record = corps; afficherRecord(true); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
-    } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifie ta connexion et signe à nouveau.'; } finally { signer.disabled = false; }
+    } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.'; } finally { signer.disabled = false; }
   });
 
   // ───── lame
@@ -156,7 +156,7 @@ export function creerChasse(section) {
   }
   function mener(dt, ds) {
     if (!duree && !pretAJouer()) { // connexion lente : la partie attend les monstres
-      section.classList.add('patiente'); conseiller('Ils arrivent…'); if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifie ta connexion, puis relance la chasse.'; } return;
+      section.classList.add('patiente'); conseiller('Ils arrivent…'); if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifiez votre connexion, puis relancez la chasse.'; } return;
     }
     if (!duree) { section.classList.remove('patiente'); conseiller(''); } duree += dt;
     if (rappel > 0 && (rappel -= dt) <= 0) conseiller('');
