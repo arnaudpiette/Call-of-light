@@ -8,7 +8,6 @@ import { textures } from './textures.js';
 import { titrer } from './entaille.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
-const TENUE = 1500; // millisecondes
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
@@ -43,9 +42,10 @@ export function creerJeu(el, lenis) {
   // le premier plan d'un chapitre porte un titre à lire : il reste plus longtemps que les suivants (même compte dans la hauteur de .jeu, style.css).
   // Au doigt, un geste porte loin : chaque plan demande à peu près un geste entier
   const bornes = [0]; plans.forEach((p, i) => bornes.push(bornes[i] + (plans[i - 1]?.chapitre === p.chapitre ? (tactile ? 100 : 58) : tactile ? 120 : 80))); const TOUT = bornes[N];
-  const position = (i) => Math.round(haut() + course() * (bornes[i] + bornes[i + 1]) / 2 / TOUT);
-  const changer = (i) => { depuis = performance.now(); annoncer(i); if (!perdu) ranger(); };
-  let direct = -1, limite = 0, depuis = -9e3; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
+  // au doigt, le premier et le dernier plan se tiennent au bord : un geste de plus et la page repart aussitôt
+  const position = (i) => (tactile && i === 0 ? Math.ceil(haut()) + 2 : tactile && i === N - 1 ? Math.floor(haut() + course()) - 2 : Math.round(haut() + course() * (bornes[i] + bornes[i + 1]) / 2 / TOUT));
+  const changer = (i) => { annoncer(i); if (!perdu) ranger(); };
+  let direct = -1, limite = 0; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
   function aller(i) { i = borne(i, 0, N - 1); direct = i; limite = performance.now() + 2000; if (i !== vise) changer(i); const y = position(i); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
     vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
@@ -54,10 +54,29 @@ export function creerJeu(el, lenis) {
     const [n, tenue] = ARSENAL[p.chapitre] || [0, -1], main = p.arme ?? tenue; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
     if (p.chapitre !== chapitre) { chapitre = p.chapitre; el.classList.toggle('menu', !!p.panneaux); document.documentElement.classList.toggle('en-menu', !!p.panneaux); lieux.forEach((l, c) => l.classList.toggle('la', c === chapitre)); traits.forEach((t, c) => { t.li.classList.toggle('la', c === chapitre); if (c === chapitre) t.b.setAttribute('aria-current', 'true'); else t.b.removeAttribute('aria-current'); }); }
   }
-  // au doigt, un geste de côté passe au plan suivant
-  let doigt = null;
-  ecran.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-  ecran.addEventListener('touchend', (e) => { if (!doigt) return; const x = e.changedTouches[0].clientX - doigt[0], y = e.changedTouches[0].clientY - doigt[1]; doigt = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.6) aller(vise - Math.sign(x)); }, { passive: true });
+  // Au doigt, un geste = un plan, quelle que soit sa force : tant que l'écran est collé, on prend le geste à la page.
+  // Avant le premier plan et après le dernier, on le lui rend. L'élan qui arrive d'ailleurs s'arrête au plan d'entrée.
+  const fixe = el.firstElementChild, SEUIL = 34; // pixels
+  const colle = () => { const r = el.getBoundingClientRect(); return r.top <= 1 && r.bottom >= fixe.offsetHeight - 1; };
+  let doigt = null, pose = false, elan = false, repos = 0, avant = -1;
+  addEventListener('touchstart', () => { pose = true; elan = true; }, { passive: true, capture: true });
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => { pose = e.touches.length > 0; repos = performance.now(); }, { passive: true, capture: true });
+  addEventListener('wheel', () => { elan = false; }, { passive: true });
+  fixe.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !(window.visualViewport?.scale > 1.01) && colle() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, pris: false, fait: false } : null; }, { passive: true });
+  fixe.addEventListener('touchmove', (e) => {
+    if (!doigt || e.touches.length > 1) { doigt = null; return; }
+    const x = e.touches[0].clientX - doigt.x, y = e.touches[0].clientY - doigt.y, cote = Math.abs(x) > Math.abs(y), d = cote ? x : y; if (!d) return;
+    if (!doigt.pris) { if (!e.cancelable || (!cote && !plans[vise - Math.sign(y)])) { doigt = null; return; } doigt.pris = true; }
+    if (e.cancelable) e.preventDefault(); e.stopPropagation(); // Lenis arrêterait le déplacement en cours
+    if (!doigt.fait && Math.abs(d) > SEUIL) { doigt.fait = true; if (plans[vise - Math.sign(d)]) aller(vise - Math.sign(d)); }
+  }, { passive: false });
+  fixe.addEventListener('touchend', (e) => { if (doigt?.pris) e.stopPropagation(); doigt = null; }, { passive: true });
+  // l'élan retombé, la page se recale sur le plan montré : l'écran est collé, cela ne se voit pas
+  function recaler() {
+    const n = performance.now(); if (scrollY !== avant) { avant = scrollY; repos = n; } if (pose || n - repos < 160) return;
+    elan = false; const y = position(vise); if (!colle() || Math.abs(scrollY - y) < 3) return;
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
+  }
 
   // ── carte graphique ──
   let g = null, prog, U, texture, bruitT = null, perdu = calme, points = null, Up, attente = null, monte = false; const cartes = {};
@@ -170,8 +189,7 @@ export function creerJeu(el, lenis) {
     if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
     const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; 
     if (i === direct || performance.now() > limite) direct = -1;
-    // au doigt, un plan affiché reste au moins le temps d'être vu ; si l'élan continue, on passe ensuite directement à celui où l'on s'arrête
-    if (i !== vise && direct < 0 && (!tactile || performance.now() - depuis > TENUE)) changer(i);
+    if (elan && direct < 0 && colle()) recaler(); else if (i !== vise && direct < 0) changer(i);
     if (perdu || !g) return; horloge += dt; if (allure.legere) { const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas); return; } if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);

@@ -54,6 +54,7 @@ Sans WebGL, la page affiche les planches en images fixes. Avec « réduire les a
 
 ## Rythme, chargement, référencement
 
+- **« En jeu » au doigt** : un geste = une scène, quelle que soit sa force (`src/jeu.js`). Le défilement libre ne reprend qu'avant la première scène et après la dernière.
 - **Rythme du défilement** : la table `RYTHME` de `src/film.js` dit combien d'écrans coûte chaque temps de l'introduction. Pour ralentir un coup de lame, augmenter sa ligne, puis reporter le total (+ 100) dans la hauteur de `.film` (`src/style.css`). Même principe pour « En jeu » : 80 pour le premier plan d'un chapitre, 58 pour les suivants, 120 et 100 au doigt (`src/jeu.js` et `.jeu`).
 - **Chargement** : le moteur 3D (`src/monde.js`) est un fichier à part, chargé après la première image. Au build, le dossier `img/` prend une empreinte (`img-3f2a9c1e/`) : `vercel.json` peut le garder un an en cache, une image modifiée change d'adresse.
 - **Référencement** : adresse officielle, partage et fiche `VideoGame` dans `index.html` ; `public/robots.txt` et `public/sitemap.xml`. Si le domaine change, le remplacer dans ces trois fichiers.
