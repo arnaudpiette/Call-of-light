@@ -1,3 +1,4 @@
+import { allure } from './allure.js';
 import { ENTAILLE, etat, borne, cadre, calme } from './etat.js';
 import { PLANCHES, pointImpact } from './planches.js';
 
@@ -22,10 +23,10 @@ const imageEtincelle = (t) => image('e' + t, 64, 12, (x, y) => { const s = Math.
 export function creerFx(canvas, monde) {
   const c = canvas.getContext('2d'); let W = 0, H = 0, D = 1;
   const P = []; const tetes = {}; let tImpact = 0;
-  const taille = () => { const w = canvas.clientWidth, h = canvas.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H || canvas.width !== Math.round(w * D)) { W = w; H = h; canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); } };
+  const taille = () => { const w = canvas.clientWidth, h = canvas.clientHeight; D = allure.legere ? 1 : Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H || canvas.width !== Math.round(w * D)) { W = w; H = h; canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); } };
 
   function gerbe(x, y, n, dx, dy, teinte, force = 1, fin = 1) {
-    for (let i = 0; i < n && P.length < 420; i++) {
+    for (let i = 0; i < n && P.length < (allure.legere ? 90 : 420); i++) {
       const a = Math.atan2(dy, dx) + (Math.random() - .5) * 2.4, v = (120 + Math.random() * 620) * force;
       P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, g: 900, vie: .35 + Math.random() * .6, t: 0, r: (.6 + Math.random() * 1.7) * fin, c: teinte, k: 0 });
     }
@@ -62,8 +63,11 @@ export function creerFx(canvas, monde) {
     const d = Math.hypot(x - p.x, y - p.y); if (d > 1) gerbe(x, y, Math.min(max, d * taux), x - p.x, y - p.y, teinte);
   }
 
+  let vide = false;
   function dessiner(t, dt) {
-    taille(); if (!W) return; c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+    taille(); if (!W) return;
+    if (allure.legere) { const rien = !P.length && etat.foret <= 0 && !(etat.lames.manette?.a > 0) && etat.eclair <= .003; if (rien !== vide) { vide = rien; canvas.style.visibility = rien ? 'hidden' : ''; } if (rien) return; }
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
     const s = etat, L = s.lames, u = Math.min(W, H) / 900;
     if (L.manette?.a > 0) { const l = L.manette; traitVif(l.x0, l.y0, l.x1, l.y1, l.t, l.a, 5 * u + 2, '#ff5a14', '#fff6e0'); suivre('m', l.x0 + (l.x1 - l.x0) * l.t, l.y0 + (l.y1 - l.y0) * l.t, l.t > 0 && l.t < 1, '#ff6a1c', 26, .22); }
     if (L.page?.a > 0) { const l = L.page; trait(l.x0, l.y0, l.x1, l.y1, l.t, l.a, 5 * u + 2, '#ff7a18'); suivre('p', l.x0 + (l.x1 - l.x0) * l.t, l.y0 + (l.y1 - l.y0) * l.t, l.t > 0 && l.t < 1, '#ff8a2c'); }

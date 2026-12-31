@@ -1,3 +1,4 @@
+import { allure } from './allure.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { etat, calme, tactile, base, borne, COUPE_FINALE } from './etat.js';
@@ -79,7 +80,7 @@ export function creerFilm() {
   /* ── peinture des couches papier, à chaque image ── */
   const matrice = (m, u) => `matrix(${m.map((v) => (v * u).toFixed(4)).join(',')})`;
   const mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  const mot = calme ? 0 : 1;
+  const mot = calme ? 0 : 1; let calque = '';
   function peindre(t) {
     const s = etat, k = s.manche, coupe = s.manche > 0; const { u, W, H, port } = G;
     if (s.page < 1) {
@@ -93,13 +94,14 @@ export function creerFilm() {
         const ouvert = [co, si, -si, co, h.cx * 1520 - 56 + sg * dx + der * sg, h.cy * 1900 - 417 + sg * dy];
         if (port) { ouvert[4] += 90; if (sg > 0) ouvert[5] += .055 * G.vu / u; } // la moitié basse laisse la place au texte
         const m = matrice(mel(h.A, ouvert, k), u);
-        els.forEach((im) => { im.style.width = `${h.w}px`; im.style.transform = m; im.style.visibility = coupe ? 'inherit' : 'hidden'; });
+        const mL = allure.legere ? m.replace(/^matrix\(([^,]+),([^,]+),([^,]+),([^,]+)/, (_, ...v) => `matrix(${v.slice(0, 4).map((x) => (x / u).toFixed(4)).join(',')}`) : m;
+        els.forEach((im) => { im.style.width = `${allure.legere ? h.w * u : h.w}px`; im.style.transform = mL; im.style.visibility = coupe ? 'inherit' : 'hidden'; });
       }
       el.deb.forEach((im, i) => {
         const j = i % M.debris.length, d = M.debris[j], gros = d[2] / 135, X = d[0] * 1520 - 56, Y = d[1] * 1900 - 417;
         const pr = 1 + (j % 5) * .42, lx = 633 + (Y - 360) * .66, x = lx + ((X - lx) * 2.1 * pr + (j % 2 ? 1 : -1) * (gros < .6 ? 330 + j * 22 : 0)) * k, y = 360 + (Y - 360) * (.35 + k * 1.25 * pr) + Math.sin(t + j) * 6 * mot;
-        im.style.width = `${d[2]}px`; im.style.opacity = borne(k * 8);
-        im.style.transform = `translate(${x * u}px,${y * u}px) translate(-50%,-50%) rotate(${(j % 2 ? 1 : -1) * k * 210 + t * 6 * mot}deg) scale(${.77 * u * (.75 + k * pr * .5) * (1 + gros * .2)})`;
+        const c = allure.legere ? u : 1; im.style.width = `${d[2] * c}px`; im.style.opacity = borne(k * 8);
+        im.style.transform = `translate(${x * u}px,${y * u}px) translate(-50%,-50%) rotate(${(j % 2 ? 1 : -1) * k * 210 + t * 6 * mot}deg) scale(${.77 * u / c * (.75 + k * pr * .5) * (1 + gros * .2)})`;
       });
       const f = (k * k * .3 + k * .7) * (port ? 1.9 : 1.15);
       el.mg.forEach((e) => { e.style.transform = `translate3d(${-f * W * .62}px,${-f * H * .34}px,0) rotate(${-f * 7}deg)`; });
@@ -107,6 +109,7 @@ export function creerFilm() {
     }
     if (u) petales.dessiner(t, s.lames.manette);
     const p = s.page, z = calme ? 0 : 1;
+    if (allure.legere && calque !== (calque = `${coupe}${s.foret > 0}`)) { scene.classList.toggle('entiere', !coupe); scene.classList.toggle('sans-foret', s.foret <= 0); } // téléphone modeste : les couches encore invisibles ne coûtent rien
     scene.classList.toggle('ouverte', p > 0); scene.classList.toggle('traversee', p >= 1);
     el.pg.style.transform = p ? `perspective(${W * 1.1}px) translate3d(${-p * 66}%,${p * 5}%,0) rotateZ(${-p * 8 * z}deg) rotateY(${p * 42 * z}deg) scale(${1 + p * .55 * z})` : 'none';
     el.pd.style.transform = p ? `perspective(${W * 1.1}px) translate3d(${p * 66}%,${-p * 3}%,0) rotateZ(${-p * 6 * z}deg) rotateY(${-p * 42 * z}deg) scale(${1 + p * .55 * z})` : 'none';

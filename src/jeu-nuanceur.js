@@ -3,21 +3,8 @@ import { bruit, vie } from './glsl.js';
 
 export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5, courants: 7 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-export const FRAGMENT = `#version 300 es
-precision highp float;precision highp int;
-#define texture2D texture
-in vec2 vU;out vec4 sortie;
-uniform sampler2D uT,uE,uR,uH;
-uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
-uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
-uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
-uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
-uniform vec4 uMarteau;uniform float uLeve;uniform vec3 uFeuille;uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}]; // uMarteau : cadre du marteau détouré (uH : décor derrière lui, puis sa silhouette) ; uLeve : hauteur du marteau ; uCourant : le fil de l'eau, d'amont en aval, et sa largeur
-uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
-${bruit}${vie}
-const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
-float lueur(vec2 d,float k){return exp(-dot(d,d)*k);}
-vec2 cadreUi(vec2 u){vec2 m=vec2(0.);for(int i=0;i<${MAX.ui};i++){vec4 r=uUi[i];if(r.z<=0.)break;vec2 d=max(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5,0.)*A;float l=length(d);m=max(m,1.-vec2(smoothstep(.002,.022,l),smoothstep(-.001,.005,l)));}return m;} // x : large et doux, pour les mouvements ; y : au ras du cadre, pour la lumière
+// cadres de l’interface et mouvements des corps : communs au dessin complet et au dessin léger (jeu-leger.js)
+export const BOUGE = `vec2 cadreUi(vec2 u){vec2 m=vec2(0.);for(int i=0;i<${MAX.ui};i++){vec4 r=uUi[i];if(r.z<=0.)break;vec2 d=max(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5,0.)*A;float l=length(d);m=max(m,1.-vec2(smoothstep(.002,.022,l),smoothstep(-.001,.005,l)));}return m;} // x : large et doux, pour les mouvements ; y : au ras du cadre, pour la lumière
 // tout ce qui bouge dans la scène : tissus, cheveux, herbes, monstres qui respirent et encaissent, héros qui frappe
 vec2 bouge(vec2 u,out float sujet){
   vec2 q=u*A,o=vec2(0.);float t=uT0,recul=exp(-uDepuis*5.)*smoothstep(0.,.05,uDepuis)*(1.-uCalme),ride=exp(-uDepuis*2.2);sujet=0.;
@@ -38,7 +25,22 @@ vec2 bouge(vec2 u,out float sujet){
     o+=vec2(-b.y,b.x)*m*min(L,.16)*f.y*vent*(.062*sin(h*5.2-w)+.028*sin(h*10.5-w*1.7+1.));o+=b*m*min(L,.16)*f.y*.03*sin(w*.8);}
   if(uEtoile.z>0.){vec2 d=(u-uEtoile.xy)*A;float l=length(d)/uEtoile.z;if(l<1.5){float an=(sin(t*2.3)*.07+sin(t*7.1)*.02+recul*.5*sin(uDepuis*26.))*(1.-smoothstep(.85,1.5,l));o+=vec2(-d.y,d.x)*an;}}
   return o/A;}
-float eclairs(vec2 q,vec4 s,float t,float g){ // un arc électrique qui change de chemin plusieurs fois par seconde
+`;
+export const FRAGMENT = `#version 300 es
+precision highp float;precision highp int;
+#define texture2D texture
+in vec2 vU;out vec4 sortie;
+uniform sampler2D uT,uE,uR,uH;
+uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
+uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
+uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
+uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
+uniform vec4 uMarteau;uniform float uLeve;uniform vec3 uFeuille;uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}]; // uMarteau : cadre du marteau détouré (uH : décor derrière lui, puis sa silhouette) ; uLeve : hauteur du marteau ; uCourant : le fil de l'eau, d'amont en aval, et sa largeur
+uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
+${bruit}${vie}
+const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
+float lueur(vec2 d,float k){return exp(-dot(d,d)*k);}
+${BOUGE}float eclairs(vec2 q,vec4 s,float t,float g){ // un arc électrique qui change de chemin plusieurs fois par seconde
   vec2 a=s.xy*A,b=s.zw*A-a;float L=length(b);b/=L;vec2 x=q-a;float h=dot(x,b)/L,n=dot(x,vec2(-b.y,b.x));if(h<-.03||h>1.03||abs(n)>.12)return 0.;
   float r=0.;for(int k=0;k<2;k++){float c=t*(9.+4.*float(k))+g*3.7+float(k)*.5,id=floor(c),f=1.-fract(c);
     float z=(nappe(vec2(h*L*.95+id*.37,id*.61+g*.2)).r-.5)*.13+(nappe(vec2(h*L*4.+id*.23,id*.41)).g-.5)*.035;z*=smoothstep(0.,.12,h)*smoothstep(1.,.88,h);

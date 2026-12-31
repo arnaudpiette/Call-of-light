@@ -2,6 +2,8 @@
 // Les plans sont décrits dans jeu.json (repères relevés sur les illustrations, en 2000 x 1125), dessinés par jeu-nuanceur.js.
 import plans from './jeu.json';
 import { MAX, SOMMET, FRAGMENT } from './jeu-nuanceur.js';
+import { SOMMET_L, FRAGMENT_L, SOMMET_P, FRAGMENT_P, SOMMETS, POINTS } from './jeu-leger.js';
+import { allure } from './allure.js';
 import { textures } from './textures.js';
 import { titrer } from './entaille.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
@@ -25,7 +27,7 @@ const donnees = plans.map((p) => ({
 
 export function creerJeu(el, lenis) {
   const $ = (s) => el.querySelector(s), ecran = $('.jeu-ecran'), img = $('img'), cv = $('canvas'), lieux = [...el.querySelectorAll('.lieu')], nav = $('.plans');
-  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `jeu-${plans[i].id}${petit ? '-m' : ''}`;
+  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `jeu-${plans[i].id}${allure.legere ? '-p' : petit ? '-m' : ''}`;
   let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0, eclat = '';
 
   const armes = [...el.querySelectorAll('.arsenal li')];
@@ -58,20 +60,37 @@ export function creerJeu(el, lenis) {
   ecran.addEventListener('touchend', (e) => { if (!doigt) return; const x = e.changedTouches[0].clientX - doigt[0], y = e.changedTouches[0].clientY - doigt[1]; doigt = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.6) aller(vise - Math.sign(x)); }, { passive: true });
 
   // ── carte graphique ──
-  let g = null, prog, U, texture, bruitT = null, perdu = calme; const cartes = {};
+  let g = null, prog, U, texture, bruitT = null, perdu = calme, points = null, Up, attente = null, monte = false; const cartes = {};
+  const reperes = (pr) => new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = g.getUniformLocation(pr, n))) });
+  const chargerBruit = () => texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {});
+  // téléphone modeste : les programmes se préparent en arrière-plan, on ne demande le résultat qu'une fois prêt, pour ne jamais figer le défilement
+  function monterLeger() {
+    monte = false; g.getExtension('KHR_parallel_shader_compile'); if (!bruitT) chargerBruit();
+    const faire = (v, f) => { const pr = g.createProgram(); for (const [type, src] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); g.attachShader(pr, s); } g.linkProgram(pr); return pr; };
+    attente = [faire(SOMMET_L, FRAGMENT_L), faire(SOMMET_P, FRAGMENT_P)];
+  }
+  function achever() {
+    const fini = g.getExtension('KHR_parallel_shader_compile'); if (fini && attente.some((p) => !g.getProgramParameter(p, fini.COMPLETION_STATUS_KHR))) return false;
+    const L = attente; attente = null;
+    for (const p of L) if (!g.getProgramParameter(p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(p), ...g.getAttachedShaders(p).map((s) => g.getShaderInfoLog(s))); arreter(); return false; }
+    [prog, points] = L; U = reperes(prog); Up = reperes(points); g.useProgram(prog); [U.uT, U.uE, U.uR, U.uBruit, U.uH].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); return monte = true;
+  }
+  // tout est rendu à la mémoire, l'image fixe reste et dérive doucement (.fige, style.css)
+  function arreter() { perdu = true; coupe = null; montre = -1; for (const i in cartes) { cartes[i].t?.forEach((x) => g.deleteTexture(x)); delete cartes[i]; } cv.classList.remove('vit'); }
   function monter() {
+    if (allure.legere) return monterLeger();
     const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); return s; };
     const f = sh(g.FRAGMENT_SHADER, FRAGMENT); prog = g.createProgram(); g.attachShader(prog, sh(g.VERTEX_SHADER, SOMMET)); g.attachShader(prog, f); g.linkProgram(prog);
     if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn(g.getShaderInfoLog(f)); perdu = true; return; }
-    g.useProgram(prog); U = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = g.getUniformLocation(prog, n))) });
-    [U.uT, U.uE, U.uR, U.uBruit, U.uH].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null; texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {});
+    g.useProgram(prog); U = reperes(prog); monte = true;
+    [U.uT, U.uE, U.uR, U.uBruit, U.uH].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null; chargerBruit();
   }
   function preparer() {
     if (g || perdu) return !perdu;
     g = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!g) { perdu = true; return false; }
     texture = textures(g); monter();
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdu = true; coupe = null; montre = -1; for (const i in cartes) delete cartes[i]; cv.classList.remove('vit'); });
-    cv.addEventListener('webglcontextrestored', () => { perdu = false; monter(); });
+    cv.addEventListener('webglcontextrestored', () => { if (allure.fixe) return; perdu = false; bruitT = null; monter(); });
     return !perdu;
   }
   function charger(i) {
@@ -83,7 +102,8 @@ export function creerJeu(el, lenis) {
     for (const k in cartes) { const i = +k; if (pres && (Math.abs(i - vise) <= 1 || i === montre || i === coupe?.vers)) continue; cartes[i].t?.forEach((x) => g.deleteTexture(x)); delete cartes[i]; if (i === montre) { montre = -1; coupe = null; cv.classList.remove('vit'); } }
     if (pres) { charger(vise); charger(vise + 1); charger(vise - 1); }
   }
-  const pret = (i) => cartes[i]?.t && bruitT;
+  const pret = (i) => cartes[i]?.t && bruitT && (monte || attente && achever());
+  allure.suivre((a) => { if (calme) return; if (a.fixe) { if (g) arreter(); perdu = true; if (vise >= 0) annoncer(vise); } else if (g && !perdu) monter(); });
 
   // cadrage : la caméra respire, encaisse les coups et, sur un écran debout, va du héros vers sa cible
   function camera(i, T, r) {
@@ -120,13 +140,18 @@ export function creerJeu(el, lenis) {
     g.uniform2f(U.uCam, (Math.sin(t * .23) * .009 + souris.lx * .011) * lent2, (Math.sin(t * .31) * .005 + souris.ly * .006) * lent2);
     g.uniform3fv(U.uEtoile, p.etoile ? [p.etoile[0] / L, p.etoile[1] / H, p.etoile[2] / H] : [0, 0, 0]); g.uniform3fv(U.uFlotte, p.flotte ? [p.flotte[0] / L, p.flotte[1] / H, p.flotte[2] / H] : [0, 0, 0]); g.uniform4fv(U.uDegats, p.degats ? boite(p.degats) : [0, 0, 0, 0]);
     const a = c?.angle || 0; g.uniform4f(U.uCoupe, c?.x || 0, c?.y || 0, -Math.sin(a), Math.cos(a));
-    g.drawArrays(g.TRIANGLES, 0, 3);
+    if (!points) { g.drawArrays(g.TRIANGLES, 0, 3); return; }
+    for (const cote of role > 1 ? [1, -1] : [0]) { g.uniform1f(U.uCote, cote); g.drawArrays(g.TRIANGLES, 0, SOMMETS); }
+    if (role) return; // sous la lame, l'air se vide
+    g.useProgram(points); g.enable(g.BLEND);
+    for (const n of ['uT0', 'uDepuis', 'uGraine', 'uCalme', 'uEcran', 'uPx']) g.uniform1f(Up[n], F[n]); g.uniform1f(Up.uVoir, borne(T * 2)); g.uniform4fv(Up.uCadre, k.cadre); g.uniform4fv(Up.uTeinte, p.teinte); g.uniform4fv(Up.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform3fv(Up.uTemps, p.temps); g.uniform3fv(Up.uCouleur, couleur); g.uniform3fv(Up.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07])); g.uniform3fv(Up.uImpact, D.uImpact);
+    g.drawArrays(g.POINTS, 0, POINTS); g.disable(g.BLEND); g.useProgram(prog);
   }
   function peindre(dt) {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     if (montre < 0) { if (!pret(vise)) return; montre = vise; scene = 0; }
     if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1.15 : 1.4 };
-    const D = Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), Y = Math.round(h * D); if (cv.width !== W || cv.height !== Y) { cv.width = W; cv.height = Y; }
+    const D = allure.legere ? allure.finesse : Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), Y = Math.round(h * D); if (cv.width !== W || cv.height !== Y) { cv.width = W; cv.height = Y; }
     g.viewport(0, 0, W, Y); const r = w / h;
     if (coupe) {
       const c = coupe; c.c += dt / (vise === c.vers ? c.duree : .6); // on défile vite ? la lame aussi
@@ -147,7 +172,7 @@ export function creerJeu(el, lenis) {
     if (i === direct || performance.now() > limite) direct = -1;
     // au doigt, un plan affiché reste au moins le temps d'être vu ; si l'élan continue, on passe ensuite directement à celui où l'on s'arrête
     if (i !== vise && direct < 0 && (!tactile || performance.now() - depuis > TENUE)) changer(i);
-    if (perdu || !g) return; horloge += dt; if (tactile && !coupe && horloge - dernier < .030) return;
+    if (perdu || !g) return; horloge += dt; if (allure.legere) { const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas); return; } if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);
   }

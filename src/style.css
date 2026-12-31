@@ -408,3 +408,12 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   @keyframes pose{from{transform:translateY(-7%) rotate(-5deg) scale(1.1)}}
   @keyframes resserre{from{transform:scale(1.07)}}
 }
+
+/* ── téléphones modestes (allure.js) : ce que la puce graphique paie cher et que l'œil voit peu ── */
+.legere .ouverte .page{filter:none}
+.legere .entiere .moitie-g{clip-path:none!important}.legere .entiere .moitie-d,.legere .sans-foret .monde{visibility:hidden}
+.legere .manette img{will-change:transform}
+.legere .manette .debris:nth-of-type(2n+1){display:none}
+.legere .ecran-bleu{mix-blend-mode:normal}
+.fige .jeu-ecran img{animation:derive 16s ease-in-out infinite alternate;will-change:transform}
+@keyframes derive{from{transform:scale(1.04) translateX(-1.5%)}to{transform:scale(1.1) translateX(1.5%)}}

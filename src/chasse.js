@@ -1,3 +1,4 @@
+import { allure } from './allure.js';
 import { base, calme, tactile } from './etat.js';
 import { titrer } from './entaille.js';
 import { compter, facteur, rang, lettres, expert, COUPS_GEANT, PARFAIT } from './points.js';
@@ -183,7 +184,7 @@ export function creerChasse(section) {
   }
   const img = (v) => c.drawImage(v.im, -v.w / 2, -v.h / 2, v.w, v.h);
   function dessiner(t, dt) {
-    if (!vues) return; const w = cv.clientWidth, h = cv.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H) { const kx = W ? w / W : 1, ky = H ? h / H : 1; for (const v of V) { v.x *= kx; v.y *= ky; v.g *= ky; v.vy *= ky; } W = w; H = h; cv.width = w * D; cv.height = h * D; }
+    if (!vues) return; const w = cv.clientWidth, h = cv.clientHeight; D = allure.legere ? 1 : Math.min(devicePixelRatio || 1, 1.5); if (w !== W || h !== H) { const kx = W ? w / W : 1, ky = H ? h / H : 1; for (const v of V) { v.x *= kx; v.y *= ky; v.g *= ky; v.vy *= ky; } W = w; H = h; cv.width = w * D; cv.height = h * D; }
     if (ralenti > 0) ralenti -= dt; const ds = dt * (ralenti > 0 ? .22 : 1);
     if (joue) mener(dt, ds); else if (!calme && (prochain -= dt) < 0 && V.length < 4 && forme.hidden) { flaner(); prochain = .55 + Math.random() * .6; }
     choc = Math.max(0, choc - dt * 2.4); const sec = calme ? 0 : choc * choc * 13;
