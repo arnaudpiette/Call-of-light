@@ -30,7 +30,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 
 | Quoi | Où |
 | --- | --- |
-| Lien de la boutique (vide : le bouton ouvre un faux écran de chargement) | `src/config.js` |
+| Lien de la boutique (vide : les boutons ouvrent la fenêtre « Être averti de la sortie » ; les adresses vont dans le stockage privé Vercel Blob, dossier `avertis-production/`, voir `api/avertir.js`) | `src/config.js` |
 | Noms, textes et statistiques des armes, configuration PC, titres et phrases de la partie « En jeu » | `index.html` |
 | Domaine de l'image de partage (`og:image`) : automatique sur Vercel, à écrire à la main ailleurs | `index.html` |
 

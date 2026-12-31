@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Call of Light, le jeu PC de samouraï qui tranche l’obscurité</title>
-<meta name="description" content="Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible maintenant.">
+<meta name="description" content="Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible en 2027.">
 <meta name="claude:search" content="Page de lancement du jeu vidéo PC Call of Light. Une introduction au défilement où tout se fait trancher par la lumière : manette coupée en deux, forêt de bambous, torii vert, duel entre Amaterasu et son double Usaretama. On y choisit une arme, on traverse le jeu en plein écran (exploration, équipement, combats animés), on joue à un mini-jeu de sabre. Style samouraï sombre, or et violet.">
 <link rel="canonical" href="https://calloflight.arnaudpiette.com/">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -14,26 +14,25 @@
 <meta property="og:site_name" content="Call of Light">
 <meta property="og:url" content="https://calloflight.arnaudpiette.com/">
 <meta property="og:title" content="Call of Light. Allumez votre PC. Tranchez l’obscurité.">
-<meta property="og:description" content="Toute lumière a disparu. Il en reste une, entre vos mains. Disponible maintenant sur PC.">
+<meta property="og:description" content="Toute lumière a disparu. Il en reste une, entre vos mains. Disponible en 2027 sur PC.">
 <meta property="og:image" content="https://calloflight.arnaudpiette.com/partage.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Call of Light">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://calloflight.arnaudpiette.com/#site","url":"https://calloflight.arnaudpiette.com/","name":"Call of Light","inLanguage":"fr-FR"},{"@type":"VideoGame","@id":"https://calloflight.arnaudpiette.com/#jeu","name":"Call of Light","url":"https://calloflight.arnaudpiette.com/","description":"Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible maintenant.","inLanguage":"fr-FR","image":"https://calloflight.arnaudpiette.com/partage.jpg","genre":["Action","Aventure","Dark fantasy japonaise"],"gamePlatform":"PC","applicationCategory":"Game","operatingSystem":"Windows 10, Windows 11","playMode":"SinglePlayer","processorRequirements":"Intel Core i5-8400 ou AMD Ryzen 5 2600","memoryRequirements":"8 Go","storageRequirements":"40 Go","character":[{"@type":"Person","name":"Amaterasu"},{"@type":"Person","name":"Usaretama"}],"author":{"@type":"Person","@id":"https://arnaudpiette.com/#arnaud","name":"Arnaud Piette","url":"https://arnaudpiette.com/"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://calloflight.arnaudpiette.com/#site","url":"https://calloflight.arnaudpiette.com/","name":"Call of Light","inLanguage":"fr-FR"},{"@type":"VideoGame","@id":"https://calloflight.arnaudpiette.com/#jeu","name":"Call of Light","url":"https://calloflight.arnaudpiette.com/","description":"Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible en 2027.","inLanguage":"fr-FR","image":"https://calloflight.arnaudpiette.com/partage.jpg","genre":["Action","Aventure","Dark fantasy japonaise"],"gamePlatform":"PC","applicationCategory":"Game","operatingSystem":"Windows 10, Windows 11","playMode":"SinglePlayer","processorRequirements":"Intel Core i5-8400 ou AMD Ryzen 5 2600","memoryRequirements":"8 Go","storageRequirements":"40 Go","character":[{"@type":"Person","name":"Amaterasu"},{"@type":"Person","name":"Usaretama"}],"author":{"@type":"Person","@id":"https://arnaudpiette.com/#arnaud","name":"Arnaud Piette","url":"https://arnaudpiette.com/"}}]}</script>
 <link rel="icon" href="./favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preload" as="image" href="./img/manette.webp" fetchpriority="high">
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-<a class="evite" href="#armes">Passer l’introduction</a>
-
 <header class="tete">
   <a class="tete-logo" href="#debut" aria-label="Call of Light, retour au début"><img src="./img/logo-p.webp" alt="" width="480" height="317" fetchpriority="low"></a>
   <div class="tete-actions">
-    <a class="bouton bouton-petit" data-boutique href="#jouer"><span>Jouer maintenant</span></a>
+    <a class="passer" data-file href="#armes">Passer l’intro</a>
+    <a class="bouton bouton-petit" data-sortie href="#jouer"><span>Être averti</span></a>
   </div>
 </header>
 
@@ -62,7 +61,7 @@
       <div class="titre">
         <img data-src="./img/logo-m.webp" data-srcset="./img/logo-p.webp 480w, ./img/logo-m.webp 900w, ./img/logo.webp 1200w" sizes="(max-aspect-ratio: 1/1) 84vw, 43vw" alt="Call of Light" width="1200" height="792" fetchpriority="low">
         <p class="accroche">Allumez votre PC.<br>Tranchez l’obscurité.</p>
-        <a class="bouton" data-boutique href="#jouer"><span>Jouer maintenant</span></a>
+        <a class="bouton" data-sortie href="#jouer"><span>Être averti de la sortie</span></a>
       </div>
 
       <div class="page page-g"><div class="papier">
@@ -75,7 +74,7 @@
           <img class="m-entiere" src="./img/manette.webp" alt="Une manette noire dont les boutons portent les lettres Z, Q, S et D" width="1408" height="960">
         </div>
         <p class="teaser"><span><b>Toute lumière</b></span> <span><b>a disparu.</b></span> <span><b>Il en reste une,</b></span> <span><b>entre vos mains.</b></span></p>
-        <p class="genre">Un jeu d’action au sabre.<br>Disponible maintenant,<br>uniquement sur PC.</p>
+        <p class="genre">Un jeu d’action au sabre.<br>Disponible en 2027,<br>uniquement sur PC.</p>
         <i class="pli"></i><i class="tranche"></i>
       </div></div>
 
@@ -88,12 +87,12 @@
     <div class="choix">
       <button type="button" class="arme" style="--c:#ff9a2e;--o:44%" aria-pressed="true">
         <img src="./img/arme-1.webp" alt="" loading="lazy">
-        <span class="arme-texte"><kbd>1</kbd><strong>Katana de braise</strong><span class="arme-detail">Une lame en fusion pour les rues en ruine. Courte portée, mais rien ne se relève derrière.</span>
+        <span class="arme-texte"><kbd>1</kbd><strong>Katana de lumière</strong><span class="arme-detail">Une lame en fusion pour les rues en ruine. Courte portée, mais rien ne se relève derrière.</span>
         <span class="stats"><span style="--v:.35">Portée</span><span style="--v:.8">Vitesse</span><span style="--v:.9">Dégâts</span></span></span>
       </button>
       <button type="button" class="arme" style="--c:#4fa8ff;--o:52%" aria-pressed="false">
         <img src="./img/arme-2.webp" alt="" loading="lazy">
-        <span class="arme-texte"><kbd>2</kbd><strong>Chaîne d’orage</strong><span class="arme-detail">Elle balaie le marais d’un seul geste. La foudre passe d’un monstre à l’autre.</span>
+        <span class="arme-texte"><kbd>2</kbd><strong>Chaîne céleste</strong><span class="arme-detail">Elle balaie le marais d’un seul geste. La foudre passe d’un monstre à l’autre.</span>
         <span class="stats"><span style="--v:.85">Portée</span><span style="--v:.6">Vitesse</span><span style="--v:.55">Dégâts</span></span></span>
       </button>
       <button type="button" class="arme" style="--c:#7dff5a;--o:42%" aria-pressed="false">
@@ -115,7 +114,7 @@
       <div class="jeu-ecran"><img alt="" decoding="async"><canvas aria-hidden="true"></canvas></div>
       <div class="lieux">
         <div class="lieu" style="--c:#ffc861"><h3>L’exploration</h3><p>Fouillez les ruines, ramassez l’or, dépensez-le chez le marchand et à la forge. Rien ne presse, sauf ce qui vous suit.</p></div>
-        <div class="lieu" style="--c:#f6dfb0"><h3>L’équipement</h3><p>Une arme pour chaque ennemi, des potions à garder pour le pire moment.</p></div>
+        <div class="lieu" style="--c:#f6dfb0"><h3>L’équipement</h3><p>Quatre armes à manier, des potions à garder. La cinquième, la lame violette, est encore entre les mains d’Usaretama.</p></div>
         <div class="lieu" style="--c:#ff9a3d"><h3>Le village en feu</h3><p>Un cercle de feu pour tenir la meute à distance, une lame pour l’ouvrir en deux.</p></div>
         <div class="lieu" style="--c:#6db4ff"><h3>Le marais</h3><p>Touchez-en un, la foudre s’occupe des autres.</p></div>
         <div class="lieu" style="--c:#8dff5e"><h3>Les bambous</h3><p>Un panda, 4 000 points de vie, et aucune envie de négocier.</p></div>
@@ -130,11 +129,11 @@
   <section class="chasse" id="chasse" aria-labelledby="t-chasse">
     <canvas class="arene" aria-hidden="true"></canvas>
     <div class="chasse-texte">
-      <h2 id="t-chasse">Fais chauffer<br>ta lame.</h2>
-      <p class="amorce">Pour patienter jusqu’à la sortie du jeu, éclate les monstres et tous les scores.</p>
-      <p role="status">Tranche chaque monstre dans le sens de son trait de lumière. Tu as trois vies, les niveaux n’ont pas de fin, et on ne touche pas aux pandas.</p>
+      <h2 id="t-chasse">Faites chauffer<br>votre lame.</h2>
+      <p class="amorce">Pour patienter jusqu’à la sortie du jeu, éclatez les monstres et tous les scores.</p>
+      <p role="status">Tranchez chaque monstre dans le sens de son trait de lumière. Vous avez trois vies, les niveaux n’ont pas de fin, et on ne touche pas aux pandas.</p>
       <form class="signature" hidden>
-        <label for="lettres">Tes trois lettres</label>
+        <label for="lettres">Vos trois lettres</label>
         <input id="lettres" name="nom" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
         <button class="bouton" type="submit"><span>Signer le record</span></button>
       </form>
@@ -168,8 +167,8 @@
     <div class="fin-haut" id="jouer">
       <div class="fin-texte">
         <h2 id="t-fin">Allumez votre PC.<br>Éteignez les ténèbres.</h2>
-        <p>Disponible maintenant, uniquement sur PC.</p>
-        <a class="bouton bouton-grand" data-boutique href="#jouer"><span>Jouer maintenant</span></a>
+        <p>Disponible en 2027, uniquement sur PC.</p>
+        <a class="bouton bouton-grand" data-sortie href="#jouer"><span>Être averti de la sortie</span></a>
       </div>
       <img class="edition" src="./img/edition.webp" alt="L’édition boîte de Call of Light : disque, jaquette et mode d’emploi tranchés en deux" loading="lazy" width="1672" height="941">
     </div>
@@ -189,23 +188,31 @@
     </div>
   </section>
 
-  <section class="finale" id="finale" aria-label="Jouer à Call of Light">
+  <section class="finale" id="finale" aria-label="Sortie de Call of Light">
     <div class="finale-image" data-img="final"><img src="./img/final.webp" srcset="./img/final-m.webp 1920w, ./img/final.webp 2400w" sizes="100vw" alt="Amaterasu, sabre en feu, devant un torii embrasé. Autour, les yeux des monstres brillent dans la fumée. Au premier plan, le logo Call of Light." loading="lazy" width="2400" height="1350"></div>
     <div class="appel">
       <i class="appel-halo" aria-hidden="true"></i><i class="appel-onde" aria-hidden="true"></i>
-      <a class="bouton bouton-grand" data-boutique href="#jouer"><span>Jouer maintenant</span><i class="reflet" aria-hidden="true"></i></a>
+      <a class="bouton bouton-grand" data-sortie href="#jouer"><span>Être averti de la sortie</span><i class="reflet" aria-hidden="true"></i></a>
     </div>
     <footer><p>© Call of Light 2027. Conception, Histoire/nom, direction artistique, UX/UI, dev web : <a href="https://arnaudpiette.com">Arnaud Piette</a>.</p></footer>
   </section>
 </main>
 
-<dialog class="lancement" aria-label="Lancement du jeu">
+<dialog class="lancement" aria-labelledby="t-sortie">
   <div class="lancement-moitie lm-g"></div><div class="lancement-moitie lm-d"></div>
   <div class="lancement-corps">
     <img src="./img/logo-m.webp" alt="Call of Light" width="900" height="594" loading="lazy">
-    <div class="barre"><i></i></div>
-    <p class="etape" role="status"></p>
-    <button type="button" class="bouton" data-ferme><span>Revenir au salon</span></button>
+    <h2 id="t-sortie">Disponible en 2027</h2>
+    <p class="sortie-texte" role="status">Laissez votre adresse e‑mail : un seul message, le jour où la lumière revient.</p>
+    <form class="sortie">
+      <label for="mail">Votre adresse e‑mail</label>
+      <input id="mail" name="mail" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="vous@exemple.fr" required autofocus aria-describedby="sortie-note">
+      <input class="piege" name="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="bouton" type="submit"><span>M’avertir</span></button>
+      <p class="sortie-note" id="sortie-note">Call of Light est un projet fictif d’Arnaud Piette. Votre adresse ne sert qu’à annoncer une éventuelle sortie. Elle n’est ni partagée ni revendue. Pour la faire effacer : <a href="https://arnaudpiette.com">arnaudpiette.com</a>.</p>
+    </form>
+    <a class="bouton sortie-jeu" data-file href="#chasse" hidden><span>Jouer au mini-jeu en attendant</span></a>
+    <button type="button" class="discret" data-ferme>Fermer</button>
   </div>
 </dialog>
 <canvas class="lame" aria-hidden="true"></canvas>
