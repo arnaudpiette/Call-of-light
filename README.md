@@ -21,7 +21,7 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes.
-7. Le jeu en 19 plans animés, plein écran : exploration, marchand, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
+7. Le jeu en 20 plans animés, plein écran : exploration, villageois possédés, marchand, forge, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
 8. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
@@ -39,7 +39,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt et planches en relief (Three.js)
 - `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
-- `src/jeu.js`, `src/jeu-nuanceur.js`, `src/jeu.json` : la partie « En jeu » (défilement, dessin, repères de chaque plan : héros, monstres, barres de vie, impacts)
+- `src/jeu.js`, `src/jeu-nuanceur.js`, `src/jeu.json` : la partie « En jeu » (défilement, dessin, repères de chaque plan : héros, monstres, barres de vie, impacts, cours d’eau, marteau de la forge)
 - `src/vivant.js` : armes animées (katana, chaîne, étoile, arc) et image finale
 - `src/glsl.js` : énergie et brume, communes au film et aux images animées ; chaque image a sa carte d'énergie `-e.webp`, et `-r.webp` (relief, lanternes, yeux) pour la partie « En jeu »
 - `src/rotation.js` : garde le même endroit quand le téléphone tourne

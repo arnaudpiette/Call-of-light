@@ -1,17 +1,18 @@
 // Dessin d'une scène de jeu : un seul passage par image. Repère : u = position dans l'illustration (0–1, origine en haut à gauche).
 import { bruit, vie } from './glsl.js';
 
-export const MAX = { voiles: 10, monstres: 4, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5 };
+export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5, courants: 7 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 export const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
 #define texture2D texture
 in vec2 vU;out vec4 sortie;
-uniform sampler2D uT,uE,uR;
+uniform sampler2D uT,uE,uR,uH;
 uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
 uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
-uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
+uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
 uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
+uniform vec4 uMarteau;uniform float uLeve;uniform vec3 uFeuille;uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}]; // uMarteau : cadre du marteau détouré (uH : décor derrière lui, puis sa silhouette) ; uLeve : hauteur du marteau ; uCourant : le fil de l'eau, d'amont en aval, et sa largeur
 uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
 ${bruit}${vie}
 const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
@@ -24,7 +25,8 @@ vec2 bouge(vec2 u,out float sujet){
     float f=float(i),k=1.-smoothstep(.45,1.3,l),haut=1.-.85*smoothstep(-.15,.85,d.y/m.w);sujet=max(sujet,k);d*=A;
     float s=t*(1.5+.25*f)+f*2.1;vec2 fuite=normalize((m.xy-uHeros.xy)*A);
     o+=k*haut*(d*vec2(.010,.026)*sin(s)+vec2(-d.y,d.x)*.022*sin(s*.53+f)+vec2(.0045*sin(s*.41+1.),0.));
-    o+=k*haut*fuite*(recul*.030*sin(1.57+uDepuis*9.)-uElan*.007);}
+    o+=k*haut*fuite*(recul*.030*max(uMonstreF[i],0.)*sin(1.57+uDepuis*9.)-uElan*.007);
+    if(uMonstreF[i]<0.)o+=k*haut*vec2(sin(t*.6+f)*.003,-.024*smoothstep(-.7,.8,sin(t*.85+f*2.4)));} // recul négatif : il surgit de l'ombre, puis y retourne
   {vec4 m=uHeros;vec2 d=u-m.xy;float l=length(d/m.zw);if(l<1.3){float k=1.-smoothstep(.4,1.3,l),haut=1.-.9*smoothstep(.0,.8,d.y/m.w);sujet=max(sujet,k);vec2 v=normalize((uCible-m.xy)*A);d*=A;
     o+=k*haut*(d*vec2(.006,.016)*sin(t*2.1)+(v*(recul*.020-uElan*.012)+vec2(-d.y,d.x)*(uElan*.05-recul*.07)*sign(v.x))*(1.-uCalme));
     // en exploration, il marche : le corps se balance, les jambes alternent
@@ -55,8 +57,13 @@ void main(){
   p=uPanneau>.5?clamp(p,0.,1.):1.-abs(1.-abs(p));vec2 hors=max(max(-u,u-1.),0.)*A;float loin=length(hors);
   float prof=textureLod(uR,vec2(p.x,1.-p.y),0.).r,lo=niveau(uT,uCadre.w)+smoothstep(0.,.10,loin)*6.;
   if(uEau>0.){float w=uEau*(1.-sujet)*(1.-ui)*smoothstep(.12,.3,u.y)*(1.-smoothstep(.62,.8,prof));for(int i=0;i<${MAX.sec};i++){vec4 m=uSec[i];if(m.z<=0.)break;w*=smoothstep(.9,1.15,length((u-m.xy)/m.zw));}vec2 z=nappe(u*A*vec2(1.6,4.)+vec2(t*.03,-t*.05)).rg-.5;p+=(z*vec2(.010,.004)+vec2(sin(u.y*210.-t*3.+z.x*18.)*.0010,0.))*w;}
-  vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k;vec2 q=u*A;
-  vec3 flou=textureLod(uT,vec2(u.x,1.-u.y),5.).rgb;float lu=dot(flou,vec3(.3,.5,.2)),coup=exp(-uDepuis*3.2)*(1.-.62*uCalme),choc=exp(-uDepuis*9.)*(1.-uCalme);
+  vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k,nue=k;vec2 q=u*A;
+  // le torrent : deux copies de l'eau se relaient et descendent le courant ; seul ce qui a la couleur de l'eau bouge, pas les rochers
+  if(uCourantL[0]>0.){vec2 dir=vec2(0.);float w=0.;for(int i=0;i<${MAX.courants};i++){float l=uCourantL[i];if(l<=0.)break;vec2 a=uCourant[i].xy*A,b=uCourant[i].zw*A-a;float h=clamp(dot(q-a,b)/dot(b,b),0.,1.),m=1.-smoothstep(.55,1.,length(q-a-b*h)/l);dir+=normalize(b)*m;w=max(w,m);}
+    if(w>.001){vec3 z=textureLod(uT,vec2(p.x,1.-p.y),lo+1.5).rgb;w*=smoothstep(.02,.09,z.b-z.r)*(1.-ui);dir=normalize(dir+1e-5)/A*.034;float ph=t*.85+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5),pa=1.-abs(2.*a-1.);
+      vec3 c=textureLod(uT,vec2(p.x-dir.x*(a-.5),1.-p.y+dir.y*(a-.5)),lo).rgb*pa+textureLod(uT,vec2(p.x-dir.x*(b-.5),1.-p.y+dir.y*(b-.5)),lo).rgb*(1.-pa);
+      k=mix(k,c*(1.02+.35*smoothstep(.25,.7,c.b)),w);brut=k;}}
+  vec3 flou=textureLod(uT,vec2(u.x,1.-u.y),5.).rgb;float lu=dot(flou,vec3(.3,.5,.2)),coup=exp(-uDepuis*3.2)*(1.-.62*uCalme*step(uMarteau.z,0.)),choc=exp(-uDepuis*9.)*(1.-uCalme);
   // brume : plus dense au loin, elle prend la couleur de la lumière
   float br=brume(q*1.15,t*2.),b2=brume(q*2.1+.37,t*3.2),zone=(.35+.65*(1.-prof))*(1.-ui)*(1.-.55*sujet);
   k*=1.+(br-.5)*uBrume*.7*zone;k+=(uTon*.55+flou*1.1)*(br*.6+b2*.4)*uBrume*zone*(.10+1.35*lu)*(1.-k);
@@ -79,8 +86,14 @@ void main(){
     actif=a*step(d,0.);k*=1.+.28*actif;float fil=pow(.5+.5*cos((u.x-r.x)*9.+(u.y-r.y)*7.-f*13.),6.);sel=w*a*(exp(-abs(d)*520.)*(.55+.9*fil)+exp(-abs(d)*60.)*.16*step(0.,d)+.05*step(d,0.));
     float bal=(u.x-r.x)/(r.z-r.x)-f*2.6+.3-(u.y-r.y)*.6;sel+=w*.16*exp(-bal*bal*60.)*actif;}
   // énergie : elle coule dans les runes, la lame, la chaîne
+  vec3 eclaire=(k+.03)/(nue+.03);
   float ener=textureLod(uE,vec2(u.x,1.-u.y),3.4).r;
   k=vif(uT,uE,p,ASP,k,uForce*(.85+.25*uElan+.55*coup)*(1.-net*(1.-uPanneau))*(1.+1.1*actif),uTeinte,t,lo);
+  if(uLeve>.002){vec2 z=(p-uMarteau.xy)/(uMarteau.zw-uMarteau.xy);if(z.x>0.&&z.x<1.&&z.y>0.&&z.y<1.){ // le marteau se lève devant le décor repeint : l'avant-bras se plie, la lame et l'enclume ne bougent pas
+    vec2 s1=p;for(int i=0;i<3;i++)s1=p+uLeve*vec2(.0022,.0235)*smoothstep(.466,.512,s1.y);vec2 y=(s1-uMarteau.xy)/(uMarteau.zw-uMarteau.xy);
+    float la=textureLod(uH,vec2(.5+z.x*.5,1.-z.y),0.).r,ici=y.y<1.?textureLod(uH,vec2(.5+clamp(y.x,.01,.99)*.5,1.-y.y),0.).r:0.;vec3 fond=textureLod(uH,vec2(clamp(z.x,.01,.99)*.5,1.-z.y),0.).rgb;
+    float bord=smoothstep(.02,.22,textureLod(uH,vec2(.5+clamp(z.x,.04,.96)*.5,1.-z.y),4.).r)*step(la,.9);k=mix(k,nue*eclaire,bord*smoothstep(.0,.35,uLeve)); // l'énergie qui coule autour ne garde pas l'ombre du marteau
+    k=mix(k,fond*eclaire,smoothstep(.0,.25,la)*smoothstep(.0,.08,uLeve));k=mix(k,textureLod(uT,vec2(s1.x,1.-s1.y),lo).rgb*eclaire,ici*smoothstep(.0,.08,uLeve));}}
   for(int i=0;i<${MAX.cercles};i++){vec4 c=uCercle[i];if(c.z<=0.)break;vec2 g=(u-c.xy)/c.zw;float r=length(g),a=atan(g.y,g.x);if(r>2.)continue;
     float e1=textureLod(uE,vec2(p.x,1.-p.y),1.).r*smoothstep(1.35,1.1,r)*smoothstep(.45,.6,r),sg=i==0?1.:-1.;
     float tour=pow(.5+.5*cos(a*sg-t*1.35),7.)+.8*pow(.5+.5*cos(a*sg-t*1.35+3.1416),12.);
@@ -100,7 +113,7 @@ void main(){
     aj+=vec3(.55,.68,.92)*smoothstep(.09+.03*g,.0,abs(f.x-.5-(al-.5)*.6))*smoothstep(.0,.3,f.y)*smoothstep(.62,.3,f.y)*step(.42,al)*(.10+.05*g+.25*lu+.35*coup*lu)*uTemps.y*(1.-ui);}
   if(uTemps.z>0.)for(int i=0;i<2;i++){float g=float(i),N=4.6-1.7*g;vec2 z=q*N+vec2(t*(.42+.16*g)+sin(t*.8+q.y*4.+g*2.)*.22,-t*(.52+.2*g)),id=floor(z);float al=h2(id+g*13.+3.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.6;
     float an=al*20.+t*(1.2+al*2.),co=cos(an),si=sin(an);z=vec2(z.x*co-z.y*si,z.x*si+z.y*co);z.y/=.35+.65*abs(sin(t*1.7+al*30.));float f=smoothstep(.0,.012,.055*(1.-pow(abs(z.x)/.115,2.))-abs(z.y))*step(.80,al)*(1.-ui);
-    vec3 cf=uLieu>1.5&&uLieu<2.5?vec3(.42,.50,.16):vec3(.66,.13,.07);k=mix(k,cf*(.16+1.7*lu+.7*coup*lueur((u-uCible)*A,3.))*(1.-.35*smoothstep(.006,.0,abs(z.y))),f*uTemps.z*.92);}
+    vec3 cf=uFeuille;k=mix(k,cf*(.16+1.7*lu+.7*coup*lueur((u-uCible)*A,3.))*(1.-.35*smoothstep(.006,.0,abs(z.y))),f*uTemps.z*.92);}
   k+=aj*(1.-clamp(k,0.,1.)*.78)*(1.-.9*net*(1.-uPanneau))+sel*(1.-clamp(k,0.,1.)*.78);
   // barres de vie : la perte apparaît en clair, puis se vide
   for(int i=0;i<${MAX.vie};i++){vec4 v=uVie[i];if(v.y<=0.)break;float l=mix(v.y,v.x,smoothstep(.55,1.25,uTrait)),y=1.-smoothstep(.85,1.,abs(u.y-v.z)/v.w),dedans=step(v.x,u.x)*step(u.x,l)*y,texte=smoothstep(.42,.66,min(brut.r,min(brut.g,brut.b)));

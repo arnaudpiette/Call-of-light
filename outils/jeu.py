@@ -20,7 +20,7 @@ def faire(s):
     # yeux : petites taches rouge vif
     rouge=(r>.62)&(r-g>.42)&(b<.45)&(g<.42)&~ui&~lampes; l,k=label(rouge); taille=somme(rouge,l,range(k+1)); petits=(taille<90)&(taille>0); petits[0]=False
     proche=np.zeros((H,W),bool)
-    for a in s['monstres']: proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
+    for a in ([] if s.get('regards') else s['monstres']): proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
     if s["chapitre"]==6 or n=='03': proche|=(Y<470)
     for k in s.get('regards',[]): proche|=boite(k)
     # un œil n'est pas une braise : on écarte ce qui touche une zone orange
@@ -33,6 +33,7 @@ def faire(s):
     sang=np.zeros((H,W))
     for k in s.get('rouge',[]): sang=np.maximum(sang,ss(.5,.8,r)*ss(.32,.55,r-np.maximum(g,b))*boite(k))
     hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu)}[s['lieu']],sang)
+    for k in s.get('violet',[]): hot=np.maximum(hot,viol*boite(k)) # cercle violet posé dans une scène de feu
     if s.get('panneaux'): # menu : les armes brûlent dans leur cadre, les textes restent nets
         hot=np.maximum(hot,np.maximum(bleu*(q>.3),vert)); ui_=np.zeros((H,W))
         for k in s['neutre']: ui_=np.maximum(ui_,boite(k))
@@ -58,4 +59,4 @@ def faire(s):
     enr([np.round(G(d,1)*128)/128,lamp,yeux],N+'-r.webp')
     print(n,flush=True)
 if __name__=='__main__':
-    with Pool() as p: p.map(faire,S,1)
+    with Pool() as p: p.map(faire,[s for s in S if len(sys.argv)<3 or s['id'] in sys.argv[2:]],1) # des noms de scènes à la suite : elles seules sont refaites
