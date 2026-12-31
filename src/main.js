@@ -13,6 +13,8 @@ import { creerRotation } from './rotation.js';
 import { creerVivant } from './vivant.js';
 import { creerJeu } from './jeu.js';
 import { allure, mesurer } from './allure.js';
+import { mesurerVisite, noter } from './mesure.js';
+import { DEFI } from './partage.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
@@ -49,10 +51,15 @@ addEventListener('keydown', (e) => {
 /* « Passer l'intro » et le mini-jeu depuis la fenêtre de sortie : on y est tout de suite, sans faire défiler toute la page */
 document.querySelectorAll('[data-file]').forEach((a) => a.addEventListener('click', (e) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); // Lenis ferait défiler jusque-là
-  a.closest('dialog')?.close(); const s = $(a.getAttribute('href')), y = calage(s);
+  if (a.matches('.passer')) noter('/action/passer-intro'); a.closest('dialog')?.close(); filer($(a.getAttribute('href')));
+}));
+function filer(s) {
+  const y = calage(s);
   if (lenis) { lenis.start(); lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else scrollTo({ top: y, behavior: 'instant' });
   const but = s.querySelector('[data-chasse]') || s; if (but === s) s.tabIndex = -1; but.focus({ preventScroll: true });
-}));
+}
+if (DEFI) requestAnimationFrame(() => filer($('#chasse'))); // venu par un score partagé : droit au mini-jeu
+mesurerVisite();
 
 /* affichage tête haute */
 const racine = document.documentElement, ath = $('.ath'), teinte = $('meta[name=theme-color]'), finale = $('.fin'), rideau = $('.finale');

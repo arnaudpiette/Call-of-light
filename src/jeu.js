@@ -1,6 +1,6 @@
 // « En jeu » : une scène fixe où défilent l'exploration, l'équipement et les quatre combats. Le défilement choisit le plan ; un coup de lame ouvre l'un sur l'autre.
 // Les plans sont décrits dans jeu.json (repères relevés sur les illustrations, en 2000 x 1125), dessinés par jeu-nuanceur.js.
-import plans from './jeu.json';
+import tous from './jeu.json';
 import { MAX, SOMMET, FRAGMENT } from './jeu-nuanceur.js';
 import { SOMMET_L, FRAGMENT_L, SOMMET_P, FRAGMENT_P, SOMMETS, POINTS } from './jeu-leger.js';
 import { allure } from './allure.js';
@@ -9,6 +9,7 @@ import { titrer } from './entaille.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
+const plans = tous.filter((p) => !p.hors); // « hors » dans jeu.json : scène mise de côté, images gardées. En remettre une : retirer « hors », puis refaire les deux hauteurs de .jeu (style.css)
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
