@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { etat, calme, tactile, base, borne, COUPE_FINALE } from './etat.js';
 import M from './manette.json';
+import { creerPetales } from './petales.js';
 gsap.registerPlugin(ScrollTrigger);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -37,9 +38,10 @@ export function creerFilm() {
   // débris : ajoutés avant la copie, pour exister dans les deux moitiés de page
   const manette = $('.manette', papier);
   M.debris.forEach((d, i) => { const im = new Image(); im.src = `${base}img/debris-${i}.webp`; im.className = 'debris'; im.alt = ''; manette.append(im); });
+  const petales = creerPetales(papier, manette);
   const pageD = document.createElement('div'); pageD.className = 'page page-d'; pageD.setAttribute('aria-hidden', 'true');
   const copie = papier.cloneNode(true); copie.querySelectorAll('h1').forEach((h) => { const p = document.createElement('p'); p.className = h.className; p.innerHTML = h.innerHTML; h.replaceWith(p); });
-  pageD.append(copie); $('.page-g').after(pageD);
+  petales.dupliquer(copie); pageD.append(copie); $('.page-g').after(pageD);
   { const a = papier.getAnimations({ subtree: true }), b = copie.getAnimations({ subtree: true }); b.forEach((x, i) => { if (a.length === b.length) x.currentTime = a[i].currentTime || 0; else x.finish(); }); } // les deux moitiés de page jouent la même entrée
 
   // le nom : neuf lettres qui se croisent, le E central ne bouge pas
@@ -84,14 +86,14 @@ export function creerFilm() {
       const flotte = Math.sin(t * .9) * 7 * mot * (1 - k * .5), incl = Math.sin(t * .6) * .7 * mot;
       el.man.forEach((e) => { e.style.transform = `translate3d(${G.cx}px,${G.cy + flotte}px,0) rotate(${incl}deg) translate(-50%,-50%)`; });
       el.ombre.forEach((e) => { e.style.transform = `scale(${1 - flotte * .006 + k * .25},${1 - k * .3})`; e.style.opacity = 1 - k * .55; });
-      el.ent.forEach((e) => { e.style.visibility = coupe ? 'hidden' : 'visible'; });
+      el.ent.forEach((e) => { e.style.visibility = coupe ? 'hidden' : 'inherit'; });
       const dx = (port ? .16 : .235) * W / u, dy = (port ? .20 : .035) * G.vu / u, der = Math.sin(t * .7) * 5 * mot;
       for (const [cote, sg, els] of [['L', -1, el.g], ['R', 1, el.d]]) {
         const h = M[cote], e = h.e * (port ? .86 : .94), r = sg * .05, co = Math.cos(r) * e, si = Math.sin(r) * e;
         const ouvert = [co, si, -si, co, h.cx * 1520 - 56 + sg * dx + der * sg, h.cy * 1900 - 417 + sg * dy];
         if (port) { ouvert[4] += 90; if (sg > 0) ouvert[5] += .055 * G.vu / u; } // la moitié basse laisse la place au texte
         const m = matrice(mel(h.A, ouvert, k), u);
-        els.forEach((im) => { im.style.width = `${h.w}px`; im.style.transform = m; im.style.visibility = coupe ? 'visible' : 'hidden'; });
+        els.forEach((im) => { im.style.width = `${h.w}px`; im.style.transform = m; im.style.visibility = coupe ? 'inherit' : 'hidden'; });
       }
       el.deb.forEach((im, i) => {
         const j = i % M.debris.length, d = M.debris[j], gros = d[2] / 135, X = d[0] * 1520 - 56, Y = d[1] * 1900 - 417;
@@ -103,6 +105,7 @@ export function creerFilm() {
       el.mg.forEach((e) => { e.style.transform = `translate3d(${-f * W * .62}px,${-f * H * .34}px,0) rotate(${-f * 7}deg)`; });
       el.md.forEach((e) => { e.style.transform = `translate3d(${f * W * .62}px,${f * H * .34}px,0) rotate(${-f * 7}deg)`; });
     }
+    if (u) petales.dessiner(t, s.lames.manette);
     const p = s.page, z = calme ? 0 : 1;
     scene.classList.toggle('ouverte', p > 0); scene.classList.toggle('traversee', p >= 1);
     el.pg.style.transform = p ? `perspective(${W * 1.1}px) translate3d(${-p * 66}%,${p * 5}%,0) rotateZ(${-p * 8 * z}deg) rotateY(${p * 42 * z}deg) scale(${1 + p * .55 * z})` : 'none';
