@@ -3,7 +3,7 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { borne } from './etat.js';
 
-const REPERES = 'figure,.vue,.journal,tr,li,dt,dd,h2,h3,p,img,.bouton';
+const REPERES = 'figure,.journal,tr,li,dt,dd,h2,h3,p,img,.bouton';
 
 export function creerRotation(film, lenis) {
   const racine = document.documentElement, sections = [...document.querySelectorAll('main > section')].filter((s) => s !== film.film);
@@ -14,7 +14,7 @@ export function creerRotation(film, lenis) {
   function relever() {
     const y = scrollY, c = film.course(); if (y <= c) return { film: y / c };
     const m = innerHeight / 2, s = sections.find((e) => e.getBoundingClientRect().bottom > m) || sections.at(-1), r = s.getBoundingClientRect();
-    if (s.id === 'salon') return { s, salon: -r.top / (r.height - innerHeight) }; // scène fixe : c'est l'avancée qui compte
+    if (s.id === 'salon' || s.id === 'jeu') return { s, salon: -r.top / (r.height - innerHeight) }; // scènes fixes : c'est l'avancée qui compte
     const e = document.elementFromPoint(largeur() / 2, m)?.closest(REPERES), q = e && s.contains(e) && e.getBoundingClientRect();
     return { s, part: (m - r.top) / r.height, e: q && q.height < innerHeight ? e : null, k: q ? (m - q.top) / q.height : 0 };
   }

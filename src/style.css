@@ -26,8 +26,8 @@ a{color:inherit}
 .e-bas{clip-path:polygon(calc(50% + var(--x)) -10%,calc(100% + 4em) -10%,calc(100% + 4em) 110%,calc(50% - var(--x)) 110%);transform:translate(.05em,.035em)}
 .entaille.fermee .e-haut{transform:translate(-1.3em,.32em);opacity:0}
 .entaille.fermee .e-bas{transform:translate(1.3em,-.32em);opacity:0}
-.armes .entaille>span,.chasse .entaille>span,.captures .entaille>span,.salon .entaille>span,.titre .entaille>span{background:var(--metal) 0 .26em/100% 1.02em;-webkit-background-clip:text;background-clip:text;color:transparent}
-.armes h2,.chasse h2,.captures h2,.salon h2,.accroche{filter:drop-shadow(0 .04em .03em rgba(60,14,0,.9)) drop-shadow(0 0 .35em rgba(255,110,20,.28))}
+.armes .entaille>span,.chasse .entaille>span,.salon .entaille>span,.titre .entaille>span{background:var(--metal) 0 .26em/100% 1.02em;-webkit-background-clip:text;background-clip:text;color:transparent}
+.armes h2,.chasse h2,.salon h2,.accroche{filter:drop-shadow(0 .04em .03em rgba(60,14,0,.9)) drop-shadow(0 0 .35em rgba(255,110,20,.28))}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid var(--braise);outline-offset:4px}
 html.lenis,html.lenis body{height:auto}
@@ -52,7 +52,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .tete-logo img{flex:none;max-width:none;width:var(--l);height:auto;margin-left:calc(var(--l)*-.1617);transform:translateY(calc(var(--l)*.107));transition:opacity .4s}
 .sur-papier .tete-logo{visibility:hidden}
 .tete-logo{transition:opacity .5s}
-.grand-titre .tete-logo{opacity:0;pointer-events:none}
+.grand-titre .tete-logo,.en-jeu .tete-logo{opacity:0;pointer-events:none}
 .tete-actions{display:flex;gap:26px;align-items:center}
 .sur-papier .ath{color:var(--encre)}
 .ath{position:fixed;z-index:60;inset:auto var(--marge) max(22px,calc(env(safe-area-inset-bottom,0px) + 6px));display:flex;justify-content:space-between;align-items:center;pointer-events:none;transition:opacity .4s,color .3s;font-size:.92rem;font-weight:700}
@@ -130,7 +130,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .sans-webgl .scene{background-size:cover;background-position:50% 40%}
 
 /* ───── coutures : les sections se succèdent par une coupe oblique ───── */
-.armes,.chasse,.captures,.salon,.finale{--o:min(15vh,11vw);margin-top:calc(var(--o)*-1);clip-path:polygon(0 var(--o),100% 0,100% 100%,0 100%);scroll-margin-top:calc(var(--o)*-1);z-index:1}
+.armes,.chasse,.jeu,.salon,.finale{--o:min(15vh,11vw);margin-top:calc(var(--o)*-1);clip-path:polygon(0 var(--o),100% 0,100% 100%,0 100%);scroll-margin-top:calc(var(--o)*-1);z-index:1}
 .fin{--o:16vh}
 /* la diagonale d'une boîte trois fois plus grande passe exactement sur le bord coupé ; le cadre la retient, sinon la page s'élargit sur mobile */
 .couture{position:absolute;z-index:5;left:0;width:100%;top:calc(var(--o)*-1);height:calc(var(--o)*3);overflow:hidden;pointer-events:none}
@@ -198,24 +198,33 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .signature input{width:4.9em;padding:.32em .1em .32em .4em;font:900 1.7rem/1 var(--titre);letter-spacing:.22em;text-transform:uppercase;color:var(--lame);background:rgba(7,6,13,.7);border:0;border-bottom:3px solid var(--lame);border-radius:0}
 .signature input:focus-visible{outline:2px solid var(--lame);outline-offset:4px}
 
-/* ───── captures ───── */
-.captures{position:relative;padding:calc(14vh + var(--o)) var(--marge) calc(12vh + var(--o));background:var(--encre)}
-.captures h2{margin-bottom:.45em}
-.mur{display:grid;grid-template-columns:2.05fr 1fr;grid-template-rows:1fr 1fr;gap:14px;aspect-ratio:16/7.7}
-.vue{position:relative;overflow:hidden}
-.vue img{width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.2,.7,.1,1)}
-.vue canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform 1.1s cubic-bezier(.2,.7,.1,1),opacity .6s}
 .vivante{opacity:0;pointer-events:none}.vivante.vit{opacity:1}
-.vue:hover img,.vue:hover canvas{transform:scale(1.045)}
-.vue-1{grid-row:1/3;clip-path:polygon(0 0,100% 0,calc(100% - 7vw) 100%,0 100%)}
-.vue-2{margin-left:calc(-3.5vw);clip-path:polygon(3.5vw 0,100% 0,100% calc(100% - 3vw),0 100%)}
-.vue-2{margin-left:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 2.4vw),0 100%);transform-origin:0 0}
-.vue-3{margin-top:-2.4vw;clip-path:polygon(0 2.4vw,100% 0,100% 100%,0 100%)}
-.vue-2{margin-left:-3.3vw;clip-path:polygon(3.3vw 0,100% 0,100% calc(100% - 2.4vw),0 100%)}
-.vue-3{margin-left:-6.8vw;clip-path:polygon(3.5vw 2.4vw,100% 0,100% 100%,0 100%)}
-
-.vue-3 img{width:130%;max-width:none;margin-left:-30%}
-.vue-3 canvas{width:130%;max-width:none;left:-30%}
+/* ───── en jeu : une scène fixe, chaque coup de lame ouvre l'image sur la suivante ───── */
+.jeu{position:relative;height:calc(100lvh + 17*50vh);background:var(--encre)}
+.jeu-fixe{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}
+.jeu-ecran{position:absolute;inset:0;touch-action:pan-y}
+.jeu-ecran img,.jeu-ecran canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jeu-ecran canvas{opacity:0;transition:opacity .5s}.jeu-ecran canvas.vit{opacity:1}
+.jeu-ecran::after{content:'';position:absolute;inset:auto 0 0;height:min(46%,22rem);background:linear-gradient(transparent,rgba(7,6,13,.42) 45%,rgba(7,6,13,.88));pointer-events:none}
+.lieux{position:absolute;left:var(--marge);right:var(--marge);bottom:calc(150px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.lieu{position:absolute;left:0;bottom:0;max-width:44rem;visibility:hidden;opacity:0;transition:opacity .25s,visibility 0s .25s}
+.lieu.la{visibility:visible;opacity:1;transition:opacity .5s .3s}
+.lieu h3{font-size:clamp(1.9rem,3.7vw,4.2rem);filter:drop-shadow(0 .04em .03em rgba(8,4,2,.9)) drop-shadow(0 0 .4em rgba(7,6,13,.8))}
+.lieu .entaille>span{background:var(--metal) 0 .26em/100% 1.02em;-webkit-background-clip:text;background-clip:text;color:transparent}
+.lieu p{margin-top:.7em;max-width:34em;font-size:clamp(1rem,1.2vw,1.3rem);text-shadow:0 0 14px #07060d,0 1px 3px #07060d}
+/* écran d'équipement : il porte déjà son titre et ses compteurs, le site se retire */
+@media (min-aspect-ratio:1/1){.jeu:not(.ouvre) .lieu,.jeu.menu .lieu{opacity:0;visibility:hidden}.jeu:not(.ouvre) .jeu-ecran::after,.jeu.menu .jeu-ecran::after{opacity:.6;transform:scaleY(.62)}}
+/* grand écran : le bouton descend à la place de la jauge, les barres de vie des boss restent entières */
+@media (min-aspect-ratio:1/1) and (min-height:521px){.en-jeu .tete-actions{transform:translateY(calc(100vh - 100% - 2.2rem))}.en-jeu .ath-jauge{opacity:0}.ath-jauge{transition:opacity .4s}}
+.jeu-ecran::after,.tete-actions{transition:opacity .4s,transform .6s;transform-origin:50% 100%}
+.plans{list-style:none;padding:0;position:absolute;left:var(--marge);right:var(--marge);bottom:calc(70px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:3fr 1.7fr 3fr 3fr 3.2fr 4fr;gap:18px}
+.plans button{display:block;width:100%;text-align:left;min-height:48px;font-weight:700;font-size:clamp(.82rem,1.2vw,1rem);opacity:.72;transition:opacity .3s;text-shadow:0 0 10px #07060d,0 0 3px #07060d}
+.plans button:hover,.plans .la button{opacity:1}
+.plans span{display:block;padding-bottom:9px;white-space:nowrap}
+.plans div{display:flex;gap:5px}
+.plans i{flex:1;height:7px;background:rgba(246,223,176,.24);transform:skewX(-32deg);position:relative;overflow:hidden}
+.plans i::after{content:'';position:absolute;inset:0;background:var(--c);transform:scaleX(0);transform-origin:0 0;transition:transform .45s cubic-bezier(.2,.7,.1,1)}
+.plans i.fait::after{transform:none}
 
 /* ───── salon ───── */
 .salon{height:330vh;position:relative}
@@ -276,13 +285,6 @@ footer a{font-weight:700;text-underline-offset:.2em}
 /* ───── fenêtres ───── */
 dialog{border:0;padding:0;background:none;color:var(--parchemin);max-width:none;max-height:none}
 dialog::backdrop{background:rgba(5,5,11,.94)}
-.visionneuse{width:min(94vw,152vh);margin:auto}
-.visionneuse-image{position:relative}
-.visionneuse img{display:block;width:100%;height:auto}.visionneuse canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
-.visionneuse p{margin:.8em 0;font:700 var(--t2)/1.2 var(--titre)}
-.visionneuse-nav{display:flex;gap:28px}
-.visionneuse-nav button{font-weight:700;text-decoration:underline;text-underline-offset:.3em;min-height:44px}
-.visionneuse-nav [data-ferme]{margin-left:auto}
 .lancement{width:100vw;height:100vh;height:100dvh;overflow:hidden}
 .lancement::backdrop{background:transparent}
 .lancement-moitie{position:absolute;inset:0;background:var(--encre);transition:transform .5s cubic-bezier(.8,0,.2,1)}
@@ -328,15 +330,19 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .arme[aria-pressed=false] .arme-texte{transform:none;display:flex;gap:14px;align-items:center;bottom:6vh}
   .arme[aria-pressed=false] strong{margin:0}
   .arme[aria-pressed=true]{flex-grow:3.8}
-  .armes,.chasse,.captures,.salon,.finale{--o:14vw}
+  .armes,.chasse,.jeu,.salon,.finale{--o:14vw}
   .finale{--h:min(170vw,calc(100svh - 90px));--b:max(90px,calc((100svh - var(--h))/2))}
   .finale footer{bottom:max(14px,env(safe-area-inset-bottom,0px));font-size:.85rem}
   .armes{height:auto;min-height:0;padding-top:0}
   .armes h2{position:relative;top:0;padding:calc(12vh + var(--o)) 0 .6em;left:0;margin-inline:var(--marge)}
   .choix{position:relative;height:104svh}
-  .mur{display:flex;flex-direction:column;aspect-ratio:auto;gap:10px;margin-inline:calc(var(--marge)*-1)}
-  .vue{margin:0!important;aspect-ratio:16/10;clip-path:polygon(0 5vw,100% 0,100% calc(100% - 5vw),0 100%)}
-  .vue+.vue{margin-top:-4vw!important}
+  /* téléphone debout : l'image garde le haut de l'écran, le texte passe dessous */
+  .jeu-ecran{top:66px;bottom:auto;height:68lvh}.en-jeu:not(.grand-titre) .tete-logo{opacity:1;pointer-events:auto}
+  .jeu-ecran::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:44px;background:linear-gradient(var(--encre),transparent)}
+  .jeu-ecran::after{height:34%;background:linear-gradient(transparent,var(--encre))}
+  .lieux{top:calc(66px + 68lvh - 3.4rem);bottom:auto}.lieu{top:0;bottom:auto}
+  .lieu p{max-width:26em}
+  .plans{gap:10px;bottom:calc(66px + var(--bas,0px))}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:4px}.plans i{height:6px}
   .fin-haut,.config{grid-template-columns:1fr}
   .journal{left:var(--marge);bottom:calc(74px + var(--bas))}
   table,tbody,tr,td,tbody th{display:block}thead{display:none}
@@ -365,6 +371,11 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .vies,.score{top:calc(92px + var(--o))}
   .record{left:auto;right:var(--marge);text-align:right;bottom:76px}
   .consigne{bottom:76px;text-align:left}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .lieux{bottom:88px}.lieu p{margin-top:.4em;font-size:.92rem}.lieu h3{font-size:1.7rem}
+  .plans{bottom:46px}.plans button{min-height:28px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans i{height:5px}
+  .en-jeu .tete-actions{opacity:0;pointer-events:none}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01s!important;animation:none!important}

@@ -2,7 +2,7 @@ import { base, calme, borne } from './etat.js';
 import { BOUTIQUE } from './config.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-export function creerUi(lenis, vivant) {
+export function creerUi(lenis) {
   // choix d'arme : clic, survol prolongé ou touches 1 à 4
   const armes = $$('.arme'), secArmes = $('.armes');
   let survol = 0;
@@ -18,12 +18,6 @@ export function creerUi(lenis, vivant) {
 
   // fenêtres
   const ouvrir = (d) => { lenis?.stop(); d.showModal(); }, surFermeture = (d, f) => d.addEventListener('close', () => { lenis?.start(); f?.(); });
-  const vis = $('.visionneuse'), vues = $$('.vue'); let cour = 0;
-  const montrer = (i) => { cour = (i + vues.length) % vues.length; const v = vues[cour]; $('img', vis).src = `${base}img/${v.dataset.img}.webp`; $('img', vis).alt = $('img', v).alt; $('p', vis).textContent = v.dataset.legende; vivant.montrer($('img', vis), v.dataset.img); };
-  vues.forEach((v, i) => v.addEventListener('click', () => { montrer(i); ouvrir(vis); }));
-  $$('[data-pas]', vis).forEach((b) => b.addEventListener('click', () => montrer(cour + +b.dataset.pas)));
-  vis.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') montrer(cour + 1); if (e.key === 'ArrowLeft') montrer(cour - 1); });
-  vis.addEventListener('click', (e) => { if (e.target === vis) vis.close(); }); surFermeture(vis);
   $$('[data-ferme]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
   // lancement du jeu

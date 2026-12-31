@@ -20,7 +20,9 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 3. La caméra avance d’un seul trait dans la forêt, de l’arche lointaine à l’arche proche ; la lame écrit le mot PITCH.
 4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
-6. Les quatre armes, la chasse (mini-jeu), les captures, le salon, puis la fiche du jeu.
+6. Les quatre armes.
+7. Le jeu en 17 plans animés, plein écran : exploration, équipement, combats. Une lame ouvre chaque plan sur le suivant.
+8. Le mini-jeu, le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
 
@@ -29,7 +31,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 | Quoi | Où |
 | --- | --- |
 | Lien de la boutique (vide : le bouton ouvre un faux écran de chargement) | `src/config.js` |
-| Noms, textes et statistiques des armes, configuration PC, légendes des captures | `index.html` |
+| Noms, textes et statistiques des armes, configuration PC, titres et phrases de la partie « En jeu » | `index.html` |
 | Domaine de l'image de partage (`og:image`) : automatique sur Vercel, à écrire à la main ailleurs | `index.html` |
 
 ## Organisation
@@ -37,8 +39,9 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/film.js` : la chronologie de l'introduction, pilotée par le défilement
 - `src/monde.js` : forêt et planches en relief (Three.js)
 - `src/haie.js` : haie de bambous découpée tronc par tronc (contours dans `src/troncs.json`)
-- `src/vivant.js` : captures et armes animées (cercle de runes, portail, katana, chaîne, étoile, arc)
-- `src/glsl.js` : énergie et brume, communes au film et aux captures ; chaque image a sa carte `-e.webp`
+- `src/jeu.js`, `src/jeu-nuanceur.js`, `src/jeu.json` : la partie « En jeu » (défilement, dessin, repères de chaque plan : héros, monstres, barres de vie, impacts)
+- `src/vivant.js` : armes animées (katana, chaîne, étoile, arc) et image finale
+- `src/glsl.js` : énergie et brume, communes au film et aux images animées ; chaque image a sa carte d'énergie `-e.webp`, et `-r.webp` (relief, lanternes, yeux) pour la partie « En jeu »
 - `src/rotation.js` : garde le même endroit quand le téléphone tourne
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js`, `src/ui.js` : mini-jeu, interface

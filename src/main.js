@@ -12,6 +12,7 @@ import { creerUi } from './ui.js';
 import { entailler } from './entaille.js';
 import { creerRotation } from './rotation.js';
 import { creerVivant } from './vivant.js';
+import { creerJeu } from './jeu.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
@@ -24,14 +25,14 @@ lenis?.on('scroll', ScrollTrigger.update);
 let monde;
 try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
 const film = creerFilm(), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
-const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), vivant = creerVivant([...document.querySelectorAll('.vue,.arme,.finale-image')].map((v) => { const i = v.querySelector('img'); return [i, v.dataset.img || i.getAttribute('src').match(/arme-\d/)[0]]; })), ui = creerUi(lenis, vivant), suivreRotation = creerRotation(film, lenis);
+const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), vivant = creerVivant([...document.querySelectorAll('.arme,.finale-image')].map((v) => { const i = v.querySelector('img'); return [i, v.dataset.img || i.getAttribute('src').match(/arme-\d/)[0]]; })), ui = creerUi(lenis), jeu = creerJeu($('.jeu'), lenis), suivreRotation = creerRotation(film, lenis);
 
 addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
 /* étapes : la touche Espace tranche jusqu'à la scène suivante */
-const sections = ['#armes', '#chasse', '#captures', '#salon', '#jouer'].map((s) => $(s));
+const sections = ['#armes', '#chasse', '#salon', '#jouer'].map((s) => $(s));
 const hautDe = (el) => el.getBoundingClientRect().top + scrollY;
-function etapes() { const h = film.course(); return [...ETAPES.map((e) => Math.round(h * e)), ...sections.map((s) => Math.round(hautDe(s) + (s.id === 'jouer' ? -110 : parseFloat(getComputedStyle(s).getPropertyValue('scroll-margin-top')) * -1 || 0))), document.documentElement.scrollHeight - innerHeight]; }
+function etapes() { const h = film.course(); return [...ETAPES.map((e) => Math.round(h * e)), ...jeu.etapes(), ...sections.map((s) => Math.round(hautDe(s) + (s.id === 'jouer' ? -110 : parseFloat(getComputedStyle(s).getPropertyValue('scroll-margin-top')) * -1 || 0))), document.documentElement.scrollHeight - innerHeight]; }
 addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || e.shiftKey || e.target.closest('button,a,input,dialog,summary') || $('dialog[open]')) return;
   e.preventDefault(); if (e.repeat) return;
@@ -44,12 +45,13 @@ addEventListener('keydown', (e) => {
 const racine = document.documentElement, ath = $('.ath'), teinte = $('meta[name=theme-color]'), finale = $('.fin'), rideau = $('.finale');
 let surPapier = null;
 // chaque section entre par une coupe oblique, parcourue par la lame au scroll
-const coutures = [...document.querySelectorAll('.armes,.chasse,.captures,.salon,.fin,.finale')].map((s) => { const i = document.createElement('i'); i.className = 'couture'; i.setAttribute('aria-hidden', 'true'); s.append(i); return i; });
+const coutures = [...document.querySelectorAll('.armes,.jeu,.chasse,.salon,.fin,.finale')].map((s) => { const i = document.createElement('i'); i.className = 'couture'; i.setAttribute('aria-hidden', 'true'); s.append(i); return i; });
 function tableau() {
   const y = scrollY, h = film.course(), bas = finale.getBoundingClientRect().top, nuit = rideau.getBoundingClientRect().top;
   const papier = (y < h && etat.page < .55) || (bas < 60 && nuit > innerHeight * .02); // la page blanche passe sous l'en-tête
   if (papier !== surPapier) { surPapier = papier; racine.classList.toggle('sur-papier', papier); teinte.content = papier ? '#ecebf3' : '#07060d'; }
   racine.classList.toggle('au-bout', bas < innerHeight * .4);
+  const j = $('.jeu').getBoundingClientRect(), en = j.top < innerHeight * .15 && j.bottom > innerHeight * .6; racine.classList.toggle('en-jeu', en); // le jeu a ses propres barres : le logo s'efface
   racine.classList.toggle('grand-titre', nuit < innerHeight * .4 || etat.planche > 1.5 && etat.ouvre > .35 && y < h + innerHeight * .45); // un seul logo à l'écran
   for (const c of coutures) { const r = c.parentElement.getBoundingClientRect().top / innerHeight; if (r < 1.1 && r > -.4) c.style.setProperty('--c', borne((1 - r) / .8).toFixed(3)); }
   ath.style.setProperty('--lum', borne(y / (hautDe(finale) || 1)).toFixed(3));
@@ -78,7 +80,7 @@ function image() {
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
   if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else illustrer(); fx.dessiner(t, dt); }
-  chasse.dessiner(t, dt); vivant.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
+  chasse.dessiner(t, dt); vivant.animer(t, dt); jeu.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
 

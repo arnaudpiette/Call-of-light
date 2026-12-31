@@ -26,9 +26,6 @@ def clone39(a):
     return cv2.seamlessClone(src.copy(),a.copy(),m,((x0+x1)//2,(y0+y1)//2),cv2.NORMAL_CLONE)
 if '39' in todo: save(clone39(L('39')),'duel',2400,80)
 if '41' in todo: save(L('41'),'choc',2400,80)
-if '28' in todo: save(L('28'),'torii',2000,78)
-if '38' in todo: save(L('38'),'combat',2400,78)
-if '40' in todo: save(L('40')[:, :],'usaretama',2000,78)
 if 'poster' in todo: save(L('poster')[:round(2804*.625*L('poster').shape[0]/2804)],'affiche',2000,80)
 for i,n in enumerate(['32','33','34','35']):
     if n in todo:

@@ -1,0 +1,133 @@
+// « En jeu » : une scène fixe où défilent l'exploration, l'équipement et les quatre combats. Le défilement choisit le plan ; un coup de lame ouvre l'un sur l'autre.
+// Les plans sont décrits dans jeu.json (repères relevés sur les illustrations, en 2000 x 1125), dessinés par jeu-nuanceur.js.
+import plans from './jeu.json';
+import { MAX, SOMMET, FRAGMENT } from './jeu-nuanceur.js';
+import { textures } from './textures.js';
+import { titrer } from './entaille.js';
+import { base, borne, calme, souris, tactile } from './etat.js';
+
+const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
+const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
+const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1]];
+const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// coordonnées de l'illustration ramenées à 0–1, rangées pour la carte graphique
+const liste = (n, max, taille, f) => { const t = new Float32Array(max * taille); (n || []).forEach((v, i) => t.set(f(v), i * taille)); return t; };
+const boite = (v) => [v[0] / L, v[1] / H, v[2] / L, v[3] / H];
+const donnees = plans.map((p) => ({
+  uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uUi: liste(p.ui, MAX.ui, 4, boite),
+  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
+}));
+
+export function creerJeu(el, lenis) {
+  const $ = (s) => el.querySelector(s), ecran = $('.jeu-ecran'), img = $('img'), cv = $('canvas'), lieux = [...el.querySelectorAll('.lieu')], nav = $('.plans');
+  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `jeu-${plans[i].id}${petit ? '-m' : ''}`;
+  let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0;
+
+  // ── textes et repères ──
+  const traits = lieux.map((l, c) => {
+    const titre = l.querySelector('h3').textContent, li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), d = document.createElement('div'); li.style.cssText = l.style.cssText;
+    b.type = 'button'; s.textContent = titre; d.setAttribute('aria-hidden', 'true'); b.append(s, d); li.append(b); nav.append(li); titrer(l.querySelector('h3'), titre);
+    b.addEventListener('click', (e) => { aller(plans.findIndex((p) => p.chapitre === c)); if (e.detail) b.blur(); }); // à la souris, Espace reste « plan suivant »
+    return { li, b, points: plans.flatMap((p, i) => (p.chapitre === c ? [[i, d.appendChild(document.createElement('i'))]] : [])) };
+  });
+  const course = () => el.offsetHeight - el.firstElementChild.offsetHeight, haut = () => el.getBoundingClientRect().top + scrollY;
+  const position = (i) => Math.round(haut() + course() * (i + .5) / N);
+  function aller(i) { const y = position(borne(i, 0, N - 1)); if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo(0, y); }
+  function annoncer(i) {
+    vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
+    traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
+    el.classList.toggle('ouvre', plans[i - 1]?.chapitre !== p.chapitre); // le titre ne reste que sur le premier plan : ensuite, toute la place est au jeu
+    if (p.chapitre !== chapitre) { chapitre = p.chapitre; el.classList.toggle('menu', !!p.panneaux); document.documentElement.classList.toggle('en-menu', !!p.panneaux); lieux.forEach((l, c) => l.classList.toggle('la', c === chapitre)); traits.forEach((t, c) => { t.li.classList.toggle('la', c === chapitre); if (c === chapitre) t.b.setAttribute('aria-current', 'true'); else t.b.removeAttribute('aria-current'); }); }
+  }
+  // au doigt, un geste de côté passe au plan suivant
+  let doigt = null;
+  ecran.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  ecran.addEventListener('touchend', (e) => { if (!doigt) return; const x = e.changedTouches[0].clientX - doigt[0], y = e.changedTouches[0].clientY - doigt[1]; doigt = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.6) aller(vise - Math.sign(x)); }, { passive: true });
+
+  // ── carte graphique ──
+  let g = null, prog, U, texture, bruitT = null, perdu = calme; const cartes = {};
+  function monter() {
+    const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); return s; };
+    const f = sh(g.FRAGMENT_SHADER, FRAGMENT); prog = g.createProgram(); g.attachShader(prog, sh(g.VERTEX_SHADER, SOMMET)); g.attachShader(prog, f); g.linkProgram(prog);
+    if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn(g.getShaderInfoLog(f)); perdu = true; return; }
+    g.useProgram(prog); U = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = g.getUniformLocation(prog, n))) });
+    [U.uT, U.uE, U.uR, U.uBruit].forEach((l, i) => g.uniform1i(l, i)); g.bindVertexArray(g.createVertexArray()); bruitT = null; texture('bruit', true).then((t) => { bruitT = t; }).catch(() => {});
+  }
+  function preparer() {
+    if (g || perdu) return !perdu;
+    g = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!g) { perdu = true; return false; }
+    texture = textures(g); monter();
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdu = true; coupe = null; montre = -1; for (const i in cartes) delete cartes[i]; cv.classList.remove('vit'); });
+    cv.addEventListener('webglcontextrestored', () => { perdu = false; monter(); });
+    return !perdu;
+  }
+  function charger(i) {
+    if (i < 0 || i >= N || cartes[i] || !preparer()) return; const c = cartes[i] = {}, n = `jeu-${plans[i].id}`;
+    Promise.all([texture(fichier(i)), texture(`${n}-e`), texture(`${n}-r`)]).then((t) => { if (cartes[i] === c) c.t = t; else t.forEach((x) => g.deleteTexture(x)); }).catch(() => { if (cartes[i] === c) delete cartes[i]; });
+  }
+  // seuls le plan montré et ses voisins restent en mémoire : le téléphone respire
+  function ranger() {
+    for (const k in cartes) { const i = +k; if (pres && (Math.abs(i - vise) <= 1 || i === montre || i === coupe?.vers)) continue; cartes[i].t?.forEach((x) => g.deleteTexture(x)); delete cartes[i]; if (i === montre) { montre = -1; coupe = null; cv.classList.remove('vit'); } }
+    if (pres) { charger(vise); charger(vise + 1); charger(vise - 1); }
+  }
+  const pret = (i) => cartes[i]?.t && bruitT;
+
+  // cadrage : la caméra respire, encaisse les coups et, sur un écran debout, va du héros vers sa cible
+  function camera(i, T, r) {
+    const p = plans[i], d = T < PREMIER ? 99 : (T - PREMIER) % PERIODE, doucement = p.calme ? .25 : 1;
+    const elan = T < PREMIER ? doux(.05, PREMIER, T) : doux(PERIODE - 1.1, PERIODE - .1, d);
+    const va = p.calme ? .5 - .5 * Math.cos(Math.max(0, T - .8) * .62) : T < PREMIER ? doux(.1, PREMIER + .05, T) : 1 - doux(2.1, 3.4, d) + doux(PERIODE - .4, PERIODE, d);
+    const zoom = 1.06 + .11 * Math.pow(1 - borne(T / 1.5), 3) + (p.calme ? .012 * Math.sin(T * .35) : .02 * elan + .035 * Math.exp(-d * 5)), R = 16 / 9;
+    if (p.panneaux && r > 1) { // écran de menu sur un écran large : on le montre en entier, au-dessus des repères
+      const H1 = cv.clientHeight, h = H1 / (H1 - (H1 < 520 ? 74 : 132)) * (1 + .03 * Math.exp(-T * 2)), w = h * r / R, e = w < 1.02 ? 1.02 / w : 1;
+      return { d: 99, elan: 0, cadre: [.5 - w * e / 2, -.012, w * e, h * e] };
+    }
+    const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
+    const x = borne(p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
+    return { d: Math.min(d, 99), elan: elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
+  }
+  function poser(i, T, r, role, c) {
+    const p = plans[i], D = donnees[i], k = camera(i, T, r), couleur = p.lieu === 3 && p.panneaux ? [1, .7, .3] : COULEURS[p.lieu];
+    [...cartes[i].t, bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
+    for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec']) g.uniform4fv(U[n], D[n]);
+    g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact);
+    const t = (T + i * 13.7) % 600, lent2 = p.calme ? .7 : 1;
+    const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor(T / PERIODE) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
+    for (const n in F) g.uniform1f(U[n], F[n]);
+    g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);
+    const h = p.heros, m = p.impacts[0]; g.uniform4f(U.uHeros, h[0] / L, h[1] / H, h[2] / L, h[3] / H); g.uniform2f(U.uCible, m[0] / L, m[1] / H);
+    g.uniform2f(U.uCam, (Math.sin(t * .23) * .009 + souris.lx * .011) * lent2, (Math.sin(t * .31) * .005 + souris.ly * .006) * lent2);
+    g.uniform3fv(U.uEtoile, p.etoile ? [p.etoile[0] / L, p.etoile[1] / H, p.etoile[2] / H] : [0, 0, 0]); g.uniform3fv(U.uFlotte, p.flotte ? [p.flotte[0] / L, p.flotte[1] / H, p.flotte[2] / H] : [0, 0, 0]); g.uniform4fv(U.uDegats, p.degats ? boite(p.degats) : [0, 0, 0, 0]);
+    const a = c?.angle || 0; g.uniform4f(U.uCoupe, c?.x || 0, c?.y || 0, -Math.sin(a), Math.cos(a));
+    g.drawArrays(g.TRIANGLES, 0, 3);
+  }
+  function peindre(dt) {
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    if (montre < 0) { if (!pret(vise)) return; montre = vise; scene = 0; }
+    if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1 : 1.2 };
+    const D = Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), Y = Math.round(h * D); if (cv.width !== W || cv.height !== Y) { cv.width = W; cv.height = Y; }
+    g.viewport(0, 0, W, Y); const r = w / h;
+    if (coupe) {
+      const c = coupe; c.c += dt / (vise === c.vers ? c.duree : .55); // on défile vite ? la lame aussi
+      c.fil = doux(0, .24, c.c) * 1.15; c.perte = Math.pow(borne((c.c - .27) / .73), 2.3); const T = Math.max(0, (c.c - .27) * c.duree);
+      if (c.c < .12) scene += dt * (1 - c.c / .12); // l'action se fige sous la lame
+      if (c.c >= .27) poser(c.vers, T, r, 1, c);
+      if (c.c < 1) poser(montre, scene, r, 2, c); else { montre = c.vers; scene = T; coupe = null; ranger(); }
+    } else { scene += dt; poser(montre, scene, r, 0); }
+    cv.classList.add('vit');
+  }
+
+  new IntersectionObserver(([e]) => { pres = e.isIntersecting; if (vise < 0) annoncer(0); if (!perdu) ranger(); }, { rootMargin: '120% 0px' }).observe(el);
+  new IntersectionObserver(([e]) => { vu = e.isIntersecting; }).observe(el);
+  function animer(t, dt) {
+    if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
+    const i = borne(Math.floor(-el.getBoundingClientRect().top / (course() || 1) * N), 0, N - 1); if (i !== vise) { annoncer(i); if (!perdu) ranger(); }
+    if (perdu || !g) return; horloge += dt; if (tactile && !coupe && horloge - dernier < .030) return;
+    if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
+    const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);
+  }
+  const outil = { animer, etapes: () => plans.map((_, i) => position(i)) };
+  if (import.meta.env.VITE_ESSAI) window.__jeu = { N, aller, fige: false, voir(i, T, c) { if (!pret(i)) return false; const w = cv.clientWidth, h = cv.clientHeight; cv.width = w; cv.height = h; g.viewport(0, 0, w, h); if (c !== undefined) { const k = { c, angle: ANGLES[i % 6], x: 0, y: -.04, lieu: plans[i + 1].lieu, fil: doux(0, .24, c) * 1.15, perte: Math.pow(borne((c - .27) / .73), 2.3) }; if (!pret(i + 1)) return false; if (c >= .27) poser(i + 1, Math.max(0, c - .27), w / h, 1, k); poser(i, T, w / h, 2, k); } else poser(i, T, w / h, 0); cv.classList.add('vit'); return true; }, viser(i) { annoncer(i); pres = true; ranger(); }, etat: () => ({ vise, montre, coupe, qualite, cartes: Object.keys(cartes) }) };
+  return outil;
+}
