@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { etat, souris, calme, borne, base } from './etat.js';
-import { creerMonde } from './monde.js';
 import { creerFx } from './fx.js';
 import { creerFilm, ETAPES } from './film.js';
 import { creerLame } from './lame.js';
@@ -19,12 +18,15 @@ entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon
 history.scrollRestoration = 'manual';
 gsap.ticker.lagSmoothing(0);
 
-const lenis = calme ? null : new Lenis({ lerp: .11, wheelMultiplier: .9, anchors: { duration: 1.6 } });
+const lenis = calme ? null : new Lenis({ lerp: .1, wheelMultiplier: .95, anchors: { duration: 1.6 } });
 lenis?.on('scroll', ScrollTrigger.update);
 
-let monde;
-try { monde = creerMonde($('.monde')); } catch (e) { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); }
-const film = creerFilm(), fx = creerFx($('.fx'), monde || { lame: () => ({ x: 0, y: .5, pente: 0 }) });
+// le moteur 3D pèse les deux tiers du code : il arrive après la première image, la manette et le titre n'en ont pas besoin
+let monde, images = false;
+const charger3D = () => import('./monde.js').then(({ creerMonde }) => { monde = creerMonde($('.monde')); if (images) monde.chargerPlanches(); })
+  .catch((e) => { console.warn('WebGL indisponible, version illustrée.', e); document.documentElement.classList.add('sans-webgl'); });
+requestAnimationFrame(() => setTimeout(charger3D));
+const film = creerFilm(), fx = creerFx($('.fx'), { lame: () => monde?.lame() || { x: 0, y: .5, pente: 0 }, vivant: () => !!monde });
 const lame = creerLame($('.lame')), chasse = creerChasse($('.chasse')), vivant = creerVivant([...document.querySelectorAll('.arme,.finale-image')].map((v) => { const i = v.querySelector('img'); return [i, v.dataset.img || i.getAttribute('src').match(/arme-\d/)[0]]; })), ui = creerUi(lenis), jeu = creerJeu($('.jeu'), lenis), suivreRotation = creerRotation(film, lenis);
 
 addEventListener('pointermove', (e) => { souris.x = e.clientX / innerWidth * 2 - 1; souris.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
@@ -70,7 +72,7 @@ let relais = false;
 function peindreScene(t) {
   const ok = monde.prete();
   if (ok === relais) { relais = !ok; racine.classList.toggle('sans-webgl', relais); if (ok) { planche = ''; $('.scene').style.backgroundImage = ''; } }
-  if (ok) monde.rendre(t); else illustrer();
+  if (ok) monde.rendre(t); else if (etat.foret > .5) illustrer(); // la page blanche couvre encore tout : rien à illustrer
 }
 
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
@@ -79,12 +81,12 @@ function image() {
   const n = performance.now(), dt = Math.min(.05, (n - avant) / 1000), t = (n - demarre) / 1000; avant = n;
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
-  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else illustrer(); fx.dessiner(t, dt); }
+  if (filmVisible && !document.hidden) { film.peindre(t); if (monde) peindreScene(t); else if (etat.foret > .5) illustrer(); fx.dessiner(t, dt); }
   chasse.dessiner(t, dt); vivant.animer(t, dt); jeu.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
 }
 gsap.ticker.add(image);
 
 // les grandes images du duel se chargent dès que la première scène est prête
-addEventListener('load', () => { setTimeout(() => monde?.chargerPlanches(), 600); ScrollTrigger.refresh(); });
+addEventListener('load', () => { setTimeout(() => { images = true; monde?.chargerPlanches(); }, 300); ScrollTrigger.refresh(); });
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
 if (import.meta.env.DEV) window.__col = { etat, film, lenis, monde };

@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { etat, calme, base, borne, COUPE_FINALE } from './etat.js';
+import { etat, calme, tactile, base, borne, COUPE_FINALE } from './etat.js';
 import M from './manette.json';
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,10 +11,28 @@ Object.assign(etat, { manche: 0, page: 0, lames: { manette: { t: 0, a: 0 }, page
 const VOILE = 'polygon(-40% -10%, -40% -10%, -80% 110%, -80% 110%)', DEVOILE = 'polygon(-40% -10%, 150% -10%, 110% 110%, -80% 110%)';
 
 const FIN = 131.4; // durée du film, dans l'unité du montage
-export const ETAPES = [19, 54.5, 62.2, 87, 113, FIN].map((t) => t / FIN);
+
+// Rythme : combien de défilement coûte chaque temps du montage, en centièmes d'écran (grand écran ; le téléphone garde les proportions).
+// Un coup de sabre a besoin de place pour se voir, une image déjà lue n'en a plus besoin. Le total donne la hauteur de .film dans style.css.
+export const RYTHME = [
+  [2.5, 22], [6, 58],                  // la manette flotte, la lame la traverse
+  [20.6, 140], [23, 44],               // elle s'ouvre, le teasing se lit ; la page est entaillée
+  [35, 138], [42.5, 92],               // la page s'écarte, on marche jusqu'à l'arche
+  [53.9, 125], [55.4, 60], [62.6, 80], // le pitch s'écrit, reste le temps d'être lu ; les bambous montent
+  [75.4, 128], [82, 88], [93, 75],     // la haie tombe, le nom s'écrit, un temps pour le lire
+  [96.5, 58], [105, 132],              // la lame tranche le duel, les lettres se croisent
+  [108, 36], [119.5, 78],              // l'ennemi est nommé, un temps pour le lire
+  [123, 58], [130.9, 108], [FIN, 45],  // dernière coupe, le titre, et un temps pour cliquer
+];
+const TOTAL = RYTHME.reduce((s, r) => s + r[1], 0);
+export const defile = (t) => { let a = 0, y = 0; for (const [b, d] of RYTHME) { if (t <= b) return y + (t - a) / (b - a) * d; a = b; y += d; } return y; };
+export const ETAPES = [19, 54.5, 62.2, 90, 116, FIN].map((t) => defile(t) / TOTAL);
 
 export function creerFilm() {
   const film = $('.film'), scene = $('.scene'), papier = $('.page-g .papier');
+
+  // images cachées au départ : elles laissent passer la manette et le code, puis arrivent bien avant qu'on en ait besoin
+  $$('img[data-src]', scene).forEach((im) => { if (im.dataset.srcset) im.srcset = im.dataset.srcset; im.src = im.dataset.src; });
 
   // débris : ajoutés avant la copie, pour exister dans les deux moitiés de page
   const manette = $('.manette', papier);
@@ -22,6 +40,7 @@ export function creerFilm() {
   const pageD = document.createElement('div'); pageD.className = 'page page-d'; pageD.setAttribute('aria-hidden', 'true');
   const copie = papier.cloneNode(true); copie.querySelectorAll('h1').forEach((h) => { const p = document.createElement('p'); p.className = h.className; p.innerHTML = h.innerHTML; h.replaceWith(p); });
   pageD.append(copie); $('.page-g').after(pageD);
+  { const a = papier.getAnimations({ subtree: true }), b = copie.getAnimations({ subtree: true }); b.forEach((x, i) => { if (a.length === b.length) x.currentTime = a[i].currentTime || 0; else x.finish(); }); } // les deux moitiés de page jouent la même entrée
 
   // le nom : neuf lettres qui se croisent, le E central ne bouge pas
   const nom = $('.nom'); [...'AMATERASU'].forEach((l) => { const s = document.createElement('span'); s.textContent = l; s.setAttribute('aria-hidden', 'true'); nom.append(s); });
@@ -108,7 +127,16 @@ export function creerFilm() {
   /* ── montage ── */
   // le film s'achève juste avant que la section suivante, coupée en biais, ne le recouvre
   const recouvrement = () => Math.max(0, -parseFloat(getComputedStyle($('.armes')).marginTop) || 0), course = () => film.offsetHeight - scene.offsetHeight - recouvrement();
-  const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: () => `+=${course()}`, scrub: calme ? true : .85, invalidateOnRefresh: true } });
+  const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: () => `+=${course()}`, scrub: calme ? true : tactile ? .5 : .65, invalidateOnRefresh: true } });
+  // le montage est écrit dans sa propre unité ; chaque geste reçoit au passage la place que lui donne le rythme
+  for (const m of ['to', 'fromTo', 'set']) {
+    const poser = tl[m].bind(tl);
+    tl[m] = (...x) => {
+      const a = x.pop(), o = x.at(-1), d = m === 'set' ? 0 : o.duration + (o.stagger || 0) * (gsap.utils.toArray(x[0]).length - 1);
+      if (d) { const k = (defile(a + d) - defile(a)) / d; o.duration *= k; if (o.stagger) o.stagger *= k; }
+      return poser(...x, defile(a));
+    };
+  }
   const e = etat, L = e.lames, D = (cible, a, b, vars) => tl.fromTo(cible, vars.de, { ...vars.a, ease: vars.ease || 'none', duration: b - a, immediateRender: false }, a);
   const v = (o, cle, a, b, de, vers, ease) => D(o, a, b, { de: { [cle]: de }, a: { [cle]: vers }, ease });
 

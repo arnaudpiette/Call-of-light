@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://calloflight.arnaudpiette.com/sitemap.xml

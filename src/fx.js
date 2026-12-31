@@ -1,5 +1,5 @@
 import { ENTAILLE, etat, borne, cadre, calme } from './etat.js';
-import { PLANCHES, pointImpact } from './monde.js';
+import { PLANCHES, pointImpact } from './planches.js';
 
 // Images de lumière calculées une seule fois : aucun bord net, aucun coût par image.
 const memoire = {};
@@ -89,7 +89,7 @@ export function creerFx(canvas, monde) {
     if (s.eclairs > .01 || s.contact > .01) {
       const i = pointImpact(W / H), x = i.x * W, y = i.y * H;
       if (!calme && t - tImpact > .09) { tImpact = t; const sg = Math.random() < .5 ? -1 : 1; if (Math.random() < .7) gerbe(x, y, 5 * i.e, sg, -.35, i.croix && sg < 0 ? '#ffb46a' : '#cfa8ff', .75, .62); }
-      if (!monde.rendre) { // sans WebGL : une simple lueur
+      if (!monde.vivant()) { // sans WebGL : une simple lueur
         const r = Math.min(W, H) * .4, gr = c.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, 'rgba(255,240,255,.8)'); gr.addColorStop(.05, 'rgba(214,170,255,.45)'); gr.addColorStop(.25, 'rgba(140,70,255,.14)'); gr.addColorStop(1, 'rgba(90,40,200,0)');
         c.globalAlpha = i.e; c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2);

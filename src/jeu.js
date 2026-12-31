@@ -36,8 +36,10 @@ export function creerJeu(el, lenis) {
     return { li, b, points: plans.flatMap((p, i) => (p.chapitre === c ? [[i, d.appendChild(document.createElement('i'))]] : [])) };
   });
   const course = () => el.offsetHeight - el.firstElementChild.offsetHeight, haut = () => el.getBoundingClientRect().top + scrollY;
-  const position = (i) => Math.round(haut() + course() * (i + .5) / N);
-  function aller(i) { const y = position(borne(i, 0, N - 1)); if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo(0, y); }
+  // le premier plan d'un chapitre porte un titre à lire : il reste plus longtemps que les suivants (même compte dans la hauteur de .jeu, style.css)
+  const bornes = [0]; plans.forEach((p, i) => bornes.push(bornes[i] + (plans[i - 1]?.chapitre === p.chapitre ? 58 : 80))); const TOUT = bornes[N];
+  const position = (i) => Math.round(haut() + course() * (bornes[i] + bornes[i + 1]) / 2 / TOUT);
+  function aller(i) { const y = position(borne(i, 0, N - 1)); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
     vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
@@ -114,11 +116,11 @@ export function creerJeu(el, lenis) {
   function peindre(dt) {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     if (montre < 0) { if (!pret(vise)) return; montre = vise; scene = 0; }
-    if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1 : 1.2 };
+    if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1.15 : 1.4 };
     const D = Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), Y = Math.round(h * D); if (cv.width !== W || cv.height !== Y) { cv.width = W; cv.height = Y; }
     g.viewport(0, 0, W, Y); const r = w / h;
     if (coupe) {
-      const c = coupe; c.c += dt / (vise === c.vers ? c.duree : .55); // on défile vite ? la lame aussi
+      const c = coupe; c.c += dt / (vise === c.vers ? c.duree : .6); // on défile vite ? la lame aussi
       c.fil = doux(0, .24, c.c) * 1.15; c.perte = Math.pow(borne((c.c - .27) / .73), 2.3); const T = Math.max(0, (c.c - .27) * c.duree);
       if (c.c < .12) scene += dt * (1 - c.c / .12); // l'action se fige sous la lame
       if (c.c >= .27) poser(c.vers, T, r, 1, c);
@@ -128,11 +130,11 @@ export function creerJeu(el, lenis) {
     cv.classList.add('vit');
   }
 
-  new IntersectionObserver(([e]) => { pres = e.isIntersecting; if (vise < 0) annoncer(0); if (!perdu) ranger(); }, { rootMargin: '120% 0px' }).observe(el);
+  new IntersectionObserver(([e]) => { pres = e.isIntersecting; if (pres && vise < 0) annoncer(0); if (!perdu) ranger(); }, { rootMargin: '120% 0px' }).observe(el);
   new IntersectionObserver(([e]) => { vu = e.isIntersecting; }).observe(el);
   function animer(t, dt) {
     if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
-    const i = borne(Math.floor(-el.getBoundingClientRect().top / (course() || 1) * N), 0, N - 1); if (i !== vise) { annoncer(i); if (!perdu) ranger(); }
+    const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; if (i !== vise) { annoncer(i); if (!perdu) ranger(); }
     if (perdu || !g) return; horloge += dt; if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);

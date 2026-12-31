@@ -3,25 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Call of Light, le jeu PC qui tranche l’obscurité</title>
+<title>Call of Light, le jeu PC de samouraï qui tranche l’obscurité</title>
+<meta name="description" content="Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible maintenant.">
 <meta name="claude:search" content="Page de lancement du jeu vidéo PC Call of Light. Une introduction au défilement où tout se fait trancher par la lumière : manette coupée en deux, forêt de bambous, torii vert, duel entre Amaterasu et son double Usaretama. On y choisit une arme, on traverse le jeu en plein écran (exploration, équipement, combats animés), on joue à un mini-jeu de sabre. Style samouraï sombre, or et violet.">
-<meta name="description" content="Toute lumière a disparu. Amaterasu avance dans un monde où règnent les monstres. Call of Light, disponible maintenant sur PC.">
+<link rel="canonical" href="https://calloflight.arnaudpiette.com/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Arnaud Piette">
 <meta name="theme-color" content="#ecebf3">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Call of Light">
+<meta property="og:url" content="https://calloflight.arnaudpiette.com/">
 <meta property="og:title" content="Call of Light. Allumez votre PC. Tranchez l’obscurité.">
 <meta property="og:description" content="Toute lumière a disparu. Il en reste une, entre vos mains. Disponible maintenant sur PC.">
-<meta property="og:image" content="./partage.jpg">
+<meta property="og:image" content="https://calloflight.arnaudpiette.com/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call of Light">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://calloflight.arnaudpiette.com/#site","url":"https://calloflight.arnaudpiette.com/","name":"Call of Light","inLanguage":"fr-FR"},{"@type":"VideoGame","@id":"https://calloflight.arnaudpiette.com/#jeu","name":"Call of Light","url":"https://calloflight.arnaudpiette.com/","description":"Jeu d’action au sabre sur PC. Incarnez le samouraï Amaterasu, fouillez un Japon sans lumière, affrontez yōkai et boss avec quatre armes. Disponible maintenant.","inLanguage":"fr-FR","image":"https://calloflight.arnaudpiette.com/partage.jpg","genre":["Action","Aventure","Dark fantasy japonaise"],"gamePlatform":"PC","applicationCategory":"Game","operatingSystem":"Windows 10, Windows 11","playMode":"SinglePlayer","processorRequirements":"Intel Core i5-8400 ou AMD Ryzen 5 2600","memoryRequirements":"8 Go","storageRequirements":"40 Go","character":[{"@type":"Person","name":"Amaterasu"},{"@type":"Person","name":"Usaretama"}],"author":{"@type":"Person","@id":"https://arnaudpiette.com/#arnaud","name":"Arnaud Piette","url":"https://arnaudpiette.com/"}}]}</script>
 <link rel="icon" href="./favicon.png" type="image/png">
-<link rel="preload" as="image" href="./img/manette.webp">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preload" as="image" href="./img/manette.webp" fetchpriority="high">
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
 <a class="evite" href="#armes">Passer l’introduction</a>
 
 <header class="tete">
-  <a class="tete-logo" href="#debut" aria-label="Call of Light, retour au début"><img src="./img/logo.webp" alt="" width="1200" height="792"></a>
+  <a class="tete-logo" href="#debut" aria-label="Call of Light, retour au début"><img src="./img/logo-p.webp" alt="" width="480" height="317" fetchpriority="low"></a>
   <div class="tete-actions">
     <a class="bouton bouton-petit" data-boutique href="#jouer"><span>Jouer maintenant</span></a>
   </div>
@@ -50,7 +60,7 @@
       </div>
 
       <div class="titre">
-        <img src="./img/logo.webp" alt="Call of Light" width="1200" height="792">
+        <img data-src="./img/logo-m.webp" data-srcset="./img/logo-p.webp 480w, ./img/logo-m.webp 900w, ./img/logo.webp 1200w" sizes="(max-aspect-ratio: 1/1) 84vw, 43vw" alt="Call of Light" width="1200" height="792" fetchpriority="low">
         <p class="accroche">Allumez votre PC.<br>Tranchez l’obscurité.</p>
         <a class="bouton" data-boutique href="#jouer"><span>Jouer maintenant</span></a>
       </div>
@@ -60,8 +70,8 @@
         <div class="moitie moitie-d" aria-hidden="true"><p class="mots"><span>Call of</span> <span>Light</span></p></div>
         <div class="manette">
           <div class="manette-ombre"></div>
-          <img class="m-g" src="./img/manette-g.webp" alt="">
-          <img class="m-d" src="./img/manette-d.webp" alt="">
+          <img class="m-g" data-src="./img/manette-g.webp" alt="">
+          <img class="m-d" data-src="./img/manette-d.webp" alt="">
           <img class="m-entiere" src="./img/manette.webp" alt="Une manette noire dont les boutons portent les lettres Z, Q, S et D" width="1408" height="960">
         </div>
         <p class="teaser"><span><b>Toute lumière</b></span> <span><b>a disparu.</b></span> <span><b>Il en reste une,</b></span> <span><b>entre vos mains.</b></span></p>
@@ -190,7 +200,7 @@
 <dialog class="lancement" aria-label="Lancement du jeu">
   <div class="lancement-moitie lm-g"></div><div class="lancement-moitie lm-d"></div>
   <div class="lancement-corps">
-    <img src="./img/logo.webp" alt="Call of Light" width="1200" height="792">
+    <img src="./img/logo-m.webp" alt="Call of Light" width="900" height="594" loading="lazy">
     <div class="barre"><i></i></div>
     <p class="etape" role="status"></p>
     <button type="button" class="bouton" data-ferme><span>Revenir au salon</span></button>
