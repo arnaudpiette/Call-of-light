@@ -52,7 +52,7 @@ void main(){
   if(uDegats.z>0.){vec2 c=(uDegats.xy+uDegats.zw)*.5,e=abs(u-c)/((uDegats.zw-uDegats.xy)*.5);float k=1.-smoothstep(1.,1.7,max(e.x,e.y)),z=1.+.42*exp(-uDepuis*5.)*cos(uDepuis*13.)+.02*sin(t*3.);pd=mix(u,c+(u-c)/z,k);}
   // relief : le décor glisse selon sa distance, puis chaque corps bouge
   float sujet;vec2 dep=bouge(pd,sujet)*(1.-ui),p=pd;for(int i=0;i<3;i++)p=pd+uCam*(textureLod(uR,vec2(p.x,1.-p.y),0.).r-.35);p-=dep;
-  p=clamp(p,0.,1.);vec2 hors=max(max(-u,u-1.),0.)*A;float loin=length(hors);
+  p=uPanneau>.5?clamp(p,0.,1.):1.-abs(1.-abs(p));vec2 hors=max(max(-u,u-1.),0.)*A;float loin=length(hors);
   float prof=textureLod(uR,vec2(p.x,1.-p.y),0.).r,lo=niveau(uT,uCadre.w)+smoothstep(0.,.10,loin)*6.;
   if(uEau>0.){float w=uEau*(1.-sujet)*(1.-ui)*smoothstep(.12,.3,u.y)*(1.-smoothstep(.62,.8,prof));for(int i=0;i<${MAX.sec};i++){vec4 m=uSec[i];if(m.z<=0.)break;w*=smoothstep(.9,1.15,length((u-m.xy)/m.zw));}vec2 z=nappe(u*A*vec2(1.6,4.)+vec2(t*.03,-t*.05)).rg-.5;p+=(z*vec2(.010,.004)+vec2(sin(u.y*210.-t*3.+z.x*18.)*.0010,0.))*w;}
   vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k;vec2 q=u*A;

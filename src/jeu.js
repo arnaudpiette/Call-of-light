@@ -87,6 +87,10 @@ export function creerJeu(el, lenis) {
       const H1 = cv.clientHeight, h = H1 / (H1 - (H1 < 520 ? 74 : 132)) * (1 + .03 * Math.exp(-T * 2)), w = h * r / R, e = w < 1.02 ? 1.02 / w : 1;
       return { d: 99, elan: 0, cadre: [.5 - w * e / 2, -.012, w * e, h * e] };
     }
+    if (p.entier && r > 1 && r < R) { // écran un peu moins large que l'image : on la garde entière, le bas passe sous les repères
+      const h = Math.min(R / r, 1.2) / zoom, w = h * r / R;
+      return { d: 99, elan: 0, cadre: [borne(.6 - w / 2, 0, Math.max(0, 1 - w)), 0, w, h] };
+    }
     const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
     const x = borne(p.entier && r > 1 ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
     return { d: Math.min(d, 99), elan: elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
