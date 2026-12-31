@@ -201,6 +201,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .vivante{opacity:0;pointer-events:none}.vivante.vit{opacity:1}
 /* ───── en jeu : une scène fixe, chaque coup de lame ouvre l'image sur la suivante ───── */
 .jeu{position:relative;height:calc(100lvh + 1256vh);background:var(--encre)}
+@media (pointer:coarse){.jeu{height:calc(100lvh + 2040vh)}}
 .jeu-fixe{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}
 .jeu-ecran{position:absolute;inset:0;touch-action:pan-y}
 .jeu-ecran img,.jeu-ecran canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

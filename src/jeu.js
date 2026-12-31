@@ -6,6 +6,7 @@ import { textures } from './textures.js';
 import { titrer } from './entaille.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
+const TENUE = 1500; // millisecondes
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
@@ -36,10 +37,13 @@ export function creerJeu(el, lenis) {
     return { li, b, points: plans.flatMap((p, i) => (p.chapitre === c ? [[i, d.appendChild(document.createElement('i'))]] : [])) };
   });
   const course = () => el.offsetHeight - el.firstElementChild.offsetHeight, haut = () => el.getBoundingClientRect().top + scrollY;
-  // le premier plan d'un chapitre porte un titre à lire : il reste plus longtemps que les suivants (même compte dans la hauteur de .jeu, style.css)
-  const bornes = [0]; plans.forEach((p, i) => bornes.push(bornes[i] + (plans[i - 1]?.chapitre === p.chapitre ? 58 : 80))); const TOUT = bornes[N];
+  // le premier plan d'un chapitre porte un titre à lire : il reste plus longtemps que les suivants (même compte dans la hauteur de .jeu, style.css).
+  // Au doigt, un geste porte loin : chaque plan demande à peu près un geste entier
+  const bornes = [0]; plans.forEach((p, i) => bornes.push(bornes[i] + (plans[i - 1]?.chapitre === p.chapitre ? (tactile ? 100 : 58) : tactile ? 120 : 80))); const TOUT = bornes[N];
   const position = (i) => Math.round(haut() + course() * (bornes[i] + bornes[i + 1]) / 2 / TOUT);
-  function aller(i) { const y = position(borne(i, 0, N - 1)); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
+  const changer = (i) => { depuis = performance.now(); annoncer(i); if (!perdu) ranger(); };
+  let direct = -1, limite = 0, depuis = -9e3; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
+  function aller(i) { i = borne(i, 0, N - 1); direct = i; limite = performance.now() + 2000; if (i !== vise) changer(i); const y = position(i); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
     vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt;
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
@@ -134,7 +138,10 @@ export function creerJeu(el, lenis) {
   new IntersectionObserver(([e]) => { vu = e.isIntersecting; }).observe(el);
   function animer(t, dt) {
     if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
-    const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; if (i !== vise) { annoncer(i); if (!perdu) ranger(); }
+    const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; 
+    if (i === direct || performance.now() > limite) direct = -1;
+    // au doigt, un plan affiché reste au moins le temps d'être vu ; si l'élan continue, on passe ensuite directement à celui où l'on s'arrête
+    if (i !== vise && direct < 0 && (!tactile || performance.now() - depuis > TENUE)) changer(i);
     if (perdu || !g) return; horloge += dt; if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);
