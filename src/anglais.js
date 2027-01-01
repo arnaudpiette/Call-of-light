@@ -10,7 +10,7 @@ export default [
   [`<meta property="og:url" content="${SITE}">`, `<meta property="og:url" content="${SITE}en/">`],
   ['Call of Light. Allumez votre PC. Tranchez l’obscurité.', 'Call of Light. Power on your PC. Cut through the dark.'],
   ['Toute lumière a disparu. Il en reste une, entre vos mains. Disponible en 2027 sur PC.', 'All light is gone. One remains, in your hands. Coming to PC in 2027.'],
-  [`${SITE}partage.jpg`, `${SITE}partage-en.jpg`],
+  ['Affiche de Call of Light : Amaterasu, sabre en feu, devant un torii embrasé sous l’éclipse', 'Call of Light poster: Amaterasu, blade on fire, before a blazing torii under the eclipse'],
   ['content="fr_FR"', 'content="en_US"'],
   [`"url":"${SITE}","name":"Call of Light","inLanguage":"fr-FR"`, `"url":"${SITE}en/","name":"Call of Light","inLanguage":"en"`],
   [`"name":"Call of Light","url":"${SITE}"`, `"name":"Call of Light","url":"${SITE}en/"`],
@@ -73,8 +73,8 @@ export default [
   ['Sortie de Call of Light', 'Call of Light release'], ['Amaterasu, sabre en feu, devant un torii embrasé. Autour, les yeux des monstres brillent dans la fumée. Au premier plan, le logo Call of Light.', 'Amaterasu, sword ablaze, in front of a burning torii. All around, monsters’ eyes glow in the smoke. In the foreground, the Call of Light logo.'],
   ['Conception, Histoire/nom, direction artistique, UX/UI, dev web : ', 'Concept, story/name, art direction, UX/UI, web dev: '], ['<a href="./en/" hreflang="en" lang="en">English version</a>', '<a href="./" hreflang="fr" lang="fr">Version française</a>'],
   // fenêtre
-  ['<h2 id="t-sortie">Disponible en 2027</h2>', '<h2 id="t-sortie">Coming in 2027</h2>'], ['Laissez votre adresse e‑mail : un seul message, le jour où la lumière revient.', 'Leave your email address: one single message, the day the light returns.'],
+  ['<h2 id="t-sortie">Disponible en 2027</h2>', '<h2 id="t-sortie">Coming in 2027</h2>'], ['Laissez votre adresse e‑mail : une confirmation tout de suite, puis un seul message, le jour où la lumière revient.', 'Leave your email address: a confirmation right away, then one single message, the day the light returns.'],
   ['Votre adresse e‑mail', 'Your email address'], ['vous@exemple.fr', 'you@example.com'], ['<span>M’avertir</span>', '<span>Notify me</span>'],
-  ['Call of Light est un projet fictif d’Arnaud Piette. Votre adresse ne sert qu’à annoncer une éventuelle sortie. Elle n’est ni partagée ni revendue. Pour la faire effacer : ', 'Call of Light is a fictional project by Arnaud Piette. Your address is only used to announce a possible release. It is never shared or sold. To have it deleted: '],
+  ['Call of Light est un projet fictif d’Arnaud Piette. Votre adresse ne sert qu’à confirmer l’inscription et à annoncer une éventuelle sortie. Elle n’est ni vendue ni utilisée pour autre chose ; les e‑mails partent par le service Resend. Pour la faire effacer : le lien de l’e‑mail, ou ', 'Call of Light is a fictional project by Arnaud Piette. Your address is only used to confirm your sign-up and to announce a possible release. It is never sold or used for anything else; emails are sent through the Resend service. To have it deleted: the link in the email, or '],
   ['Jouer au mini-jeu en attendant', 'Play the mini-game while you wait'], ['>Fermer<', '>Close<'],
 ];
