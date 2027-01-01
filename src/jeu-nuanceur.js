@@ -1,7 +1,7 @@
 // Dessin d'une scène de jeu : un seul passage par image. Repère : u = position dans l'illustration (0–1, origine en haut à gauche).
 import { bruit, vie } from './glsl.js';
 
-export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5, courants: 7 };
+export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5, courants: 7, fleches: 13 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // cadres de l’interface et mouvements des corps : communs au dessin complet et au dessin léger (jeu-leger.js)
 export const BOUGE = `vec2 cadreUi(vec2 u){vec2 m=vec2(0.);for(int i=0;i<${MAX.ui};i++){vec4 r=uUi[i];if(r.z<=0.)break;vec2 d=max(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5,0.)*A;float l=length(d);m=max(m,1.-vec2(smoothstep(.002,.022,l),smoothstep(-.001,.005,l)));}return m;} // x : large et doux, pour les mouvements ; y : au ras du cadre, pour la lumière
@@ -26,6 +26,19 @@ vec2 bouge(vec2 u,out float sujet){
   if(uEtoile.z>0.){vec2 d=(u-uEtoile.xy)*A;float l=length(d)/uEtoile.z;if(l<1.5){float an=(sin(t*2.3)*.07+sin(t*7.1)*.02+recul*.5*sin(uDepuis*26.))*(1.-smoothstep(.85,1.5,l));o+=vec2(-d.y,d.x)*an;}}
   return o/A;}
 `;
+// flèches en plein vol : leur image est effacée du décor (uH : décor repeint ; sa transparence donne la silhouette), puis chacune est redessinée plus loin sur son axe, jusqu'à sa cible
+export const VOLEE = `uniform vec4 uVol,uFleche[${MAX.fleches}],uFlecheF[${MAX.fleches}];uniform vec3 uFlecheE[${MAX.fleches}]; // uVol : cadre de uH ; uFlecheF : demi-largeur, avance, présence, avance à l'arrivée ; uFlecheE : éclat de l'impact, force du faisceau, point de départ
+vec4 enVol(vec2 p){vec2 z=(p-uVol.xy)/(uVol.zw-uVol.xy);return z.x<0.||z.x>1.||z.y<0.||z.y>1.?vec4(0.):textureLod(uH,vec2(z.x,1.-z.y),0.);}
+vec3 voler(vec2 p,vec3 k,float lo){vec4 d=enVol(p);k=mix(k,d.rgb,smoothstep(.05,.2,d.a));
+  for(int i=0;i<${MAX.fleches};i++){vec4 f=uFlecheF[i];if(f.x<=0.)break;vec2 a=uFleche[i].xy*A,b=uFleche[i].zw*A-a,x=p*A-a;float L=length(b);b/=L;float h=dot(x,b),n=dot(x,vec2(-b.y,b.x));vec3 e=uFlecheE[i];
+    if(e.x>.01){vec2 c=x-b*(L+f.w);float r=dot(c,c);k+=(vec3(1.,.22,.14)*exp(-r*900.)*.6+vec3(1.,.8,.7)*exp(-r*9000.))*e.x*(1.-k);}
+    // le faisceau : un cœur clair, des filaments qui ondulent et se défont en s'éloignant de la flèche
+    float z=min(f.y,f.w)+L*.55-h,d=z/(f.w+L*.55-e.z);if(e.y>.01&&z>-.01&&d<1.&&abs(n)<.07){float l=f.x*(.30+.5*d),s=uT0*1.7+float(i)*.37,o=(nappe(vec2(h*1.3-s,s*.21)).r-.5)*.05*d,fl=nappe(vec2(h*.9-s*1.6,n*9.+float(i)*.31)).g,g=abs(n-o)/l,m=e.y*smoothstep(-.01,.03,z)*(1.-d)*(1.-d*.4);
+      k+=(vec3(1.,.10,.05)*exp(-g*1.15)*(.35+1.5*fl*fl)+vec3(1.,.42,.26)*exp(-g*g*7.)*(.35+fl)+vec3(1.,.86,.78)*exp(-g*g*60.)*.9*(1.-d))*m*(1.-k*.8);}
+    if(f.z<=0.||h<f.y||h>f.y+L+.006||abs(n)>f.x)continue;vec2 s=p-b*f.y/A;
+    k=mix(k,textureLod(uT,vec2(s.x,1.-s.y),lo).rgb*1.3,clamp((enVol(s).a-.27)/.7,0.,1.)*f.z*smoothstep(.005,-.005,h-L-f.w));} // arrivée, elle s'enfonce dans sa cible
+  return k;}
+`;
 export const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
 #define texture2D texture
@@ -40,7 +53,7 @@ uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : c
 ${bruit}${vie}
 const float ASP=16./9.;const vec2 A=vec2(ASP,1.);
 float lueur(vec2 d,float k){return exp(-dot(d,d)*k);}
-${BOUGE}float eclairs(vec2 q,vec4 s,float t,float g){ // un arc électrique qui change de chemin plusieurs fois par seconde
+${BOUGE}${VOLEE}float eclairs(vec2 q,vec4 s,float t,float g){ // un arc électrique qui change de chemin plusieurs fois par seconde
   vec2 a=s.xy*A,b=s.zw*A-a;float L=length(b);b/=L;vec2 x=q-a;float h=dot(x,b)/L,n=dot(x,vec2(-b.y,b.x));if(h<-.03||h>1.03||abs(n)>.12)return 0.;
   float r=0.;for(int k=0;k<2;k++){float c=t*(9.+4.*float(k))+g*3.7+float(k)*.5,id=floor(c),f=1.-fract(c);
     float z=(nappe(vec2(h*L*.95+id*.37,id*.61+g*.2)).r-.5)*.13+(nappe(vec2(h*L*4.+id*.23,id*.41)).g-.5)*.035;z*=smoothstep(0.,.12,h)*smoothstep(1.,.88,h);
@@ -59,7 +72,7 @@ void main(){
   p=uPanneau>.5?clamp(p,0.,1.):1.-abs(1.-abs(p));vec2 hors=max(max(-u,u-1.),0.)*A;float loin=length(hors);
   float prof=textureLod(uR,vec2(p.x,1.-p.y),0.).r,lo=niveau(uT,uCadre.w)+smoothstep(0.,.10,loin)*6.;
   if(uEau>0.){float w=uEau*(1.-sujet)*(1.-ui)*smoothstep(.12,.3,u.y)*(1.-smoothstep(.62,.8,prof));for(int i=0;i<${MAX.sec};i++){vec4 m=uSec[i];if(m.z<=0.)break;w*=smoothstep(.9,1.15,length((u-m.xy)/m.zw));}vec2 z=nappe(u*A*vec2(1.6,4.)+vec2(t*.03,-t*.05)).rg-.5;p+=(z*vec2(.010,.004)+vec2(sin(u.y*210.-t*3.+z.x*18.)*.0010,0.))*w;}
-  vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k,nue=k;vec2 q=u*A;
+  vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k,nue=k;vec2 q=u*A;if(uVol.z>0.){k=voler(p,k,lo);brut=k;nue=k;}
   // le torrent : deux copies de l'eau se relaient et descendent le courant ; seul ce qui a la couleur de l'eau bouge, pas les rochers
   if(uCourantL[0]>0.){vec2 dir=vec2(0.);float w=0.;for(int i=0;i<${MAX.courants};i++){float l=uCourantL[i];if(l<=0.)break;vec2 a=uCourant[i].xy*A,b=uCourant[i].zw*A-a;float h=clamp(dot(q-a,b)/dot(b,b),0.,1.),m=1.-smoothstep(.55,1.,length(q-a-b*h)/l);dir+=normalize(b)*m;w=max(w,m);}
     if(w>.001){vec3 z=textureLod(uT,vec2(p.x,1.-p.y),lo+1.5).rgb;w*=smoothstep(.02,.09,z.b-z.r)*(1.-ui);dir=normalize(dir+1e-5)/A*.034;float ph=t*.85+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5),pa=1.-abs(2.*a-1.);

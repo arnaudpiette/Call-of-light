@@ -16,6 +16,7 @@ def faire(s):
         k=im.width/2000; z=im.crop([round(v*k) for v in (1766,12,1994,242)]).resize((304,307),Image.LANCZOS); yy,xx=np.mgrid[0:307,0:304]; r=np.hypot(xx-150,yy-154); al=np.clip((146-r)/3,0,1)
         for cx,cy in ((150,17),(150,294)): al=np.maximum(al,np.clip((17-np.hypot(xx-cx,yy-cy))/4,0,1))
         z.putalpha(Image.fromarray((al*255).astype('uint8'))); z.save(f'{N}-c.webp',quality=86,method=6)
+    vide=f'{D}/vide-{n}.png'; im=Image.open(vide).convert('RGB') if os.path.exists(vide) else im # flèches en vol : ni énergie ni relief à leur place d'origine
     c=np.asarray(im.resize((W,H),Image.LANCZOS)).astype(float)/255; r,g,b=c[...,0],c[...,1],c[...,2]; m=c.max(2); q=m-c.min(2)
     ui=np.zeros((H,W),bool); lampes=ui.copy()
     for k in s['ui']+([s['degats']] if s['degats'] else []): ui|=boite(k,6)
@@ -25,7 +26,7 @@ def faire(s):
     rouge=(r>.62)&(r-g>.42)&(b<.45)&(g<.42)&~ui&~lampes; l,k=label(rouge); taille=somme(rouge,l,range(k+1)); petits=(taille<90)&(taille>0); petits[0]=False
     proche=np.zeros((H,W),bool)
     for a in ([] if s.get('regards') else s['monstres']): proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
-    if s["chapitre"]==7 or n=='03': proche|=(Y<470)
+    if s["chapitre"]==9 or n=='03': proche|=(Y<470)
     for k in s.get('regards',[]): proche|=boite(k)
     # un œil n'est pas une braise : on écarte ce qui touche une zone orange
     orange=G(((r>.75)&(g>.45)&(b<.4)&~ui).astype(float),5)
@@ -42,7 +43,7 @@ def faire(s):
         for cx,cy,rx,ry in s['cercles']: p=np.hypot((X-cx)/rx,(Y-cy)/ry); ou=np.maximum(ou,ss(.74,.84,p)*(1-ss(1.04,1.1,p))*.8)
         for k in s['blanc']: ou=np.maximum(ou,G(boite(k).astype(float),8))
         blanc=np.maximum(ss(.55,.8,m)*fin,ss(.86,.96,m))*ou
-    hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu),4:blanc}[s['lieu']],sang)
+    hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu),4:blanc,5:ss(.5,.8,r)*ss(.34,.56,r-np.maximum(g,b))}[s['lieu']],sang)
     for k in s.get('violet',[]): hot=np.maximum(hot,viol*boite(k)) # cercle violet posé dans une scène de feu
     if s.get('panneaux'): # menu : les armes brûlent dans leur cadre, les textes restent nets
         hot=np.maximum(hot,np.maximum(bleu*(q>.3),vert)); ui_=np.zeros((H,W))
