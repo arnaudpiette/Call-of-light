@@ -14,12 +14,12 @@ const plans = tous.filter((p) => !p.hors); // « hors » dans jeu.json : scène 
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1], [.5, .62, .85], [1, .2, .14]];
-const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 3], 6: [4, 3], 7: [4, 0], 8: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
-// les flèches repartent en volées : trois par coup, et celles qui visent le boss arrivent avec lui
-const VOLEE = PERIODE / 3, VITESSE = 650;
+const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 2], 6: [4, 3], 7: [4, 3], 8: [4, 0], 9: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
+// les flèches repartent en volées : quatre par coup, et celles qui visent le boss arrivent avec lui. Le faisceau qui les suit s'éteint après l'impact
+const VOLEE = PERIODE / 4, VITESSE = 1500;
 function volee(p, t) {
-  const F = new Float32Array(MAX.fleches * 4), E = new Float32Array(MAX.fleches);
-  (p.fleches || []).forEach(([x0, y0, x1, y1, l, de, a, ph], i) => { const arrive = (a - de) / VITESSE, s = (((t + arrive + ph * VOLEE) % VOLEE) + VOLEE) % VOLEE, loin = de + s * VITESSE, L = Math.hypot(x1 - x0, y1 - y0); F.set([l / H, loin / H, loin > a + L ? 0 : borne(s / .12), a / H], i * 4); E[i] = s < arrive ? 0 : Math.exp((arrive - s) * 7); });
+  const F = new Float32Array(MAX.fleches * 4), E = new Float32Array(MAX.fleches * 3);
+  (p.fleches || []).forEach(([x0, y0, x1, y1, l, de, a, ph], i) => { const arrive = (a - de) / VITESSE, s = (((t + arrive + ph * VOLEE) % VOLEE) + VOLEE) % VOLEE, loin = de + s * VITESSE, L = Math.hypot(x1 - x0, y1 - y0); F.set([l / H, loin / H, loin > a + L ? 0 : borne(s / .05), a / H], i * 4); E.set(s < arrive ? [0, borne(s / .06), de / H] : [Math.exp((arrive - s) * 8), Math.exp((arrive - s) * 5.5), de / H], i * 3); });
   return [F, E];
 }
 const cadence = (p) => p.rythme || PERIODE;
@@ -171,7 +171,7 @@ export function creerJeu(el, lenis) {
     for (const n in F) g.uniform1f(U[n], F[n]);
     g.uniform1fv(U.uMonstreF, D.uMonstreF); g.uniform1fv(U.uCourantL, D.uCourantL);
     g.uniform3fv(U.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07]));
-    g.uniform4fv(U.uVol, p.vol ? boite(p.vol) : [0, 0, 0, 0]); { const [F, E] = volee(p, T - PREMIER); g.uniform4fv(U.uFleche, D.uFleche); g.uniform4fv(U.uFlecheF, F); g.uniform1fv(U.uFlecheE, E); }
+    g.uniform4fv(U.uVol, p.vol ? boite(p.vol) : [0, 0, 0, 0]); { const [F, E] = volee(p, T - PREMIER); g.uniform4fv(U.uFleche, D.uFleche); g.uniform4fv(U.uFlecheF, F); g.uniform3fv(U.uFlecheE, E); }
     // le marteau monte lentement et retombe d'un coup, juste avant les étincelles
     const M = p.marteau, C = cadence(p); g.uniform4fv(U.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform1f(U.uLeve, !M ? 0 : T < PREMIER ? doux(0, PREMIER * .7, T) * (1 - doux(PREMIER - .1, PREMIER, T)) : doux(.12 * C, .74 * C, k.d) * (1 - doux(C - .1, C, k.d)));
     g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);

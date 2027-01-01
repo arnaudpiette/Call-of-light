@@ -224,8 +224,8 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 
 .vivante{opacity:0;pointer-events:none}.vivante.vit{opacity:1}
 /* ───── en jeu : une scène fixe, chaque coup de lame ouvre l'image sur la suivante ───── */
-.jeu{position:relative;height:calc(100lvh + 1126vh);background:var(--encre)}
-@media (pointer:coarse){.jeu{height:calc(100lvh + 1780vh)}}
+.jeu{position:relative;height:calc(100lvh + 1206vh);background:var(--encre)}
+@media (pointer:coarse){.jeu{height:calc(100lvh + 1900vh)}}
 .jeu-fixe{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}
 .jeu-ecran{position:absolute;inset:0;touch-action:pan-y pinch-zoom}.jeu.prend .jeu-fixe,.jeu.prend .jeu-ecran{touch-action:pinch-zoom}
 .jeu-ecran img,.jeu-ecran canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -252,7 +252,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .arsenal .main::before{border-color:#f3d38b;filter:brightness(calc(1.05 + .6*var(--coup,0)));box-shadow:inset 0 0 0 1px #2a1c0d,0 0 calc(10px + 24px*var(--coup,0)) color-mix(in srgb,var(--c) calc(50% + 45%*var(--coup,0)),transparent)}
 .arsenal b{position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);min-width:1.7em;text-align:center;font:700 .74rem/1.55 var(--texte,inherit);color:#f6dfb0;background:#120c08;border:1.5px solid #a98348;border-radius:3px;opacity:0;transition:opacity .3s}
 .arsenal .la b{opacity:1}
-.plans{list-style:none;padding:0;position:absolute;left:var(--marge);right:var(--marge);bottom:calc(70px + env(safe-area-inset-bottom,0px) + var(--bas));display:grid;grid-template-columns:4.4fr 1.9fr 2.4fr 1.6fr 1.9fr 2fr 1.5fr 1.6fr 2fr;gap:16px}
+.plans{list-style:none;padding:0;position:absolute;left:var(--marge);right:var(--marge);bottom:calc(70px + env(safe-area-inset-bottom,0px) + var(--bas));display:grid;grid-template-columns:3.6fr 1.9fr 2.3fr 1.5fr 1.9fr 1.5fr 1.6fr 1.3fr 1.5fr 1.9fr;gap:16px}
 .plans button{display:block;width:100%;text-align:left;min-height:48px;font-weight:700;font-size:clamp(.82rem,1.2vw,1rem);opacity:.72;transition:opacity .3s;text-shadow:0 0 10px #07060d,0 0 3px #07060d}
 .plans button:hover,.plans .la button{opacity:1}
 .plans span{display:block;padding-bottom:9px;white-space:nowrap}
@@ -385,7 +385,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
   .lieux{top:calc(var(--seuil) + 24px);bottom:auto}.lieu{top:0;bottom:auto}
   .arsenal{--w:min(12.5vw,56px);right:auto;left:var(--marge);bottom:auto;top:calc(var(--seuil) - var(--w) - 28px)}.arsenal li.la{margin:0 calc(var(--w)*.17) 0 0}.arsenal b{font-size:.66rem}
   .lieu p{max-width:26em}
-  .plans{gap:8px;grid-template-columns:repeat(9,1fr);bottom:auto;top:calc(var(--seuil) - 42px)}.plans button{padding-top:42px;position:relative}.plans button::before{content:'';position:absolute;inset:0 -4px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:2px}.plans i{height:6px}
+  .plans{gap:8px;grid-template-columns:repeat(10,1fr);bottom:auto;top:calc(var(--seuil) - 42px)}.plans button{padding-top:42px;position:relative}.plans button::before{content:'';position:absolute;inset:0 -4px}.plans span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plans div{gap:2px}.plans i{height:6px}
   .fin-haut,.config{grid-template-columns:1fr}
   .journal{left:var(--marge);bottom:calc(74px + var(--bas))}
   table,tbody,tr,td,tbody th{display:block}thead{display:none}

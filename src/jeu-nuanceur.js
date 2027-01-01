@@ -27,13 +27,16 @@ vec2 bouge(vec2 u,out float sujet){
   return o/A;}
 `;
 // flèches en plein vol : leur image est effacée du décor (uH : décor repeint ; sa transparence donne la silhouette), puis chacune est redessinée plus loin sur son axe, jusqu'à sa cible
-export const VOLEE = `uniform vec4 uVol,uFleche[${MAX.fleches}],uFlecheF[${MAX.fleches}];uniform float uFlecheE[${MAX.fleches}]; // uVol : cadre de uH ; uFlecheF : demi-largeur, avance, présence, avance à l'arrivée ; uFlecheE : éclat de l'impact
+export const VOLEE = `uniform vec4 uVol,uFleche[${MAX.fleches}],uFlecheF[${MAX.fleches}];uniform vec3 uFlecheE[${MAX.fleches}]; // uVol : cadre de uH ; uFlecheF : demi-largeur, avance, présence, avance à l'arrivée ; uFlecheE : éclat de l'impact, force du faisceau, point de départ
 vec4 enVol(vec2 p){vec2 z=(p-uVol.xy)/(uVol.zw-uVol.xy);return z.x<0.||z.x>1.||z.y<0.||z.y>1.?vec4(0.):textureLod(uH,vec2(z.x,1.-z.y),0.);}
 vec3 voler(vec2 p,vec3 k,float lo){vec4 d=enVol(p);k=mix(k,d.rgb,smoothstep(.05,.2,d.a));
-  for(int i=0;i<${MAX.fleches};i++){vec4 f=uFlecheF[i];if(f.x<=0.)break;vec2 a=uFleche[i].xy*A,b=uFleche[i].zw*A-a,x=p*A-a;float L=length(b);b/=L;float h=dot(x,b);
-    if(uFlecheE[i]>.01){vec2 c=x-b*(L+f.w);float r=dot(c,c);k+=(vec3(1.,.22,.14)*exp(-r*900.)*.55+vec3(1.,.8,.7)*exp(-r*9000.))*uFlecheE[i]*(1.-k);}
-    if(f.z<=0.||h<f.y||h>f.y+L+.006||abs(dot(x,vec2(-b.y,b.x)))>f.x)continue;vec2 s=p-b*f.y/A;
-    k=mix(k,textureLod(uT,vec2(s.x,1.-s.y),lo).rgb*1.2,clamp((enVol(s).a-.27)/.7,0.,1.)*f.z*smoothstep(.005,-.005,h-L-f.w));} // arrivée, elle s'enfonce dans sa cible
+  for(int i=0;i<${MAX.fleches};i++){vec4 f=uFlecheF[i];if(f.x<=0.)break;vec2 a=uFleche[i].xy*A,b=uFleche[i].zw*A-a,x=p*A-a;float L=length(b);b/=L;float h=dot(x,b),n=dot(x,vec2(-b.y,b.x));vec3 e=uFlecheE[i];
+    if(e.x>.01){vec2 c=x-b*(L+f.w);float r=dot(c,c);k+=(vec3(1.,.22,.14)*exp(-r*900.)*.6+vec3(1.,.8,.7)*exp(-r*9000.))*e.x*(1.-k);}
+    // le faisceau : un cœur clair, des filaments qui ondulent et se défont en s'éloignant de la flèche
+    float z=min(f.y,f.w)+L*.55-h,d=z/(f.w+L*.55-e.z);if(e.y>.01&&z>-.01&&d<1.&&abs(n)<.07){float l=f.x*(.30+.5*d),s=uT0*1.7+float(i)*.37,o=(nappe(vec2(h*1.3-s,s*.21)).r-.5)*.05*d,fl=nappe(vec2(h*.9-s*1.6,n*9.+float(i)*.31)).g,g=abs(n-o)/l,m=e.y*smoothstep(-.01,.03,z)*(1.-d)*(1.-d*.4);
+      k+=(vec3(1.,.10,.05)*exp(-g*1.15)*(.35+1.5*fl*fl)+vec3(1.,.42,.26)*exp(-g*g*7.)*(.35+fl)+vec3(1.,.86,.78)*exp(-g*g*60.)*.9*(1.-d))*m*(1.-k*.8);}
+    if(f.z<=0.||h<f.y||h>f.y+L+.006||abs(n)>f.x)continue;vec2 s=p-b*f.y/A;
+    k=mix(k,textureLod(uT,vec2(s.x,1.-s.y),lo).rgb*1.3,clamp((enVol(s).a-.27)/.7,0.,1.)*f.z*smoothstep(.005,-.005,h-L-f.w));} // arrivée, elle s'enfonce dans sa cible
   return k;}
 `;
 export const FRAGMENT = `#version 300 es
