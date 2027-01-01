@@ -68,11 +68,11 @@ export function creerSon(bouton) {
 // ───── l'introduction : chaque son est posé sur la chronologie de film.js (même unité). Il part quand la lecture le franchit vers l'avant
 const PARTITION = [
   [4.9, 'lame-1'], [5.85, 'manette'], [9.6, 'cloche', { v: .7 }],
-  [21.8, 'lame-2', { ton: .92 }], [22.8, 'papier'], [26.5, 'feuilles', { v: .7 }],
-  [42.3, 'allume'], [56, 'feuilles'],
-  [62.7, 'lame-1', { pan: -.6 }], [64.2, 'haie-1', { pan: -.6 }], [66.6, 'haie-2', { pan: -.2 }], [69, 'haie-1', { pan: .2, ton: .93 }], [71.2, 'haie-2', { pan: .6, ton: 1.06 }], [72.4, 'chute'],
-  [78.1, 'choc'], [95.3, 'lame-3'], [96.5, 'impact'], [98.4, 'envers'], [104.6, 'cloche', { ton: .84 }],
-  [121.7, 'lame-2'], [122.9, 'impact', { v: .8 }], [127.7, 'titre'],
+  [21.8, 'lame-2', { ton: .92 }], [22.8, 'papier'], [32.4, 'titre'],
+  [42.2, 'lame-2'], [43.4, 'impact', { v: .8 }], [47, 'feuilles', { v: .7 }],
+  [62.8, 'allume'], [76.5, 'feuilles'],
+  [83.2, 'lame-1', { pan: -.6 }], [84.7, 'haie-1', { pan: -.6 }], [87.1, 'haie-2', { pan: -.2 }], [89.5, 'haie-1', { pan: .2, ton: .93 }], [91.7, 'haie-2', { pan: .6, ton: 1.06 }], [92.9, 'chute'],
+  [98.6, 'choc'], [115.8, 'lame-3'], [117, 'impact'], [118.9, 'envers'], [125.1, 'cloche', { ton: .84 }],
 ];
 export function creerPartition(tl, defile) {
   const notes = PARTITION.map(([t, ...n]) => [defile(t), ...n]); let avant = 0;

@@ -81,7 +81,7 @@ export function creerFx(canvas, monde) {
     } else tetes.h = null;
 
     // la lame qui allume le mot PITCH, puis les lucioles du torii
-    if (s.foret > 0 && s.planche < .5) {
+    if (s.foret > 0 && !s.seuil && s.planche < .5) {
       const p = PLANCHES.pitch, k = cadre(p.ratio, W / H, s.zoomP, p.fx, p.fy, p.mini), X = (v) => ((v - k.x) / k.w) * W, Y = (v) => ((v - k.y) / k.h) * H, E = ENTAILLE;
       const x0 = X(E.x0 - .03), y0 = Y(E.y0 + .009), x1 = X(E.x1 + .06), y1 = Y(E.y1 - .016), a = s.allume, actif = a > 0 && a < 1;
       if (actif) trait(x0, y0, x1, y1, a, 1 - borne((a - .8) * 5), 4 * u + 1.5, '#6dff2c');
@@ -103,7 +103,7 @@ export function creerFx(canvas, monde) {
     // braises et pétales : la scène respire même sans scroll
     if (!calme) {
       const sombre = s.foret > 0 && s.page > .4;
-      if (sombre && s.planche > 1.5 && s.ouvre > .3 && Math.random() < .5) P.push({ x: Math.random() * W, y: H + 8, vx: (Math.random() - .3) * 40, vy: -40 - Math.random() * 90, g: -8, vie: 3 + Math.random() * 3, t: 0, r: .7 + Math.random() * 1.6, c: '#ff8a2c', k: 1 });
+      if (sombre && s.seuil && s.ouvre < .3 && Math.random() < .5) P.push({ x: Math.random() * W, y: H + 8, vx: (Math.random() - .3) * 40, vy: -40 - Math.random() * 90, g: -8, vie: 3 + Math.random() * 3, t: 0, r: .7 + Math.random() * 1.6, c: '#ff8a2c', k: 1 });
       if (s.planche > .5 && s.planche < 1.5 && s.chute > .3 && P.length < 160 && Math.random() < .22) P.push({ x: Math.random() * W * 1.2, y: -10, vx: -50 - Math.random() * 60, vy: 34 + Math.random() * 50, g: 0, vie: 9, t: 0, r: 2.5 + Math.random() * 4.5, c: '#e58aa8', k: 2, a: Math.random() * 6 });
     }
     for (let i = P.length - 1; i >= 0; i--) {

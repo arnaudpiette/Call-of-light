@@ -37,7 +37,7 @@ export function creerMonde(canvas) {
     uCA: { value: new Vector4() }, uCB: { value: new Vector4() }, uR: { value: 1 }, uM: { value: new Vector2() }, uG: { value: new Vector2(1, 1) },
     uL: { value: new Vector4() }, uFente: { value: 0 }, uOuvre: { value: 0 }, uTeinte: { value: new Vector3() }, uImpact: { value: 0 },
     uPitch: { value: new Vector2() }, uProf: { value: 0 }, uMot: { value: null }, uLoin: { value: null }, uCF: { value: new Vector4() }, uAv: { value: 1 }, uYeux: { value: 0 },
-    uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() }, uChoc: { value: new Vector4() }, uTaille: { value: 1 },
+    uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() }, uChoc: { value: new Vector4() }, uTaille: { value: 1 }, uSeuil: { value: 0 },
     uBruit: { value: null }, uPx: { value: 1 }, uEA: { value: null }, uEB: { value: null }, uEHA: { value: null }, uEHD: { value: null }, uVA: { value: 0 }, uVB: { value: 0 }, uTeA: { value: new Vector4() }, uTeB: { value: new Vector4() }, uRB: { value: 16 / 9 },
   };
   const { x0: eX0, x1: eX1 } = ENTAILLE;
@@ -52,16 +52,16 @@ export function creerMonde(canvas) {
 #define PAS_RELIEF 4
 #define PAS_FLOU 7
 #endif
-${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform float uRB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
+${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform float uRB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform float uSeuil;float sylve; /* 1 = forêt et arche, avec leurs effets verts ; 0 = les autres planches */ uniform sampler2D uMot,uLoin;uniform vec4 uCF;
       float part=0.;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.,lo=niveau(t,part>0.?part:c.w);
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
-        if(uPitch.x>.5){float v=smoothstep(.19,.30,abs(u.x-.5))*smoothstep(.30,.60,u.y)+smoothstep(.10,.0,u.y)*.8;u+=vec2(sin(uT*.95+u.y*15.+u.x*8.),cos(uT*.75+u.x*19.)*.7)*.0024*v*(.6+.4*sin(uT*.31+u.x*4.));} // le feuillage respire
+        if(sylve>.5){float v=smoothstep(.19,.30,abs(u.x-.5))*smoothstep(.30,.60,u.y)+smoothstep(.10,.0,u.y)*.8;u+=vec2(sin(uT*.95+u.y*15.+u.x*8.),cos(uT*.75+u.x*19.)*.7)*.0024*v*(.6+.4*sin(uT*.31+u.x*4.));} // le feuillage respire
         for(int i=0;i<PAS_RELIEF;i++){float d=texture2D(z,vec2(u.x+o.x,1.-(u.y+o.y))).r;o=(d-.3)*(uM*.022-(u-vec2(.5,.43))*uProf);}
         u+=o;vec3 k=textureLod(t,vec2(u.x,1.-u.y),lo).rgb;k=1.-exp(-k*gain*1.12)*(1.-k*.0);k=mix(textureLod(t,vec2(u.x,1.-u.y),lo).rgb,k,step(1.01,gain));
         float m=max(k.r,max(k.g,k.b)),s=m-min(k.r,min(k.g,k.b));
         k+=k*smoothstep(.45,.95,m)*smoothstep(.25,.6,s)*(.35*bruit(vec2(uT*9.,u.x*5.))+.12*sin(uT*3.)); // les lames et les yeux vibrent
-        if(uPitch.x>.5){ // le mot PITCH n'existe pas avant la lame : elle l'écrit en passant sous le torii
+        if(sylve>.5){ // le mot PITCH n'existe pas avant la lame : elle l'écrit en passant sous le torii
           vec2 r=(u-vec2(.5,.405))/vec2(.225,.175);float zone=1.-smoothstep(.55,1.,length(pow(abs(r),vec2(2.4))));
           float ux=u.x+(u.y-.42)*.5,av=mix(${(eX0 - .06).toFixed(3)},${(eX1 + .10).toFixed(3)},uPitch.y),al=(1.-smoothstep(av-.09,av+.006,ux))*step(.001,uPitch.y);
           float choc=exp(-(ux-av)*(ux-av)*420.)*(.12+.88*exp(-abs(u.y-.42)*13.))*step(.001,uPitch.y)*(1.-smoothstep(.85,1.,uPitch.y));
@@ -72,13 +72,13 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
           float br=fbm(vec2(u.x*5.-uT*.05,u.y*7.+uT*.03));k+=vec3(.03,.17,.06)*exp(-dot((u-vec2(.5,.50))*vec2(3.4,3.6),(u-vec2(.5,.50))*vec2(3.4,3.6)))*br*.8; // la brume respire sous l'arche
           vec2 fo=(u-vec2(.502,.44))*vec2(9.,5.2);float dans=exp(-dot(fo,fo)),coup=pow(bruit(vec2(uT*2.3,7.)),4.)*(.55+.45*sin(uT*41.)),hot=smoothstep(.35,.85,k.g);k+=(vec3(.30,.95,.16)*(.10+hot*.75))*dans*coup*2.2*(1.-.75*uPitch.y); // la foudre couve au bout du chemin
         }
-        if(uPitch.x>.5&&F>0.){ // l'arche se charge : son contour s'embrase par vagues et un double de lumière s'en détache en grandissant
+        if(sylve>.5&&F>0.){ // l'arche se charge : son contour s'embrase par vagues et un double de lumière s'en détache en grandissant
           vec2 ce=u-vec2(.5,.36),qa=u*vec2(asp,1.);float bat=.6+.4*sin(uT*1.5),on=smoothstep(.38,.72,nappe(qa*vec2(.8,1.1)+vec2(0.,uT*.12)).r),cont=textureLod(en,vec2(u.x,1.-u.y),0.).r,s=0.;
           for(int i=0;i<3;i++){float f=fract(uT*.21+float(i)/3.);vec2 v=vec2(.5,.36)+ce/(1.+f*.20)+(nappe(qa*1.5+uT*.05).rg-.5)*.05*f;s+=textureLod(en,vec2(v.x,1.-v.y),.6+f*2.4).r*(1.-f)*smoothstep(0.,.12,f)*(1.+f*1.6);}
           k+=(te.rgb*(cont*(.30+.9*on)*bat+s*.27*on)+vec3(.8,1.,.75)*cont*on*on*.45)*min(F,2.2)*.62*libre*(1.-k*.6);}
         k=vif(t,en,u,asp,k,F*libre,te,uT,lo);
-        float vert=step(.5,uPitch.x),b=mix(smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y),smoothstep(-.085,.09,u.y)*(1.-.94*smoothstep(.80,1.27,u.y)),vert);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
-        return mix(uPitch.x>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*mix(step(-.02,u.y)*step(u.y,1.02),step(u.y,1.28),vert));}
+        float vert=step(.5,sylve),b=mix(smoothstep(-.02,.16,u.y)*smoothstep(1.02,.84,u.y),smoothstep(-.085,.09,u.y)*(1.-.94*smoothstep(.80,1.27,u.y)),vert);float v=c.w>1.?b:1.;v*=c.z>1.?smoothstep(0.,.34,u.x)*step(0.,u.x):1.;
+        return mix(sylve>.5?vec3(.0,.012,.007):vec3(.027,.024,.05),k,v*mix(step(-.02,u.y)*step(u.y,1.02),step(u.y,1.28),vert));}
       // l'avancée dans la forêt : l'arche lointaine et l'arche proche partagent le même point de fuite,
       // la seconde naît dans la première à l'échelle exacte, puis remplit l'écran
       vec3 oeil(vec3 c,vec2 u,vec2 o,float k){vec2 q=(u-o)*vec2(1.7778,1.);q.x=abs(q.x)-.0048;float d=length(q*vec2(1.,1.5)),cl=smoothstep(.02,.08,fract(uT*.13+k));
@@ -108,7 +108,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
       // les deux héros, posés devant le décor ; tissus et lames bougent, le corps reste ancré
       // brumes qui dérivent : vertes sous l'arche, chaudes et froides de part et d'autre du duel
       vec3 voiles(vec3 c,vec2 q){float l=dot(c,vec3(.3,.5,.2));
-        if(uPitch.x>.5){float b=brume(q*1.05+.2,uT*1.7),d=brume(q*vec2(1.5,2.1)+.6,uT*2.6),z=exp(-pow((q.y-.02)*2.6,2.))*(.55+.45*smoothstep(.1,.5,abs(q.x))),s=smoothstep(.12,.42,q.y)*smoothstep(.08,.4,abs(q.x));
+        if(sylve>.5){float b=brume(q*1.05+.2,uT*1.7),d=brume(q*vec2(1.5,2.1)+.6,uT*2.6),z=exp(-pow((q.y-.02)*2.6,2.))*(.55+.45*smoothstep(.1,.5,abs(q.x))),s=smoothstep(.12,.42,q.y)*smoothstep(.08,.4,abs(q.x));
           return c*(1.+(b-.5)*.34*z)+vec3(.16,.62,.24)*(b*z*.20+d*s*.16)*(.35+1.6*l)*(1.-c)*(1.-.45*uPitch.y*exp(-pow((q.y-.2)*5.,2.)-q.x*q.x*9.));}
         float b=brume(q*.95,uT*1.6),d=brume(q*1.7+.4,uT*2.4);vec3 t=uDuo>.5?mix(vec3(.95,.40,.16),vec3(.46,.26,.95),smoothstep(-.32,.32,q.x)):vec3(.40,.36,.58);
         return c*(1.+(b-.5)*.7)+t*(b*.65+d*.35)*(.045+.75*l)*(1.-c)*(uDuo>.5?.62:.5);}
@@ -164,11 +164,11 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
       void main(){
         vec2 p=(vU-.5)*vec2(uR,1.);vec2 t=vec2(cos(uL.z),sin(uL.z)),n=vec2(-t.y,t.x);
         float d=dot(p-uL.xy,n),l=dot(p-uL.xy,t);float cote=d<0.?-1.:1.;
-        float ouv=uOuvre*1.5;
+        float ouv=uOuvre*1.5;sylve=uPitch.x;if(uSeuil>.5&&abs(d)>=ouv)sylve=0.;
         vec3 c;
-        if(abs(d)<ouv)c=lit(uB,uZB,uCB,vU,uG.y,uEB,uVB,uTeB,uRB);
+        if(abs(d)<ouv)c=uSeuil>.5?voiles(chemin(vU),p):lit(uB,uZB,uCB,vU,uG.y,uEB,uVB,uTeB,uRB);
         else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;q+=n*sin(l*70.+uT*24.)*bruit(vec2(l*9.,uT*6.))*.0045*exp(-(abs(d)-ouv)*24.)*smoothstep(.9,1.,uFente)*(1.-smoothstep(.0,.25,uOuvre)); // l'air tremble au bord de la coupe
-          c=uAv<1.?chemin(vU):lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x,uEA,uVA,uTeA,1.7778);c=voiles(c,q);if(uDuo>.5)c=duo(c,q);
+          if(uSeuil>.5)c=lit(uB,uZB,uCB,q/vec2(uR,1.)+.5,uG.y,uEB,uVB,uTeB,uRB);else{c=uAv<1.?chemin(vU):lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x,uEA,uVA,uTeA,1.7778);c=voiles(c,q);if(uDuo>.5)c=duo(c,q);}
           c*=1.-.35*exp(-(abs(d)-ouv)*9.)*smoothstep(.05,.3,uOuvre);}
         vec3 nue=c;float e=abs(abs(d)-ouv);if(abs(d)<ouv)c*=1.-.6*exp(-e*7.)*(1.-smoothstep(.5,1.,uOuvre)); // les moitiés portent leur ombre sur ce qui apparaît
         float tete=(uFente*2.6-1.3)*max(1.,uR*.62);
@@ -182,7 +182,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
         c+=(mix(uTeinte*1.5,vec3(1.,.95,.86)*2.,1.-smoothstep(.0,.3,froid))*fil+uTeinte*halo*.62)*trace*braise*mix(bout,1.,.35);
         c+=(uTeinte*exp(-abs(d)*5.5)*.34+vec3(1.,.9,.82)*exp(-abs(d)*17.)*.26)*trace*vif*smoothstep(.8,1.,uFente);
         c+=(vec3(1.,.95,.9)*exp(-e*70.)+uTeinte*exp(-e*14.)*.7)*pointe*step(.001,uFente);
-        float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=(uPitch.x>.5?vec3(.02,.075,.04):vec3(.05,.045,.08))*smoothstep(.4,.9,br)*.5;
+        float br=fbm(vec2(vU.x*3.+uT*.04,vU.y*3.));c+=(sylve>.5?vec3(.02,.075,.04):vec3(.05,.045,.08))*smoothstep(.4,.9,br)*.5;
         if(uChoc.z>.004)c=energie(c,(p-uChoc.xy)*uTaille,uChoc.z,uChoc.w);
         if(uImpact>0.){float g=dot(nue,vec3(.4,.35,.25)),an=atan(p.y-uChoc.y,p.x-uChoc.x),lp=length(p-uChoc.xy);float enc=smoothstep(.27,.33,g+.09*(fbm(vU*vec2(uR,1.)*22.)-.5));float vit=smoothstep(.70,.80,bruit(vec2(an*26.,2.)))*smoothstep(.45,1.05,lp)*.9;c=mix(c,mix(vec3(.022,.0,.055),vec3(1.,.97,.93),max(max(enc,vit),exp(-abs(d)*150.)*1.4)),uImpact);}
         gl_FragColor=vec4(c,1.);}`,
@@ -191,10 +191,10 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
   function chargerPlanches() {
     if (planchesDemandees || perdu) return; planchesDemandees = true; const n = tour;
     // dans l'ordre du film
-    const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch'], ['bruit', 'bruit', false, 'nappe'], ['eArche', 'foret-arche-e', false, 'mip']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu', false, 'mip'], ['double', 'double', false, 'mip'], ['eHeros', 'amaterasu-e', false, 'mip'], ['eDouble', 'double-e', false, 'mip'], ['choc', 'choc'], ['chocz', 'choc-z'], ['eChoc', 'choc-e', false, 'mip']];
+    const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch'], ['eArche', 'foret-arche-e', false, 'mip']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu', false, 'mip'], ['double', 'double', false, 'mip'], ['eHeros', 'amaterasu-e', false, 'mip'], ['eDouble', 'double-e', false, 'mip'], ['choc', 'choc'], ['chocz', 'choc-z'], ['eChoc', 'choc-e', false, 'mip']];
     const prendre = (l) => (leger ? (f) => l.reduce((p, x) => p.then(() => n === tour && f(x)), Promise.resolve()) : (f) => Promise.all(l.map(f)))(([cle, nom, fine, option]) => tex(nom, fine, option).then((t) => { T[cle] = t; if (cle === 'arche') reperer(); }).catch((e) => { if (n === tour) console.warn(nom, e); }));
     // téléphone modeste : rien d'autre ne se charge tant que la manette n'est pas fendue
-    prendre(L).then(() => { if (leger && etat.foret <= 0) return new Promise((ok) => { ouvrir = ok; }); }).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite)).then(() => { if (n === tour) chargerAffiche(); });
+    prendre([['bruit', 'bruit', false, 'nappe']]).then(() => { if (n === tour) { const a = chargerAffiche(); if (leger) return a; } }).then(() => n === tour && prendre(L)).then(() => { if (leger && etat.foret <= 0) return new Promise((ok) => { ouvrir = ok; }); }).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite));
   }
   // une seule des deux affiches en mémoire, celle du format de l'écran ; elle change quand on tourne le téléphone
   let format = '';
@@ -224,11 +224,11 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
   // les images de la scène en cours sont-elles là ? Sinon les illustrations prennent le relais
   function prete() {
     if (ouvrir && etat.foret > 0) { ouvrir(); ouvrir = null; }
-    const s = etat, n = s.planche < .5 ? (s.foret > 0 ? 'foret' : '') : s.planche > 1.5 ? 'affiche' : 'duel';
+    const s = etat, n = s.planche < .5 ? (s.foret > 0 ? (s.seuil ? 'affiche' : 'foret') : '') : s.planche > 1.5 ? 'choc' : 'duel', foret = ['loin', 'arche', 'archez', 'pitch'];
     if (n !== scene) { scene = n; if (n) verifier(); }
     if (perdu) return false; if (format) chargerAffiche(); if (!n) return true; chargerPlanches(); if (!compile) return false;
     if (s.pousse > 0 && s.chute < 1 && !haie.pret()) return false;
-    return (n === 'foret' ? ['loin', 'arche', 'archez', 'pitch'] : n === 'duel' ? ['duel', 'duelz', 'amaterasu', 'double', ...(s.ouvre > 0 ? ['choc', 'chocz'] : [])] : ['choc', 'chocz', 'affiche', 'affichez']).every((c) => T[c]);
+    return (n === 'affiche' ? ['affiche', 'affichez', ...(s.ouvre > 0 ? foret : [])] : n === 'foret' ? foret : n === 'duel' ? ['duel', 'duelz', 'amaterasu', 'double', ...(s.ouvre > 0 ? ['choc', 'chocz'] : [])] : ['choc', 'chocz']).every((c) => T[c]);
   }
 
   // téléphone modeste : programmes préparés en arrière-plan, et toutes les images rendues à la mémoire dès qu'on a quitté le film
@@ -259,24 +259,29 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
       // l'énergie de l'arche s'éveille quand on s'en approche, déborde avec le mot PITCH, puis enfle jusqu'aux bambous
       uP.uEA.value = uP.uEB.value = T.eArche || null; uP.uTeA.value.set(.34, 1, .30, 2); uP.uTeB.value.copy(uP.uTeA.value); uP.uVA.value = calme ? 0 : .7 + 1.1 * s.allume + borne((s.zoomP - 1.03) * 2.6) * 1.3; uP.uVB.value = 0;
       uP.uR.value = ratio; uP.uG.value.set(1, 1); uP.uM.value.set(souris.lx * 1.5 + sx * 6, souris.ly * 1.5 + sy * 6);
-      uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uChoc.value.z = 0; uP.uPitch.value.set(1, s.allume); uP.uProf.value = calme ? 0 : s.prof;
+      uP.uFente.value = uP.uOuvre.value = uP.uImpact.value = 0; uP.uDuo.value = 0; uP.uChoc.value.z = 0; uP.uPitch.value.set(1, s.allume); uP.uSeuil.value = s.seuil; uP.uProf.value = calme ? 0 : s.prof;
       // la largeur d'image visible passe de l'arche lointaine, plein cadre, à l'arche proche (RACCORD.e fois plus grande)
       const av = calme ? (s.avance > .5 ? 1 : 0) : s.avance, F = { x: RA.fx, y: RA.fy }, k0 = cadre(A.ratio, ratio, 1.04, F.x, F.y, 0), w = k0.w * Math.pow(k.w / RA.e / k0.w, av), h = w * k.h / k.w;
       const p = borne((k0.w / w - 1) / (k0.w / (k.w / RA.e) - 1)), fx = (F.x - k0.x) / k0.w, fy = (F.y - k0.y) / k0.h, gx = (F.x - k.x) / k.w, gy = (F.y - k.y) / k.h, m = p * p * (3 - 2 * p);
       const c = 1 - av; // un pas de marche, à peine perceptible
       uP.uCF.value.set(fx + (gx - fx) * m - souris.lx * .012 * c + Math.sin(av * 26) * .004 * c, fy + (gy - fy) * m - souris.ly * .01 * c + Math.abs(Math.sin(av * 26)) * .006 * c, w, h); uP.uAv.value = av; uP.uYeux.value = s.yeux * (1 - borne(av * 1.6 - .5));
+      // l'affiche est posée devant la forêt ; la lame l'ouvre en deux
+      if (s.seuil) {
+        const B = affiche(); uP.uB.value = T.affiche; uP.uZB.value = T.affichez; uP.uEB.value = T.eAffiche || null; uP.uVB.value = calme ? 0 : 1; uP.uTeB.value.set(.62, .24, 1, 0); uP.uRB.value = B.ratio;
+        vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB, B.fx, B.fy, B.mini, B.large)); uP.uL.value.set(0, 0, COUPE_FINALE, 0); uP.uTeinte.value.set(1, .48, .1); uP.uFente.value = s.fente; uP.uOuvre.value = s.ouvre;
+      }
       rendu.render(ecran, camO);
     } else {
-      const deux = s.planche > 1.5, a = deux ? 'choc' : 'duel', b = deux ? 'affiche' : 'choc';
+      const deux = s.planche > 1.5, a = deux ? 'choc' : 'duel', b = 'choc'; uP.uSeuil.value = 0;
       uP.uA.value = T[a]; uP.uB.value = T[b]; uP.uZA.value = T[a + 'z']; uP.uZB.value = T[b + 'z'];
       uP.uPitch.value.set(0, 0); uP.uProf.value = 0; uP.uAv.value = 1;
-      uP.uEA.value = deux ? T.eChoc || null : null; uP.uEB.value = (deux ? T.eAffiche : T.eChoc) || null; uP.uVA.value = deux && !calme ? 1 : 0; uP.uVB.value = calme ? 0 : 1;
-      uP.uTeA.value.set(.62, .24, 1, 1); uP.uTeB.value.set(.62, .24, 1, deux ? 0 : 1); uP.uEHA.value = T.eHeros || null; uP.uEHD.value = T.eDouble || null;
-      const A = PLANCHES[a], B = deux ? affiche() : PLANCHES[b]; uP.uRB.value = B.ratio;
+      uP.uEA.value = deux ? T.eChoc || null : null; uP.uEB.value = T.eChoc || null; uP.uVA.value = deux && !calme ? 1 : 0; uP.uVB.value = calme ? 0 : 1;
+      uP.uTeA.value.set(.62, .24, 1, 1); uP.uTeB.value.set(.62, .24, 1, 1); uP.uEHA.value = T.eHeros || null; uP.uEHD.value = T.eDouble || null;
+      const A = PLANCHES[a], B = PLANCHES[b]; uP.uRB.value = B.ratio;
       vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoom, A.fx, A.fy, A.mini, A.large)); vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB, B.fx, B.fy, B.mini, B.large));
       uP.uR.value = ratio; uP.uG.value.set(deux ? 1.9 : 1, deux ? 1 : 1.9); uP.uM.value.set(souris.lx + sx * 6, souris.ly + sy * 6);
-      uP.uL.value.set(deux ? 0 : (.518 - .5) * ratio * 0, 0, deux ? COUPE_FINALE : .5, 0);
-      uP.uTeinte.value.set(...(deux ? [1, .48, .1] : [.62, .3, 1]));
+      uP.uL.value.set(0, 0, .5, 0);
+      uP.uTeinte.value.set(.62, .3, 1);
       uP.uFente.value = s.fente; uP.uOuvre.value = s.ouvre; uP.uImpact.value = calme ? 0 : s.impact;
       uP.uDuo.value = deux ? 0 : 1;
       if (!deux) { const o = poseDuel(ratio, s.duo); uP.uHA.value = T.amaterasu; uP.uHD.value = T.double; uP.uRA.value.set(...o.a); uP.uRD.value.set(...o.d); uP.uCroix.value.set(0, o.yc); }

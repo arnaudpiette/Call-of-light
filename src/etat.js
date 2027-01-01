@@ -6,7 +6,7 @@ export const ENTAILLE = { x0: .298, y0: .478, x1: .705, y1: .368 };
 // c, x, y : déformation relevée sur les deux illustrations, qui superpose les deux arches au pixel près.
 export const RACCORD = { fx: .50166, fy: .53526, e: 6.5, c: [.5015, .51], x: [.5005, 6.9038, 9.807], y: [.3755, 6.103, 8.755] };
 
-// angle de la dernière coupe, commun à l'image et au nom
+// angle de la coupe de l'affiche, commun à l'image et au titre
 export const COUPE_FINALE = -.62;
 
 export const etat = {
@@ -19,7 +19,8 @@ export const etat = {
   pousse: 0,     // la haie de bambous monte
   coupe: 0,      // la lame traverse la haie, de gauche à droite
   chute: 0,      // les souches se retirent
-  planche: 0,    // 0 = forêt, 1 = duel, 2 = affiche
+  seuil: 1,      // 1 = l'affiche, tant qu'elle n'est pas tranchée, couvre la forêt
+  planche: 0,    // 0 = forêt, 1 = duel, 2 = choc des lames
   duo: 0,        // les deux héros se rapprochent, 1 = lames croisées
   contact: 0,    // intensité des étincelles au croisement des lames
   fente: 0,      // tracé de la coupe dans l'image
