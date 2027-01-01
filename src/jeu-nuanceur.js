@@ -1,7 +1,7 @@
 // Dessin d'une scène de jeu : un seul passage par image. Repère : u = position dans l'illustration (0–1, origine en haut à gauche).
 import { bruit, vie } from './glsl.js';
 
-export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 4, choix: 5, courants: 7, fleches: 13 };
+export const MAX = { voiles: 10, monstres: 9, ui: 8, vie: 4, impacts: 5, arcs: 5, cercles: 2, sec: 8, choix: 5, courants: 9, fleches: 13 };
 export const SOMMET = '#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 // cadres de l’interface et mouvements des corps : communs au dessin complet et au dessin léger (jeu-leger.js)
 export const BOUGE = `vec2 cadreUi(vec2 u){vec2 m=vec2(0.);for(int i=0;i<${MAX.ui};i++){vec4 r=uUi[i];if(r.z<=0.)break;vec2 d=max(abs(u-(r.xy+r.zw)*.5)-(r.zw-r.xy)*.5,0.)*A;float l=length(d);m=max(m,1.-vec2(smoothstep(.002,.022,l),smoothstep(-.001,.005,l)));}return m;} // x : large et doux, pour les mouvements ; y : au ras du cadre, pour la lumière
@@ -18,7 +18,7 @@ vec2 bouge(vec2 u,out float sujet){
     o+=k*haut*(d*vec2(.006,.016)*sin(t*2.1)+(v*(recul*.020-uElan*.012)+vec2(-d.y,d.x)*(uElan*.05-recul*.07)*sign(v.x))*(1.-uCalme));
     // en exploration, il marche : le corps se balance, les jambes alternent
     float w=t*3.1,mar=uMarche;o+=k*mar*(vec2(sin(w)*.0034,-abs(cos(w))*.0040)*(.4+.6*haut)+vec2(sin(w+d.x*60.)*.0040,0.)*smoothstep(.35,.9,d.y/ m.w));}}
-  if(uFlotte.z>0.){vec2 d=(u-uFlotte.xy)*A;float k=1.-smoothstep(.75,1.5,length(d)/uFlotte.z);o+=k*(vec2(0.,sin(t*1.5)*.0085)+vec2(-d.y,d.x)*.09*sin(t*.9));}
+  if(uFlotte.z>0.){vec2 d=(u-uFlotte.xy)*A;float k=1.-smoothstep(.75,1.5,length(d/vec2(uFlotte.z,uFlotteF.x)));o+=k*(vec2(0.,sin(t*1.5)*.0085)+vec2(-d.y,d.x)*.09*uFlotteF.y*sin(t*.9));}
   for(int i=0;i<${MAX.voiles};i++){vec4 v=uVoile[i];vec2 f=uVoileF[i];if(f.x<=0.)break;vec2 a=v.xy*A,b=v.zw*A-a,x=q-a;float L=length(b);b/=L;float h=dot(x,b)/L,n=dot(x,vec2(-b.y,b.x));if(h<-.1||h>1.5||abs(n)>f.x*1.8)continue;
     float m=(1.-smoothstep(f.x*.75,f.x*1.8,abs(n)))*smoothstep(-.02,.85,h)*(1.-smoothstep(1.12,1.5,h)),w=t*(3.+.35*float(i))+float(i)*1.9;
     float vent=.7+.6*nappe(vec2(t*.05,.13*float(i))).r+ride*.6;
@@ -47,7 +47,7 @@ uniform sampler2D uT,uE,uR,uH;
 uniform float uT0,uDepuis,uElan,uForce,uBrume,uEau,uGraine,uLieu; // uDepuis : secondes depuis le dernier coup ; uElan : le héros arme son geste
 uniform vec3 uTon,uTemps,uCouleur;uniform vec4 uTeinte,uCadre,uHeros;uniform vec2 uCam,uCible;
 uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec4 uVie[${MAX.vie}];uniform vec4 uArc[${MAX.arcs}];uniform vec4 uCercle[${MAX.cercles}];
-uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
+uniform vec3 uImpact[${MAX.impacts}];uniform vec3 uEtoile;uniform vec4 uSec[${MAX.sec}];uniform vec4 uDegats;uniform vec3 uFlotte,uFoudre;uniform vec2 uFlotteF;uniform float uTorrent;uniform float uCalme,uPanneau,uMarche;uniform vec4 uChoix[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];uniform vec4 uPente[${MAX.choix}];
 uniform vec4 uMarteau;uniform float uLeve;uniform vec3 uFeuille;uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}]; // uMarteau : cadre du marteau détouré (uH : décor derrière lui, puis sa silhouette) ; uLeve : hauteur du marteau ; uCourant : le fil de l'eau, d'amont en aval, et sa largeur
 uniform vec4 uCoupe;uniform float uRole,uEcran,uTrait,uPerte,uFil; // uCoupe : centre, normale ; uRole 0 = seule, 1 = image qui apparaît, 2 = image tranchée ; uFil : avancée de la lame ; uPerte : écart des moitiés ; uTrait : secondes depuis la première blessure
 ${bruit}${vie}
@@ -75,7 +75,8 @@ void main(){
   vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb,brut=k,nue=k;vec2 q=u*A;if(uVol.z>0.){k=voler(p,k,lo);brut=k;nue=k;}
   // le torrent : deux copies de l'eau se relaient et descendent le courant ; seul ce qui a la couleur de l'eau bouge, pas les rochers
   if(uCourantL[0]>0.){vec2 dir=vec2(0.);float w=0.;for(int i=0;i<${MAX.courants};i++){float l=uCourantL[i];if(l<=0.)break;vec2 a=uCourant[i].xy*A,b=uCourant[i].zw*A-a;float h=clamp(dot(q-a,b)/dot(b,b),0.,1.),m=1.-smoothstep(.55,1.,length(q-a-b*h)/l);dir+=normalize(b)*m;w=max(w,m);}
-    if(w>.001){vec3 z=textureLod(uT,vec2(p.x,1.-p.y),lo+1.5).rgb;w*=smoothstep(.02,.09,z.b-z.r)*(1.-ui);dir=normalize(dir+1e-5)/A*.034;float ph=t*.85+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5),pa=1.-abs(2.*a-1.);
+    for(int i=0;i<${MAX.sec};i++){vec4 m=uSec[i];if(m.z<=0.)break;w*=smoothstep(.85,1.15,length((u-m.xy)/m.zw));} // les corps sortis de l'eau ne coulent pas avec elle
+    if(w>.001){vec3 z=textureLod(uT,vec2(p.x,1.-p.y),lo+1.5).rgb;w*=smoothstep(.02,.09,z.b-z.r)*(1.-ui);dir=normalize(dir+1e-5)/A*.034*uTorrent;float ph=t*.85*uTorrent+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5),pa=1.-abs(2.*a-1.);
       vec3 c=textureLod(uT,vec2(p.x-dir.x*(a-.5),1.-p.y+dir.y*(a-.5)),lo).rgb*pa+textureLod(uT,vec2(p.x-dir.x*(b-.5),1.-p.y+dir.y*(b-.5)),lo).rgb*(1.-pa);
       k=mix(k,c*(1.02+.35*smoothstep(.25,.7,c.b)),w);brut=k;}}
   vec3 flou=textureLod(uT,vec2(u.x,1.-u.y),5.).rgb;float lu=dot(flou,vec3(.3,.5,.2)),coup=exp(-uDepuis*3.2)*(1.-.62*uCalme*step(uMarteau.z,0.)),choc=exp(-uDepuis*9.)*(1.-uCalme);
@@ -117,7 +118,7 @@ void main(){
     aj+=w*(exp(-abs(r-R)*26.)*.55+exp(-abs(r-R)*7.)*.12)*exp(-uDepuis*2.6)*(.3+1.2*nz)*libre*smoothstep(0.,.06,uDepuis);
     aj+=w*exp(-abs(r-(1.35-.4*uElan))*22.)*uElan*(1.-uElan)*1.3*libre*nz;
     aj+=w*exp(-abs(r-1.)*12.)*(.05+.12*tour)*libre;}
-  for(int i=0;i<${MAX.arcs};i++){vec4 c=uArc[i];if(c.x+c.z<=0.)break;float e=eclairs(q,c,t,float(i));aj+=(uCouleur*.8+.2)*e*(.42+.35*step(.6,nappe(vec2(t*.4,float(i)*.21)).r)+1.7*coup);}
+  for(int i=0;i<${MAX.arcs};i++){vec4 c=uArc[i];if(c.x+c.z<=0.)break;float e=eclairs(q,c,t,float(i));aj+=(uFoudre*.8+.2)*e*(.42+.35*step(.6,nappe(vec2(t*.4,float(i)*.21)).r)+1.7*coup);}
   // regards
   float ry=re.b;vec2 cz=floor(u*vec2(16.,9.));float ouv=sujet<.05?smoothstep(-.96,-.86,sin(t*.8+h2(cz)*40.)):1.;
   k=mix(k*(1.-.8*ry*(1.-ouv)),k,ouv);aj+=vec3(1.,.10,.03)*(ry*(.45+.35*sin(t*2.2+cz.x))+textureLod(uR,vec2(p.x,1.-p.y),2.6).b*(.55+.35*sin(t*2.2+cz.x)+.8*uElan))*ouv;

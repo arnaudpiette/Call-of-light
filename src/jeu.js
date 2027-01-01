@@ -14,7 +14,7 @@ const plans = tous.filter((p) => !p.hors); // « hors » dans jeu.json : scène 
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
 const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1], [.5, .62, .85], [1, .2, .14]];
-const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 2], 6: [4, 3], 7: [4, 3], 8: [4, 0], 9: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
+const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 2], 6: [4, 3], 7: [4, 0], 8: [4, 3], 9: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
 // les flèches repartent en volées : quatre par coup, et celles qui visent le boss arrivent avec lui. Le faisceau qui les suit s'éteint après l'impact
 const VOLEE = PERIODE / 4, VITESSE = 1500;
 function volee(p, t) {
@@ -177,7 +177,8 @@ export function creerJeu(el, lenis) {
     g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);
     const h = p.heros, m = p.impacts[0]; g.uniform4f(U.uHeros, h[0] / L, h[1] / H, h[2] / L, h[3] / H); g.uniform2f(U.uCible, m[0] / L, m[1] / H);
     g.uniform2f(U.uCam, (Math.sin(t * .23) * .009 + souris.lx * .011) * lent2, (Math.sin(t * .31) * .005 + souris.ly * .006) * lent2);
-    g.uniform3fv(U.uEtoile, p.etoile ? [p.etoile[0] / L, p.etoile[1] / H, p.etoile[2] / H] : [0, 0, 0]); g.uniform3fv(U.uFlotte, p.flotte ? [p.flotte[0] / L, p.flotte[1] / H, p.flotte[2] / H] : [0, 0, 0]); g.uniform4fv(U.uDegats, p.degats ? boite(p.degats) : [0, 0, 0, 0]);
+    g.uniform3fv(U.uEtoile, p.etoile ? [p.etoile[0] / L, p.etoile[1] / H, p.etoile[2] / H] : [0, 0, 0]); { const f = p.flotte; g.uniform3fv(U.uFlotte, f ? [f[0] / L, f[1] / H, f[2] / H] : [0, 0, 0]); g.uniform2f(U.uFlotteF, f ? (f[3] ?? f[2]) / H : 1, f?.[4] ?? 1); }
+    g.uniform1f(U.uTorrent, p.torrent || 1); g.uniform3fv(U.uFoudre, p.bleu ? COULEURS[1] : couleur); g.uniform4fv(U.uDegats, p.degats ? boite(p.degats) : [0, 0, 0, 0]);
     const a = c?.angle || 0; g.uniform4f(U.uCoupe, c?.x || 0, c?.y || 0, -Math.sin(a), Math.cos(a));
     if (!points) { g.drawArrays(g.TRIANGLES, 0, 3); return; }
     for (const cote of role > 1 ? [1, -1] : [0]) { g.uniform1f(U.uCote, cote); g.drawArrays(g.TRIANGLES, 0, SOMMETS); }

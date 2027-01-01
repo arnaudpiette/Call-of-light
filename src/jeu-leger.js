@@ -11,7 +11,7 @@ const float ASP=16./9.;const vec2 A=vec2(ASP,1.);`;
 const passage = (s) => `${s} vec2 vU,vI,vP,vQ,vB;${s} vec3 vLum,vCour;${s} vec4 vD;`; // vU écran, vI image, vP image déplacée, vQ repère de la coupe ; vD : bord de coupe, vacillement, sujet, décor
 
 export const SOMMET_L = `${tete}${communs}
-uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec3 uEtoile,uFlotte;uniform vec4 uDegats,uSec[${MAX.sec}];uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}];
+uniform vec4 uVoile[${MAX.voiles}];uniform vec2 uVoileF[${MAX.voiles}];uniform vec4 uMonstre[${MAX.monstres}];uniform float uMonstreF[${MAX.monstres}];uniform vec4 uUi[${MAX.ui}];uniform vec3 uEtoile,uFlotte;uniform vec2 uFlotteF;uniform vec4 uDegats,uSec[${MAX.sec}];uniform vec4 uCourant[${MAX.courants}];uniform float uCourantL[${MAX.courants}];
 ${passage('out')}
 ${bruit}${vie}${BOUGE}
 void main(){
@@ -29,10 +29,11 @@ void main(){
   float coup=exp(-uDepuis*3.2)*(1.-.62*uCalme*step(uMarteau.z,0.)),vac=.75+.5*(nappe(vec2(t*.6,.37)).r-.5);vLum=vec3(1.+ui*exp(-uDepuis*9.)*(1.-uCalme)*.55);
   for(int i=0;i<${MAX.impacts};i++){vec3 m=uImpact[i];if(m.z<=0.)break;vec2 d=(u-m.xy)*A;vec3 w=uTeinte.rgb;if(uTeinte.a<.5){vec3 z=textureLod(uT,vec2(m.x,1.-m.y),4.6).rgb;w=z/max(z.r,max(z.g,z.b));w=w*w;}vLum*=1.+w*exp(-dot(d,d)*9.)*(.16*vac+1.05*coup+.3*uElan)*m.z*(1.-ui);}
   vCour=vec3(0.);for(int i=0;i<${MAX.courants};i++){float l=uCourantL[i];if(l<=0.)break;vec2 a=uCourant[i].xy*A,e=uCourant[i].zw*A-a;float h=clamp(dot(q-a,e)/dot(e,e),0.,1.),m=1.-smoothstep(.55,1.,length(q-a-e*h)/l);vCour.xy+=normalize(e)*m;vCour.z=max(vCour.z,m*(1.-ui));}
+  if(vCour.z>0.)for(int i=0;i<${MAX.sec};i++){vec4 m=uSec[i];if(m.z<=0.)break;vCour.z*=smoothstep(.85,1.15,length((u-m.xy)/m.zw));}
 }`;
 
 export const FRAGMENT_L = `${tete}${communs}
-uniform vec4 uVie[${MAX.vie}],uArc[${MAX.arcs}],uCercle[${MAX.cercles}],uChoix[${MAX.choix}],uPente[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];
+uniform vec4 uVie[${MAX.vie}],uArc[${MAX.arcs}],uCercle[${MAX.cercles}],uChoix[${MAX.choix}],uPente[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}],uFoudre;uniform float uTorrent;
 ${passage('in')}out vec4 sortie;
 ${bruit}${vie}
 ${VOLEE}vec3 image(vec2 p){return texture(uT,vec2(p.x,1.-p.y)).rgb;}
@@ -41,7 +42,7 @@ void main(){
   vec2 u=vI,p=uPanneau>.5?clamp(vP,0.,1.):1.-abs(1.-abs(vP)),v=vec2(p.x,1.-p.y),q=u*A;float t=uT0;
   vec3 k=image(p);if(uVol.z>0.)k=voler(p,k,0.);vec3 brut=k,re=texture(uR,v).rgb;
   float coup=exp(-uDepuis*3.2)*(1.-.62*uCalme*step(uMarteau.z,0.)),choc=exp(-uDepuis*9.)*(1.-uCalme);
-  if(vCour.z>.01){float w=vCour.z*smoothstep(.02,.09,k.b-k.r);vec2 d=normalize(vCour.xy+1e-5)/A*.034;float ph=t*.85+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5);
+  if(vCour.z>.01){float w=vCour.z*smoothstep(.02,.09,k.b-k.r);vec2 d=normalize(vCour.xy+1e-5)/A*.034*uTorrent;float ph=t*.85*uTorrent+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5);
     k=mix(k,(image(p+d*(.5-a))*(1.-abs(2.*a-1.))+image(p+d*(.5-b))*abs(2.*a-1.))*1.08,w);}
   k*=1.+vB.x;k+=(uTon*.55+k*.6)*vB.y*(1.-k);
   k*=1.+re.g*(vD.y-.55)*.9;vec3 aj=vec3(1.,.55,.18)*textureLod(uR,vec2(u.x,1.-u.y),4.).g*(vD.y-.25);
@@ -61,7 +62,7 @@ void main(){
   for(int i=0;i<${MAX.cercles};i++){vec4 c=uCercle[i];if(c.z<=0.)break;vec2 g=(u-c.xy)/c.zw;float r2=dot(g,g);if(r2>4.)continue;float r=sqrt(r2),cs=cos(atan(g.y,g.x)*(i==0?1.:-1.)-t*1.35),tour=pow(.5+.5*cs,7.);vec3 w=uTeinte.a<.5?uCouleur:uTeinte.rgb;
     k*=1.+textureLod(uE,v,1.).r*smoothstep(1.35,1.1,r)*smoothstep(.45,.6,r)*(tour*1.5-.18+.9*uElan);aj+=w*(exp(-abs(r-1.-uDepuis*1.6)*14.-uDepuis*2.6)*.4+exp(-abs(r-1.)*12.)*(.05+.12*tour))*(1.-.85*vD.z);}
   for(int i=0;i<${MAX.arcs};i++){vec4 c=uArc[i];if(c.x+c.z<=0.)break;vec2 a=c.xy*A,b=c.zw*A-a;float L=length(b);b/=L;vec2 x=q-a;float h=dot(x,b)/L,n=dot(x,vec2(-b.y,b.x));if(h<0.||h>1.||abs(n)>.10)continue;
-    float tc=t*11.+float(i)*3.7,id=floor(tc);vec2 z=nappe(vec2(h*L*1.6+id*.37,id*.61)).rg-.5;float d=abs(n-(z.x*.13+z.y*.03)*smoothstep(0.,.12,h)*smoothstep(1.,.88,h));aj+=(uCouleur*.8+.2)*(exp(-d*500.)*1.5+exp(-d*110.)*.3)*(1.-fract(tc))*(.6+1.7*coup)*vD.w;}
+    float tc=t*11.+float(i)*3.7,id=floor(tc);vec2 z=nappe(vec2(h*L*1.6+id*.37,id*.61)).rg-.5;float d=abs(n-(z.x*.13+z.y*.03)*smoothstep(0.,.12,h)*smoothstep(1.,.88,h));aj+=(uFoudre*.8+.2)*(exp(-d*500.)*1.5+exp(-d*110.)*.3)*(1.-fract(tc))*(.6+1.7*coup)*vD.w;}
   aj+=vec3(1.,.10,.03)*re.b*(.75+.35*sin(t*2.2+floor(u.x*16.))+.8*uElan);
   k+=(aj*mix(1.,.1+.9*vD.w,1.-uPanneau)+sel)*(1.-clamp(k,0.,1.)*.78);
   for(int i=0;i<${MAX.vie};i++){vec4 b=uVie[i];if(b.y<=0.)break;if(u.x<b.x||u.x>b.y||abs(u.y-b.z)>b.w)continue;float l=mix(b.y,b.x,smoothstep(.55,1.25,uTrait));
