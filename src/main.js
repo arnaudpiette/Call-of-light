@@ -84,7 +84,7 @@ function tableau() {
   racine.classList.toggle('apres-intro', y > h - innerHeight * .1); degager();
   racine.classList.toggle('au-bout', bas < innerHeight * .4);
   const j = $('.jeu').getBoundingClientRect(), en = j.top < innerHeight * .15 && j.bottom > innerHeight * .6; racine.classList.toggle('en-jeu', en); // le jeu a ses propres barres : le logo s'efface
-  const surAffiche = etat.planche > 1.5 && etat.ouvre > .35 && y < h + innerHeight * .45; racine.classList.toggle('sur-affiche', surAffiche);
+  const surAffiche = etat.seuil && etat.page > .35 && etat.ouvre < .35; racine.classList.toggle('sur-affiche', surAffiche);
   racine.classList.toggle('grand-titre', nuit < innerHeight * .4 || surAffiche); // un seul logo à l'écran
   for (const c of coutures) { const r = c.parentElement.getBoundingClientRect().top / innerHeight; if (r < 1.1 && r > -.4) c.style.setProperty('--c', borne((1 - r) / .8).toFixed(3)); }
   ath.style.setProperty('--lum', borne(y / (hautDe(finale) || 1)).toFixed(3));
@@ -95,7 +95,7 @@ document.querySelectorAll('a[hreflang]').forEach((l) => { l.search = location.se
 // sans WebGL, la planche en cours devient le fond de la scène
 let planche = '';
 function illustrer() {
-  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? affiche().nom : 'choc') : s.planche > .5 && s.coupe > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : s.pousse > .5 ? 'bambous-m' : s.avance < .5 ? 'foret-loin-m' : 'pitch';
+  const s = etat, n = s.seuil ? (s.ouvre > .4 ? 'foret-loin-m' : affiche().nom) : s.planche > 1.5 ? 'choc' : s.planche > .5 && s.coupe > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : s.pousse > .5 ? 'bambous-m' : s.avance < .5 ? 'foret-loin-m' : 'pitch';
   if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
 }
 
@@ -112,7 +112,7 @@ creerSon($('.son')); const partition = creerPartition(film.tl, defile);
 const LIEUX = ['nuit', 'brasier', 'brasier', 'pluie', 'nuit', 'brasier', 'brasier'], endroits = [...document.querySelectorAll('main > section')].reverse(); // un fond par lieu de « En jeu »
 function sonoriser() {
   const s = endroits.find((e) => e.getBoundingClientRect().top < innerHeight * .5), id = s?.id;
-  ambiance(id === 'debut' ? (etat.page < .2 ? 'vent' : etat.duo > .6 ? 'brasier' : 'nuit') : id === 'armes' || id === 'finale' ? 'brasier' : id === 'jeu' ? LIEUX[jeu.lieu] || 'nuit' : id === 'chasse' ? chasse.fond : id === 'salon' ? 'salon' : 'vent');
+  ambiance(id === 'debut' ? (etat.page < .2 ? 'vent' : etat.seuil || etat.duo > .6 ? 'brasier' : 'nuit') : id === 'armes' || id === 'finale' ? 'brasier' : id === 'jeu' ? LIEUX[jeu.lieu] || 'nuit' : id === 'chasse' ? chasse.fond : id === 'salon' ? 'salon' : 'vent');
 }
 
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);

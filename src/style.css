@@ -75,7 +75,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 /* les scènes fixes remplissent l'écran même quand la barre du navigateur se replie ; --bas : la bande qu'elle peut recouvrir, où l'on ne pose aucun texte */
 :root{--bas:0px}
 @supports (height:1lvh){:root{--bas:calc(100lvh - 100svh)}}
-.film{height:1665vh;position:relative}
+.film{height:1619vh;position:relative}
 .scene{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:var(--encre)}
 .monde,.fx{position:absolute;inset:0;width:100%;height:100%}
 .fx{pointer-events:none;z-index:8}
@@ -93,7 +93,7 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .page-d .tranche{background:linear-gradient(#ffe2a0,var(--braise));clip-path:polygon(64% 0,calc(64% + 5px) 0,calc(36% + 5px) 100%,36% 100%)}
 .pli{opacity:var(--pli,0)}
 .tranche{opacity:var(--braise-bord,1)}
-.duel-b{display:none}
+.titre-b{display:none}
 .page-g .pli{background:linear-gradient(105deg,transparent 22%,rgba(20,14,40,.05) 34%,rgba(20,14,40,.42) 56%,rgba(255,255,255,.2) 60%)}
 .page-d .pli{background:linear-gradient(285deg,transparent 22%,rgba(20,14,40,.05) 34%,rgba(20,14,40,.42) 56%,rgba(255,255,255,.2) 60%)}
 
@@ -343,7 +343,7 @@ dialog::backdrop{background:rgba(5,5,11,.94)}
 
 /* ───── écrans verticaux ───── */
 @media (max-aspect-ratio:1/1){
-  .film{height:1383vh}
+  .film{height:1345vh}
   .mots{font-size:min(27vw,20vh)}
   .mots span:first-child{top:1.75em}.mots span:last-child{bottom:1.45em}
   .manette{width:min(94vw,66vh)}

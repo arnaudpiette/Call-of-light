@@ -16,13 +16,14 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 ## Le déroulé
 
 1. La manette et le titre sont coupés en deux, le texte d'accroche apparaît.
-2. La page blanche se fend et s'ouvre comme deux feuilles de papier.
-3. La caméra avance d’un seul trait dans la forêt, de l’arche lointaine à l’arche proche ; la lame écrit le mot PITCH.
-4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
-5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
-6. Les quatre armes.
-7. Le jeu en 14 plans animés (8 autres sont mis de côté dans `src/jeu.json` : retirer « hors » pour les remettre), plein écran : exploration (un parcours : village, villageois possédés, forge, marchand, pont suspendu, belvédère sous l’éclipse), équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
-8. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
+2. La page blanche se fend et s'ouvre comme deux feuilles de papier sur l'affiche du jeu, avec son bouton.
+3. La lame tranche l'affiche : la forêt est derrière.
+4. La caméra avance d’un seul trait dans la forêt, de l’arche lointaine à l’arche proche ; la lame écrit le mot PITCH.
+5. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
+6. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
+7. Les quatre armes.
+8. Le jeu en 14 plans animés (8 autres sont mis de côté dans `src/jeu.json` : retirer « hors » pour les remettre), plein écran : exploration (un parcours : village, villageois possédés, forge, marchand, pont suspendu, belvédère sous l’éclipse), équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
+9. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
 
