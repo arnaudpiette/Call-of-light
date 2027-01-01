@@ -48,6 +48,7 @@ Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Éc
 - `src/fx.js` : lames, étincelles, lumière des coupes, braises
 - `src/chasse.js` : mini-jeu ; `src/points.js` : ses règles, le barème et les niveaux expert (`expert(k)`), partagés avec `api/record.js` qui garde le record
 - `src/partage.js` : image et lien pour partager son score ; `?defi=12000` ouvre la page sur le mini-jeu avec ce score à battre
+- `src/son.js`, `src/sons/` : le son, coupé au départ ; rien n'est téléchargé avant le clic sur « Activer le son ». Volumes, sons de l'introduction (`PARTITION`, même unité que `src/film.js`) et fonds sonores y sont réglés. Les fichiers sont fabriqués par `outils/sons.py`, sans enregistrement ni droits à payer : `python3 outils/sons.py lame-1` en refait un seul
 - `src/mesure.js` : mesure des visites sans cookie (Vercel Web Analytics, à activer dans le projet) ; chaque étape compte comme une page, `/etape/…` ou `/action/…`
 - `src/frein.js` : limite d'envois par visiteur, pour `api/record.js` et `api/avertir.js`
 - `vercel.json` : cache et règles de sécurité du navigateur ; un service extérieur doit y être autorisé

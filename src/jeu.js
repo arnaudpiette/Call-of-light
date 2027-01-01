@@ -6,6 +6,7 @@ import { SOMMET_L, FRAGMENT_L, SOMMET_P, FRAGMENT_P, SOMMETS, POINTS } from './j
 import { allure } from './allure.js';
 import { textures } from './textures.js';
 import { titrer } from './entaille.js';
+import { jouer, auHasard } from './son.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
@@ -45,7 +46,7 @@ export function creerJeu(el, lenis) {
   const bornes = [0]; plans.forEach((p, i) => bornes.push(bornes[i] + (plans[i - 1]?.chapitre === p.chapitre ? (tactile ? 100 : 58) : tactile ? 120 : 80))); const TOUT = bornes[N];
   // au doigt, le premier et le dernier plan se tiennent au bord : un geste de plus et la page repart aussitôt
   const position = (i) => (tactile && i === 0 ? Math.ceil(haut()) + 2 : tactile && i === N - 1 ? Math.floor(haut() + course()) - 2 : Math.round(haut() + course() * (bornes[i] + bornes[i + 1]) / 2 / TOUT));
-  const changer = (i) => { annoncer(i); if (!perdu) ranger(); };
+  const changer = (i) => { annoncer(i); if (!perdu) ranger(); else jouer(auHasard('lame', 3), { v: .5 }); };
   let direct = -1, limite = 0; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
   function aller(i) { i = borne(i, 0, N - 1); direct = i; limite = performance.now() + 2000; if (i !== vise) changer(i); const y = position(i); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
@@ -167,10 +168,17 @@ export function creerJeu(el, lenis) {
     for (const n of ['uT0', 'uDepuis', 'uGraine', 'uCalme', 'uEcran', 'uPx']) g.uniform1f(Up[n], F[n]); g.uniform1f(Up.uVoir, borne(T * 2)); g.uniform4fv(Up.uCadre, k.cadre); g.uniform4fv(Up.uTeinte, p.teinte); g.uniform4fv(Up.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform3fv(Up.uTemps, p.temps); g.uniform3fv(Up.uCouleur, couleur); g.uniform3fv(Up.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07])); g.uniform3fv(Up.uImpact, D.uImpact);
     g.drawArrays(g.POINTS, 0, POINTS); g.disable(g.BLEND); g.useProgram(prog);
   }
+  // à chaque coup, la voix de l'arme en main ; les suivants se font plus discrets
+  const VOIX = ['feu', 'foudre', 'jade', 'arc'];
+  function frapper(p, a) {
+    if (p.son && a < .8 && scene >= .8) jouer(p.son); if (p.calme && !p.marteau) return;
+    const C = cadence(p), k = Math.floor((scene - PREMIER) / C); if (k < 0 || k === Math.floor((a - PREMIER) / C)) return;
+    jouer(p.marteau ? 'marteau' : VOIX[p.arme ?? ARSENAL[p.chapitre]?.[1] ?? 0], { v: k ? .32 : .6, pan: (p.impacts[0][0] / L - .5) * .8 });
+  }
   function peindre(dt) {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     if (montre < 0) { if (!pret(vise)) return; montre = vise; scene = 0; }
-    if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1.15 : 1.4 };
+    if (!coupe && vise !== montre && pret(vise)) coupe = { vers: vise, c: 0, angle: ANGLES[(montre + vise) % ANGLES.length], x: 0, y: -.04, lieu: plans[vise].lieu, duree: plans[vise].chapitre === plans[montre].chapitre ? 1.15 : 1.4 }, jouer(auHasard('lame', 3), { v: .6 });
     const D = allure.legere ? allure.finesse : Math.min(devicePixelRatio || 1, 1.5, 2100 / w) * qualite, W = Math.round(w * D), Y = Math.round(h * D); if (cv.width !== W || cv.height !== Y) { cv.width = W; cv.height = Y; }
     g.viewport(0, 0, W, Y); const r = w / h;
     if (coupe) {
@@ -179,7 +187,7 @@ export function creerJeu(el, lenis) {
       if (c.c < .12) scene += dt * (1 - c.c / .12); // l'action se fige sous la lame
       if (c.c >= .27) poser(c.vers, T, r, 1, c);
       if (c.c < 1) poser(montre, scene, r, 2, c); else { montre = c.vers; scene = T; coupe = null; ranger(); }
-    } else { scene += dt; poser(montre, scene, r, 0); }
+    } else { const a = scene; scene += dt; frapper(plans[montre], a); poser(montre, scene, r, 0); }
     if (ARSENAL[plans[montre].chapitre]) { const d = scene < PREMIER ? 9 : (scene - PREMIER) % PERIODE, f = Math.exp(-d * 3.4).toFixed(2); if (f !== eclat) el.style.setProperty('--coup', eclat = f); } // l'arme en main s'allume à chaque coup
     cv.classList.add('vit');
   }
@@ -195,7 +203,7 @@ export function creerJeu(el, lenis) {
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);
   }
-  const outil = { animer, etapes: () => plans.map((_, i) => position(i)) };
+  const outil = { animer, get lieu() { return chapitre; }, etapes: () => plans.map((_, i) => position(i)) };
   if (import.meta.env.VITE_ESSAI) window.__jeu = { N, aller, fige: false, voir(i, T, c) { if (!pret(i)) return false; const w = cv.clientWidth, h = cv.clientHeight; cv.width = w; cv.height = h; g.viewport(0, 0, w, h); if (c !== undefined) { const k = { c, angle: ANGLES[i % 6], x: 0, y: -.04, lieu: plans[i + 1].lieu, fil: doux(0, .24, c) * 1.15, perte: Math.pow(borne((c - .27) / .73), 2.3) }; if (!pret(i + 1)) return false; if (c >= .27) poser(i + 1, Math.max(0, c - .27), w / h, 1, k); poser(i, T, w / h, 2, k); } else poser(i, T, w / h, 0); cv.classList.add('vit'); return true; }, viser(i) { annoncer(i); pres = true; ranger(); }, etat: () => ({ vise, montre, coupe, qualite, cartes: Object.keys(cartes) }) };
   return outil;
 }

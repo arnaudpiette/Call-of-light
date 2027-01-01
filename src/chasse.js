@@ -4,6 +4,7 @@ import { titrer } from './entaille.js';
 import { compter, facteur, rang, lettres, expert, nombre, COUPS_GEANT, PARFAIT } from './points.js';
 import { DEFI, dessinerCarte, partager } from './partage.js';
 import { noter as compterEtape } from './mesure.js';
+import { jouer, auHasard } from './son.js';
 
 // Mini-jeu : chaque monstre porte un trait de lumière, il faut le trancher dans ce sens.
 const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
@@ -53,6 +54,7 @@ export function creerChasse(section) {
     melanger(places).forEach((l, i) => Q.push({ d: l.d, f: () => (i < e.n ? lancer(choisir(), l.x, h, l.haut, e.t, { sens: SENS[sensSuivant()], tourne: tournant(e) }) : lancer(panda(), l.x, h * .85, l.haut, e.t * 1.15, { panda: true })) }));
   }
   function dresser(e) { // un, deux ou trois géants, et les monstres qui sautent autour
+    jouer('geant');
     const debout = W < H, g = e.g, seul = niveau <= DEBUT.length;
     for (let i = 0; i < g; i++) {
       const im = choisir(GEANTS), r = im.naturalHeight / im.naturalWidth, k = seul ? Math.min(H * .56, W * .86 * r) : debout ? Math.min(H * [.36, .22, .155][g - 1], W * .72 * r) : Math.min(H * [.54, .44, .37][g - 1], W * [.5, .36, .27][g - 1] * r);
@@ -72,7 +74,7 @@ export function creerChasse(section) {
 
   // ───── partie
   const briller = () => { zoneRecord.classList.remove('neuf'); void zoneRecord.offsetWidth; zoneRecord.classList.add('neuf'); };
-  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); chauffe = facteur(r.serie); serie.textContent = chauffe > 1 ? `Série ×${chauffe}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (record?.points && r.points > record.points && !battu) { battu = true; zoneRecord.firstChild.data = 'Record battu !'; briller(); }
+  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); chauffe = facteur(r.serie); serie.textContent = chauffe > 1 ? `Série ×${chauffe}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (record?.points && r.points > record.points && !battu) { battu = true; jouer('record'); zoneRecord.firstChild.data = 'Record battu !'; briller(); }
     if (!r.vies && !fin) fin = 1.1; return r; };
   function annoncer(rangee, t) { const p = document.createElement('small'); p.textContent = rangee; annonce.replaceChildren(p, t); annonce.classList.remove('vue-un-instant'); void annonce.offsetWidth; annonce.classList.add('vue-un-instant'); }
   const conseiller = (t) => { if (t) consigne.textContent = t; consigne.classList.toggle('montre', !!t); };
@@ -81,11 +83,11 @@ export function creerChasse(section) {
   const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintenez le clic et glissez dans le sens du trait';
   function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = Q.length = 0; section.style.removeProperty('--feu'); }
   bouton.addEventListener('click', () => {
-    arreter(); compterEtape('/action/partie'); joue = true; envoyer.hidden = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
+    arreter(); jouer('depart'); compterEtape('/action/partie'); joue = true; envoyer.hidden = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
     noter(''); section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' });
   });
   function finir() {
-    const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); if (mieux) memoire(r.points);
+    const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); jouer('fin'); if (mieux) memoire(r.points);
     titrer(titre, `${nom}.<br>${nombre(r.points)} points.`); amorce.hidden = true;
     const conseil = { Apprenti: 'Regardez le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaînez sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Votre lame est brûlante. Visez le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[nom];
     texte.textContent = `Votre partie s’arrête au niveau ${lieu}. ${conseil} ${DEFI ? (r.points > DEFI ? 'Défi relevé. ' : `Il manque ${nombre(DEFI - r.points + 1)} points pour relever le défi. `) : ''}${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
@@ -114,28 +116,30 @@ export function creerChasse(section) {
       const { statut, corps } = await demander({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, partie: jouee.partie, duree: jouee.duree }) }); if (finie !== jouee) return;
       if (statut === 429) { texte.textContent = 'Trop d’envois à la suite. Réessayez dans quelques minutes.'; return; }
       if (statut !== 200 && statut !== 409) throw 0;
-      record = corps; afficherRecord(true); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
+      record = corps; afficherRecord(true); if (statut === 200) jouer('record'); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
     } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.'; } finally { signer.disabled = false; }
   });
 
   // ───── lame
   function etinceler(v, a, n) { E.push({ x: v.x, y: v.y, a, l: v.h * (v.geant ? .85 : 1.5), t: 0 }); for (let i = 0; i < n; i++) { const b = a + (Math.random() < .5 ? 0 : Math.PI) + (Math.random() - .5) * .9, f = 200 + Math.random() * 700; E.push({ p: 1, x: v.x, y: v.y, vx: Math.cos(b) * f, vy: Math.sin(b) * f, t: 0 }); } }
   function fendre(v, a) { const n = [-Math.sin(a), Math.cos(a)]; for (const s of [-1, 1]) B.push({ ...v, s, ca: a - v.a, g: H * 1.3, vx: v.vx + n[0] * s * 190, vy: v.vy * .3 + n[1] * s * 190 - 60, va: v.va + s * 1.5, t: 0 }); etinceler(v, a, v.geant ? 46 : 20); }
+  const cote = (v) => (v.x / W - .5) * 1.3; // le son vient de là où est le monstre
   const oter = (v) => { const i = V.indexOf(v); if (i >= 0) V.splice(i, 1); };
-  function attaquer(v, t) { A.push({ ...v, t: 0 }); mot(v, t, '#ff8a6b'); if (repit > 0) { choc = Math.max(choc, .5); return; } choc = 1; repit = REPIT; noter('x'); }
+  function attaquer(v, t) { A.push({ ...v, t: 0 }); mot(v, t, '#ff8a6b'); jouer(v.panda ? 'panda' : 'touche', { v: repit > 0 ? .5 : 1, pan: cote(v) }); if (repit > 0) { choc = Math.max(choc, .5); return; } choc = 1; repit = REPIT; noter('x'); }
   function faute(v, t) { if (v.geant) { attaquer(v, t); v.colere = 0; v.sonne = .55; v.sens = SENS[sensSuivant()]; } else { oter(v); attaquer(v, t); } }
   function juger(v, a, centre) {
     if (fin) return; if (v.panda) return faute(v, 'Pas le panda !');
     const d = ecart(a, v.sens);
     if (d > TOLERANCE) {
       for (let i = 0; i < 12; i++) { const b = a + Math.PI + (Math.random() - .5) * 1.4, f = 200 + Math.random() * 400; E.push({ p: 1, x: v.x, y: v.y, vx: Math.cos(b) * f, vy: Math.sin(b) * f, t: 0 }); }
-      if (!v.doux) return faute(v, 'Mauvais sens'); mot(v, 'Dans le sens du trait'); v.rebond = 1; if (partie && !partie.endsWith('o')) noter('o'); return;
+      if (!v.doux) return faute(v, 'Mauvais sens'); mot(v, 'Dans le sens du trait'); v.rebond = 1; jouer('refus', { pan: cote(v) }); if (partie && !partie.endsWith('o')) noter('o'); return;
     }
     // la précision mêle la direction du geste et son passage au milieu du trait
     const note = Math.round(99 * (1 - .65 * d / TOLERANCE - .35 * Math.min(1, centre / (v.h * .4)))), parfait = note >= PARFAIT, code = String(note).padStart(2, '0'), avant = compter(partie).points; appris = true; conseiller('');
+    jouer(auHasard('tranche', 3), { pan: cote(v) }); if (parfait) jouer('parfait', { pan: cote(v), ton: 1 + (chauffe - 1) * .09 }); // la série monte d'un cran à chaque palier
     if (v.geant) {
       v.coups++; const r = noter(`b${code}`), dernierCoup = v.coups >= v.max; mot(v, gain(parfait, r.points - avant));
-      if (dernierCoup) { oter(v); fendre(v, v.sens); const seul = !geants().length; if (seul) { Q.length = 0; delai = 1.1; } if (!calme) ralenti = seul ? 1.1 : .35; } else { v.plaies.push(v.sens - v.a); etinceler(v, v.sens, 26); v.colere = 0; v.sonne = .5; v.sens = SENS[sensSuivant()]; }
+      if (dernierCoup) { jouer('choc', { v: .8 }); oter(v); fendre(v, v.sens); const seul = !geants().length; if (seul) { Q.length = 0; delai = 1.1; } if (!calme) ralenti = seul ? 1.1 : .35; } else { v.plaies.push(v.sens - v.a); etinceler(v, v.sens, 26); v.colere = 0; v.sonne = .5; v.sens = SENS[sensSuivant()]; }
     } else { oter(v); fendre(v, a); const r = noter(`n${code}`); mot(v, gain(parfait, r.points - avant)); if (parfait && !calme) ralenti = .16; }
   }
   const lieu = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
@@ -146,7 +150,7 @@ export function creerChasse(section) {
     if (d.bas && joue) { d.trace.push(p); if (chauffe > 3 && !calme && Math.random() < .4) E.push({ p: 1, x: p.x, y: p.y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 260, t: 0 }); } // la lame chauffe avec la série
     for (const v of [...V]) {
       const k = Math.max(0, Math.min(1, ((v.x - q.x) * dx + (v.y - q.y) * dy) / (L * L))), pres = Math.hypot(q.x + dx * k - v.x, q.y + dy * k - v.y);
-      if (!joue) { if (pres < v.h * .36 && p.t - q.t < 120) { oter(v); fendre(v, Math.atan2(dy, dx)); } continue; }
+      if (!joue) { if (pres < v.h * .36 && p.t - q.t < 120) { oter(v); fendre(v, Math.atan2(dy, dx)); jouer(auHasard('tranche', 3), { v: .5, pan: cote(v) }); } continue; }
       const R = v.h * (v.panda ? .22 : .4); let en = d.entre.get(v); if (d.juges.has(v) || v.sonne > 0) continue;
       if (!en) { if (pres > R) continue; const rec = Math.sqrt(R * R - pres * pres) / L, u = Math.max(0, k - rec); en = { x: q.x + dx * u, y: q.y + dy * u, t: q.t }; d.entre.set(v, en); }
       // le geste est jugé quand il a vraiment traversé le monstre : on regarde alors sa direction d'ensemble
@@ -162,7 +166,7 @@ export function creerChasse(section) {
   const nomNiveau = () => (niveau > DEBUT.length ? `Expert ${niveau - DEBUT.length}` : `${niveau}`);
   function monter() {
     niveau++; const k = niveau - DEBUT.length, d = DEBUT[niveau - 1]; if (k > 0) { noter('e'); section.style.setProperty('--feu', Math.min(1, .25 + k * .1)); }
-    vagues = d ? d.slice(1) : expert(k); etage.textContent = d ? `Niveau ${niveau}` : nomNiveau(); annoncer(etage.textContent, d ? d[0] : EXPERTS[Math.min(k, EXPERTS.length) - 1]); delai = 1.15;
+    vagues = d ? d.slice(1) : expert(k); etage.textContent = d ? `Niveau ${niveau}` : nomNiveau(); if (niveau > 1) jouer('niveau'); annoncer(etage.textContent, d ? d[0] : EXPERTS[Math.min(k, EXPERTS.length) - 1]); delai = 1.15;
   }
   function mener(dt, ds) {
     if (!duree && !pretAJouer()) { // connexion lente : la partie attend les monstres
@@ -231,5 +235,5 @@ export function creerChasse(section) {
   // hors de l'écran, la partie s'arrête
   new IntersectionObserver(([e]) => { if (!e.isIntersecting && joue) arreter(); }).observe(section);
   if (import.meta.env.VITE_ESSAI) window.__chasse = { V, aller(n) { niveau = n - 1; vagues = []; V.length = Q.length = 0; delai = 0; }, finale() { vagues = vagues.slice(-1); V.length = 0; delai = 0; }, get niveau() { return niveau; }, get reste() { return vagues.length; }, get partie() { return partie; }, get joue() { return joue; }, get duree() { return duree; } };
-  return { dessiner };
+  return { dessiner, get fond() { return !joue ? 'nuit' : niveau > DEBUT.length ? 'tambours-vifs' : 'tambours'; } };
 }

@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { etat, souris, calme, borne, base } from './etat.js';
 import { creerFx } from './fx.js';
-import { creerFilm, ETAPES } from './film.js';
+import { creerFilm, defile, ETAPES } from './film.js';
 import { creerLame } from './lame.js';
 import { creerChasse } from './chasse.js';
 import { creerUi } from './ui.js';
@@ -15,6 +15,7 @@ import { creerJeu } from './jeu.js';
 import { allure, mesurer } from './allure.js';
 import { mesurerVisite, noter } from './mesure.js';
 import { DEFI } from './partage.js';
+import { creerSon, creerPartition, ambiance } from './son.js';
 
 const $ = (s) => document.querySelector(s);
 entailler(document.querySelectorAll('main section > h2, .chasse-texte h2, .salon-fixe h2, .fin-texte h2, .accroche'));
@@ -103,6 +104,14 @@ function peindreScene(t) {
   if (ok) monde.rendre(t); else if (etat.foret > .5) illustrer(); // la page blanche couvre encore tout : rien à illustrer
 }
 
+/* le fond sonore : celui de la section qui tient le milieu de l'écran */
+creerSon($('.son')); const partition = creerPartition(film.tl, defile);
+const LIEUX = ['nuit', 'brasier', 'brasier', 'pluie', 'nuit', 'brasier', 'brasier'], endroits = [...document.querySelectorAll('main > section')].reverse(); // un fond par lieu de « En jeu »
+function sonoriser() {
+  const s = endroits.find((e) => e.getBoundingClientRect().top < innerHeight * .5), id = s?.id;
+  ambiance(id === 'debut' ? (etat.page < .2 ? 'vent' : etat.duo > .6 ? 'brasier' : 'nuit') : id === 'armes' || id === 'finale' ? 'brasier' : id === 'jeu' ? LIEUX[jeu.lieu] || 'nuit' : id === 'chasse' ? chasse.fond : id === 'salon' ? 'salon' : 'vent');
+}
+
 let filmVisible = true; new IntersectionObserver(([e]) => { filmVisible = e.isIntersecting; }).observe(film.film);
 // téléphone modeste : loin du film, ses images quittent la mémoire ; elles reviennent un peu avant lui
 new IntersectionObserver(([e]) => { if (!allure.legere || !monde || !images) return; if (e.isIntersecting) monde.chargerPlanches(); else monde.reposer(); }, { rootMargin: '70% 0px' }).observe(film.film);
@@ -112,7 +121,7 @@ function image() {
   lenis?.raf(n); suivreRotation(n);
   souris.lx += (souris.x - souris.lx) * Math.min(1, dt * 3.2); souris.ly += (souris.y - souris.ly) * Math.min(1, dt * 3.2);
   if (filmVisible && !document.hidden) { film.peindre(t); if (monde && !(allure.legere && etat.foret <= 0)) peindreScene(t); else if (etat.foret > .5) illustrer(); fx.dessiner(t, dt); }
-  chasse.dessiner(t, dt); vivant.animer(t, dt); jeu.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau();
+  chasse.dessiner(t, dt); vivant.animer(t, dt); jeu.animer(t, dt); ui.salonner(t); lame.dessiner(n); tableau(); partition(filmVisible, dt); sonoriser();
 }
 gsap.ticker.add(image);
 
