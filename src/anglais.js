@@ -31,7 +31,7 @@ export default [
   ['<span>le héros Amaterasu explore</span> <span>des zones abandonnées d’humanité</span> <span>où les monstres règnent en maîtres. C’est l’éternel</span> <span>combat de l’ombre contre la lumière, du bien contre le mal.</span>', '<span>the hero Amaterasu explores</span> <span>lands that humanity has abandoned,</span> <span>where monsters reign supreme. It is the eternal</span> <span>battle of shadow against light, of good against evil.</span>'],
   ['La dernière lumière porte un nom.', 'The last light has a name.'],
   ['Son pire ennemi porte le même, à l’envers.', 'Its worst enemy has the same one, backwards.'],
-  ['Allumez votre PC.<br>Tranchez l’obscurité.', 'Power on your PC.<br>Cut through the dark.'],
+  ['Allumez votre PC. <br>Tranchez l’obscurité.', 'Power on your PC. <br>Cut through the dark.'],
   ['<span>Être averti de la sortie</span>', '<span>Notify me at launch</span>'],
   ['./img/manette.webp', './img/en/manette.webp'], ['./img/manette-d.webp', './img/en/manette-d.webp'],
   ['Une manette noire dont les boutons portent les lettres Z, Q, S et D', 'A black controller whose buttons carry the letters W, A, S and D'],
@@ -64,7 +64,7 @@ export default [
   ['<b>Panda</b> a tranché <b>Crapaud</b>', '<b>Panda</b> sliced <b>Toad</b>'], ['<b>Crapaud</b> dit que c’est la manette', '<b>Toad</b> blames the controller'],
   ['<b>Crabe</b> a pris la dernière part de pizza', '<b>Crab</b> took the last slice of pizza'], ['<b>Corbeau</b> s’est pris les pattes dans le câble', '<b>Crow</b> tripped over the cable'],
   // fin
-  ['Allumez votre PC.<br>Éteignez les ténèbres.', 'Power on your PC.<br>Switch off the darkness.'], ['<p>Disponible en 2027, uniquement sur PC.</p>', '<p>Coming in 2027, only on PC.</p>'],
+  ['Allumez votre PC. <br>Éteignez les ténèbres.', 'Power on your PC. <br>Switch off the darkness.'], ['<p>Disponible en 2027, uniquement sur PC.</p>', '<p>Coming in 2027, only on PC.</p>'],
   ['./img/edition.webp', './img/en/edition.webp'], ['L’édition boîte de Call of Light : disque, jaquette et mode d’emploi tranchés en deux', 'The boxed edition of Call of Light: disc, cover and manual sliced in two'],
   ['Votre PC est-il prêt ?', 'Is your PC ready?'], ['Pour jouer', 'To play'], ['Pour en prendre plein les yeux', 'To be blown away'],
   ['>Système<', '>System<'], ['Windows 10, 64 bits', 'Windows 10, 64-bit'], ['Windows 11, 64 bits', 'Windows 11, 64-bit'], ['>Processeur<', '>Processor<'], ['>Mémoire<', '>Memory<'],

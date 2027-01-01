@@ -61,34 +61,34 @@ export function creerJeu(el, lenis) {
     const [n, tenue] = ARSENAL[p.chapitre] || [0, -1], main = p.arme ?? tenue; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
     if (p.chapitre !== chapitre) { chapitre = p.chapitre; el.classList.toggle('menu', !!p.panneaux); document.documentElement.classList.toggle('en-menu', !!p.panneaux); lieux.forEach((l, c) => l.classList.toggle('la', c === chapitre)); traits.forEach((t, c) => { t.li.classList.toggle('la', c === chapitre); if (c === chapitre) t.b.setAttribute('aria-current', 'true'); else t.b.removeAttribute('aria-current'); }); }
   }
-  // Au doigt, un geste = un plan, quelle que soit sa force : tant que l'écran est collé, on prend le geste à la page.
-  // Avant le premier plan et après le dernier, on le lui rend. L'élan qui arrive d'ailleurs s'arrête au plan d'entrée.
+  // Au doigt, un geste = un plan, quelle que soit sa force. Dès que l'écran est en place, la classe « prend » (style.css) retire le défilement au téléphone :
+  // tous les gestes passent par ici, même ceux qui sortent avant le premier plan ou après le dernier.
+  // Si le téléphone garde quand même un geste (parti pendant l'élan), il compte aussi : on ne regarde que le chemin du doigt.
   const fixe = el.firstElementChild, SEUIL = 24, APPROCHE = .22; // pixels ; part de l'écran
   // m : à quelle distance du calage on accepte d'être. La page s'arrête rarement au pixel près : un écran presque en place compte comme en place
   const colle = (m = 0) => { const r = el.getBoundingClientRect(), h = fixe.offsetHeight; return r.top <= 1 + m * h && r.bottom >= h - 1 - m * h; };
-  let doigt = null, pose = false, elan = false, repos = 0, avant = -1, sens = 0;
+  const loupe = () => window.visualViewport?.scale > 1.01;
+  let doigt = null, pose = false, elan = false, repos = 0, avant = -1, sens = 0, sortie = 0, prend = false;
   addEventListener('touchstart', () => { pose = true; elan = true; }, { passive: true, capture: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => { pose = e.touches.length > 0; repos = performance.now(); }, { passive: true, capture: true });
   addEventListener('wheel', () => { elan = false; }, { passive: true });
-  fixe.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !(window.visualViewport?.scale > 1.01) && colle(APPROCHE) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, pris: false, fait: false, rendu: false } : null; }, { passive: true });
+  // avant le premier plan ou après le dernier : la page avance d'un écran ou presque, puis redevient libre
+  function sortir(s) { const y = s > 0 ? haut() - innerHeight * .85 : haut() + course() + innerHeight * .85; direct = -1; sortie = performance.now() + 1100; if (lenis) lenis.scrollTo(y, { duration: .9 }); else scrollTo(0, y); }
+  fixe.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !loupe() && colle(APPROCHE) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, fait: false } : null; }, { passive: true });
   fixe.addEventListener('touchmove', (e) => {
-    if (!doigt || e.touches.length > 1) { doigt = null; return; } if (doigt.rendu) return;
-    const x = e.touches[0].clientX - doigt.x, y = e.touches[0].clientY - doigt.y, cote = Math.abs(x) > Math.abs(y), d = cote ? x : y; if (!d) return;
-    if (!doigt.pris) { if (!e.cancelable || (!cote && !plans[vise - Math.sign(y)])) { doigt.rendu = true; return; } doigt.pris = true; }
+    if (!doigt || e.touches.length > 1) { doigt = null; return; }
     if (e.cancelable) e.preventDefault(); e.stopPropagation(); // Lenis arrêterait le déplacement en cours
-    if (!doigt.fait && Math.abs(d) > SEUIL) { doigt.fait = true; if (plans[vise - Math.sign(d)]) aller(vise - Math.sign(d)); }
+    const x = e.touches[0].clientX - doigt.x, y = e.touches[0].clientY - doigt.y, cote = Math.abs(x) > Math.abs(y), d = cote ? x : y; if (doigt.fait || Math.abs(d) <= SEUIL) return;
+    doigt.fait = true; const s = Math.sign(d); if (plans[vise - s]) { sortie = 0; aller(vise - s); } else if (!cote && e.cancelable) sortir(s);
   }, { passive: false });
-  // geste rendu à la page (parti pendant l'élan, ou après un léger recul du pouce) : s'il finit franchement vers un plan, il compte quand même
-  fixe.addEventListener('touchend', (e) => {
-    if (doigt?.rendu && !e.touches.length) { const t = e.changedTouches[0], x = t.clientX - doigt.x, y = t.clientY - doigt.y, i = vise - Math.sign(y); if (Math.abs(y) > SEUIL && Math.abs(y) > Math.abs(x) && plans[i] && colle(APPROCHE)) { e.stopPropagation(); aller(i); } }
-    if (doigt?.pris) e.stopPropagation(); doigt = null;
-  }, { passive: true });
-  // l'élan retombé, la page se recale sur le plan montré : l'écran est collé, cela ne se voit pas. Arrêtée juste avant le premier plan (ou juste après le dernier, en remontant), elle finit d'elle-même son chemin
+  for (const n of ['touchend', 'touchcancel']) fixe.addEventListener(n, (e) => { if (doigt) e.stopPropagation(); doigt = null; }, { passive: true });
+  // Doigt levé, l'élan qui reste est arrêté aussitôt sur le plan montré : l'écran est collé, cela ne se voit pas.
+  // Arrêtée juste avant le premier plan (ou juste après le dernier, en remontant), la page finit d'elle-même son chemin
   function recaler() {
-    if (pose || performance.now() - repos < 160) return;
-    elan = false; const y = position(vise), d = y - scrollY; if (Math.abs(d) < 3) return;
-    if (!colle()) { if (d * sens > 0) { if (lenis) lenis.scrollTo(y, { duration: .7 }); else scrollTo(0, y); } return; }
-    if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
+    const n = performance.now(), y = position(vise), d = y - scrollY; if (pose || n < sortie) return;
+    if (colle()) { if (Math.abs(d) >= 3) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' }); } else if (n - repos > 400) elan = false; return; }
+    if (n - repos < 160) return;
+    elan = false; if (d * sens > 0) { if (lenis) lenis.scrollTo(y, { duration: .7 }); else scrollTo(0, y); }
   }
 
   // ── carte graphique ──
@@ -207,10 +207,12 @@ export function creerJeu(el, lenis) {
   new IntersectionObserver(([e]) => { vu = e.isIntersecting; }).observe(el);
   function animer(t, dt) {
     if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
-    if (scrollY !== avant) { sens = scrollY - avant; avant = scrollY; repos = performance.now(); }
+    if (scrollY !== avant) { sens = scrollY - avant; avant = scrollY; repos = performance.now(); if (Math.abs(sens) > innerHeight * 1.2) elan = false; } // un saut dans la page n'est pas un élan
+    const p = colle(APPROCHE) && !loupe(); if (p !== prend) el.classList.toggle('prend', prend = p);
     const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; 
     if (i === direct || performance.now() > limite) direct = -1;
-    if (elan && direct < 0 && colle()) recaler(); else if (direct < 0) { if (i !== vise) changer(i); if (elan && colle(APPROCHE)) recaler(); }
+    const guide = lenis?.isScrolling === 'smooth'; // la page se déplace d'elle-même (lien du menu, scène demandée) : on suit, sans la retenir
+    if (elan && !guide && direct < 0 && colle()) recaler(); else if (direct < 0) { if (i !== vise) changer(i); if (elan && !guide && colle(APPROCHE)) recaler(); }
     if (perdu || !g) return; horloge += dt; if (allure.legere) { const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas); return; } if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);

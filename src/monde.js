@@ -4,7 +4,7 @@ import { ENTAILLE, RACCORD as RA, COUPE_FINALE, poseDuel, etat, souris, base, bo
 import { creerHaie } from './haie.js';
 import { allure } from './allure.js';
 
-import { PLANCHES, pointImpact } from './planches.js';
+import { PLANCHES, affiche, pointImpact } from './planches.js';
 
 export function creerMonde(canvas) {
   const leger = allure.legere, defines = leger ? { LEGER: 1 } : {};
@@ -38,7 +38,7 @@ export function creerMonde(canvas) {
     uL: { value: new Vector4() }, uFente: { value: 0 }, uOuvre: { value: 0 }, uTeinte: { value: new Vector3() }, uImpact: { value: 0 },
     uPitch: { value: new Vector2() }, uProf: { value: 0 }, uMot: { value: null }, uLoin: { value: null }, uCF: { value: new Vector4() }, uAv: { value: 1 }, uYeux: { value: 0 },
     uHA: { value: null }, uHD: { value: null }, uRA: { value: new Vector4() }, uRD: { value: new Vector4() }, uDuo: { value: 0 }, uCroix: { value: new Vector2() }, uChoc: { value: new Vector4() }, uTaille: { value: 1 },
-    uBruit: { value: null }, uPx: { value: 1 }, uEA: { value: null }, uEB: { value: null }, uEHA: { value: null }, uEHD: { value: null }, uVA: { value: 0 }, uVB: { value: 0 }, uTeA: { value: new Vector4() }, uTeB: { value: new Vector4() },
+    uBruit: { value: null }, uPx: { value: 1 }, uEA: { value: null }, uEB: { value: null }, uEHA: { value: null }, uEHD: { value: null }, uVA: { value: 0 }, uVB: { value: 0 }, uTeA: { value: new Vector4() }, uTeB: { value: new Vector4() }, uRB: { value: 16 / 9 },
   };
   const { x0: eX0, x1: eX1 } = ENTAILLE;
   ecran.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -52,7 +52,7 @@ export function creerMonde(canvas) {
 #define PAS_RELIEF 4
 #define PAS_FLOU 7
 #endif
-${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
+${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float uVA,uVB;uniform vec4 uTeA,uTeB;uniform float uRB;uniform sampler2D uA,uB,uZA,uZB,uHA,uHD;uniform vec4 uCA,uCB,uL,uRA,uRD;uniform float uDuo;uniform vec2 uCroix;uniform vec4 uChoc;uniform float uTaille;uniform vec2 uM,uG;uniform vec3 uTeinte;uniform float uT,uR,uFente,uOuvre,uImpact,uProf,uAv,uYeux;uniform vec2 uPitch;uniform sampler2D uMot,uLoin;uniform vec4 uCF;
       float part=0.;
       vec3 lit(sampler2D t,sampler2D z,vec4 c,vec2 u,float gain,sampler2D en,float F,vec4 te,float asp){float libre=1.,lo=niveau(t,part>0.?part:c.w);
         u=c.xy+u*c.zw;vec2 o=vec2(0.);
@@ -166,7 +166,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
         float d=dot(p-uL.xy,n),l=dot(p-uL.xy,t);float cote=d<0.?-1.:1.;
         float ouv=uOuvre*1.5;
         vec3 c;
-        if(abs(d)<ouv)c=lit(uB,uZB,uCB,vU,uG.y,uEB,uVB,uTeB,uTeB.a>.5?1.7778:1.2812);
+        if(abs(d)<ouv)c=lit(uB,uZB,uCB,vU,uG.y,uEB,uVB,uTeB,uRB);
         else{vec2 q=p-cote*n*ouv+cote*t*ouv*.18;q+=n*sin(l*70.+uT*24.)*bruit(vec2(l*9.,uT*6.))*.0045*exp(-(abs(d)-ouv)*24.)*smoothstep(.9,1.,uFente)*(1.-smoothstep(.0,.25,uOuvre)); // l'air tremble au bord de la coupe
           c=uAv<1.?chemin(vU):lit(uA,uZA,uCA,q/vec2(uR,1.)+.5,uG.x,uEA,uVA,uTeA,1.7778);c=voiles(c,q);if(uDuo>.5)c=duo(c,q);
           c*=1.-.35*exp(-(abs(d)-ouv)*9.)*smoothstep(.05,.3,uOuvre);}
@@ -191,10 +191,17 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
   function chargerPlanches() {
     if (planchesDemandees || perdu) return; planchesDemandees = true; const n = tour;
     // dans l'ordre du film
-    const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch'], ['bruit', 'bruit', false, 'nappe'], ['eArche', 'foret-arche-e', false, 'mip']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu', false, 'mip'], ['double', 'double', false, 'mip'], ['eHeros', 'amaterasu-e', false, 'mip'], ['eDouble', 'double-e', false, 'mip'], ['choc', 'choc'], ['chocz', 'choc-z'], ['eChoc', 'choc-e', false, 'mip'], ['eAffiche', 'affiche-e', false, 'mip'], ['affiche', 'affiche', false, 'mip'], ['affichez', 'affiche-z']];
+    const L = [['loin', 'foret-loin', true], ['arche', 'foret-arche', true], ['archez', 'pitch-z'], ['pitch', 'pitch'], ['bruit', 'bruit', false, 'nappe'], ['eArche', 'foret-arche-e', false, 'mip']], suite = [['duel', 'duel-fond'], ['duelz', 'duel-z'], ['amaterasu', 'amaterasu', false, 'mip'], ['double', 'double', false, 'mip'], ['eHeros', 'amaterasu-e', false, 'mip'], ['eDouble', 'double-e', false, 'mip'], ['choc', 'choc'], ['chocz', 'choc-z'], ['eChoc', 'choc-e', false, 'mip']];
     const prendre = (l) => (leger ? (f) => l.reduce((p, x) => p.then(() => n === tour && f(x)), Promise.resolve()) : (f) => Promise.all(l.map(f)))(([cle, nom, fine, option]) => tex(nom, fine, option).then((t) => { T[cle] = t; if (cle === 'arche') reperer(); }).catch((e) => { if (n === tour) console.warn(nom, e); }));
     // téléphone modeste : rien d'autre ne se charge tant que la manette n'est pas fendue
-    prendre(L).then(() => { if (leger && etat.foret <= 0) return new Promise((ok) => { ouvrir = ok; }); }).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite));
+    prendre(L).then(() => { if (leger && etat.foret <= 0) return new Promise((ok) => { ouvrir = ok; }); }).then(() => n === tour && haie.charger()).catch((e) => { if (n === tour) console.warn(e); }).then(() => n === tour && prendre(suite)).then(() => { if (n === tour) chargerAffiche(); });
+  }
+  // une seule des deux affiches en mémoire, celle du format de l'écran ; elle change quand on tourne le téléphone
+  let format = '';
+  async function chargerAffiche() {
+    const nom = affiche().nom, n = tour; if (nom === format) return; format = nom;
+    for (const c of ['affiche', 'affichez', 'eAffiche']) if (T[c]) { T[c].dispose(); delete T[c]; } uP.uB.value = uP.uZB.value = uP.uEB.value = null;
+    for (const [c, f, o] of [['affiche', nom, 'mip'], ['affichez', nom + '-z'], ['eAffiche', nom + '-e', 'mip']]) try { const t = await tex(f, false, o); if (n !== tour || nom !== format) { t.dispose(); return; } T[c] = t; } catch (e) { if (n === tour) console.warn(f, e); }
   }
 
   /* ───────────── Mémoire graphique : un téléphone peut la vider à tout moment ───────────── */
@@ -207,7 +214,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
     rendu.state.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); return o[0] + o[1] + o[2];
   }
   function reperer() { point = null; for (const y of [.38, .46, .54, .62]) for (const x of [.42, .5, .58]) { const p = { x: Math.round(x * 1900), y: Math.round(y * 1070), v: 0 }; p.v = lire(p.x, p.y); if (p.v > (point?.v ?? 60)) point = p; } }
-  function vider() { tour++; planchesDemandees = false; point = null; for (const c in T) { if (!perdu) T[c].dispose(); delete T[c]; } for (const u in uP) if (uP[u].value?.isTexture) uP[u].value = null; haie.vider(); }
+  function vider() { tour++; planchesDemandees = false; point = null; format = ''; for (const c in T) { if (!perdu) T[c].dispose(); delete T[c]; } for (const u in uP) if (uP[u].value?.isTexture) uP[u].value = null; haie.vider(); }
   function recharger() { pertes++; vider(); W = 0; if (pertes < 5) chargerPlanches(); }
   canvas.addEventListener('webglcontextlost', () => { perdu = true; vider(); });
   canvas.addEventListener('webglcontextrestored', () => { perdu = false; recharger(); });
@@ -219,7 +226,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
     if (ouvrir && etat.foret > 0) { ouvrir(); ouvrir = null; }
     const s = etat, n = s.planche < .5 ? (s.foret > 0 ? 'foret' : '') : s.planche > 1.5 ? 'affiche' : 'duel';
     if (n !== scene) { scene = n; if (n) verifier(); }
-    if (perdu) return false; if (!n) return true; chargerPlanches(); if (!compile) return false;
+    if (perdu) return false; if (format) chargerAffiche(); if (!n) return true; chargerPlanches(); if (!compile) return false;
     if (s.pousse > 0 && s.chute < 1 && !haie.pret()) return false;
     return (n === 'foret' ? ['loin', 'arche', 'archez', 'pitch'] : n === 'duel' ? ['duel', 'duelz', 'amaterasu', 'double', ...(s.ouvre > 0 ? ['choc', 'chocz'] : [])] : ['choc', 'chocz', 'affiche', 'affichez']).every((c) => T[c]);
   }
@@ -265,7 +272,7 @@ ${bruit}${vie} varying vec2 vU;uniform sampler2D uEA,uEB,uEHA,uEHD;uniform float
       uP.uPitch.value.set(0, 0); uP.uProf.value = 0; uP.uAv.value = 1;
       uP.uEA.value = deux ? T.eChoc || null : null; uP.uEB.value = (deux ? T.eAffiche : T.eChoc) || null; uP.uVA.value = deux && !calme ? 1 : 0; uP.uVB.value = calme ? 0 : 1;
       uP.uTeA.value.set(.62, .24, 1, 1); uP.uTeB.value.set(.62, .24, 1, deux ? 0 : 1); uP.uEHA.value = T.eHeros || null; uP.uEHD.value = T.eDouble || null;
-      const A = PLANCHES[a], B = PLANCHES[b];
+      const A = PLANCHES[a], B = deux ? affiche() : PLANCHES[b]; uP.uRB.value = B.ratio;
       vec(uP.uCA.value, cadre(A.ratio, ratio, s.zoom, A.fx, A.fy, A.mini, A.large)); vec(uP.uCB.value, cadre(B.ratio, ratio, s.zoomB, B.fx, B.fy, B.mini, B.large));
       uP.uR.value = ratio; uP.uG.value.set(deux ? 1.9 : 1, deux ? 1 : 1.9); uP.uM.value.set(souris.lx + sx * 6, souris.ly + sy * 6);
       uP.uL.value.set(deux ? 0 : (.518 - .5) * ratio * 0, 0, deux ? COUPE_FINALE : .5, 0);

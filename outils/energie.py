@@ -37,7 +37,14 @@ def arche(x,y,W,H):
     for poly in ARCHE: d.polygon([(a/2000*W*k,b/1125*H*k) for a,b in poly],fill=255)
     a=np.asarray(im.resize((W,H),Image.BOX)).astype(float)/255; bord=np.hypot(np.gradient(G(a,.7),axis=0),np.gradient(G(a,.7),axis=1)); bord/=bord.max(); return np.clip(bord*1.5,0,1)*.95+a*.12
 carte('foret-arche',torii(.5,.235,.6),chaud=arche)
-carte('affiche',lambda x,y:un(np.where(y>.6,1.,np.where(y<.09,np.sign(x-.5),np.where((x>.6)&(y>.36),1.,0))),np.where(y>.6,.35,np.where(y<.09,-.3,np.where((x>.6)&(y>.36)&(y<.5),.4,-1.)))),exclure=[(0,.58,.13,.75),(.87,.68,1,.8),(.68,.1,1,.28),(0,.93,1,1),(.35,.5,.45,.6)],seuil=(.55,.85))
+# affiche : large (écran couché) et haute (écran debout). Torii, sabre et sa traînée ; éclipse, lanternes, visage et mains restent nets
+def affiche(cx,linteau,a,b,garde):  # a, b : garde et pointe du sabre ; l'énergie coule vers la pointe
+    def pref(x,y):
+        q=(x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]); q=q/((b[0]-a[0])**2+(b[1]-a[1])**2); sab=(np.hypot(x-a[0]-q*(b[0]-a[0]),y-a[1]-q*(b[1]-a[1]))<.045)&(q>-.05)&(q<1.1); tr=(x>garde)&(y>linteau)
+        return un(np.where(sab,b[0]-a[0],np.where(tr,1.,np.where(y<linteau,np.sign(x-cx),0*x))),np.where(sab,b[1]-a[1],np.where(tr,-.7,np.where(y<linteau,-.25,-1.))))
+    return pref
+carte('affiche',affiche(.497,.285,(.60,.445),(.262,.645),.68),exclure=[(.68,0,.74,.30),(.74,0,1,1),(0,.40,.255,1),(0,.52,.29,.60),(0,.76,1,1),(.505,.355,.565,.425),(.6,.385,.68,.47)],seuil=(.55,.85))
+carte('affiche-haute',affiche(.498,.32,(.685,.47),(.21,.605),.77),exclure=[(.40,.08,.60,.205),(.55,.1,.95,.19),(.79,.18,1,.28),(0,.38,.25,.60),(.845,.25,1,.34),(.76,.398,.84,.43),(.85,.465,1,.53),(.9,0,1,1),(0,.645,1,1),(.515,.40,.585,.45),(.67,.42,.755,.465)],seuil=(.55,.85))
 carte('choc',lambda x,y:un(-1+0*x,-.4+0*x),seuil=(.3,.7),sat=(.2,.4))
 carte('amaterasu',lambda x,y:un(1+0*x,.5+0*x),alpha=True,exclure=[(0,0,1,.36),(0,0,.4,1),(0,.75,1,1)],seuil=(.6,.9),sat=(.35,.6))
 carte('double',lambda x,y:un(1+0*x,.35+0*x),alpha=True,exclure=[(0,.12,.44,1),(0,.2,1,.33),(0,.62,1,1)],seuil=(.5,.8),sat=(.25,.45))

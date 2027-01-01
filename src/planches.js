@@ -5,8 +5,14 @@ export const PLANCHES = {
   pitch:   { ratio: 16 / 9, fx: .5, fy: .5, mini: .5 },
   duel:    { ratio: 16 / 9, fx: .46, fy: .5, mini: .62 },
   choc:    { ratio: 16 / 9, fx: .50, fy: .5, mini: .56 },
-  affiche: { ratio: 2000 / 1562, fx: .5, fy: .40, mini: .70, large: 1.3 },
+  // l'affiche, sans logo : le site pose le sien, animé, là où l'affiche l'attend
+  affiche: { nom: 'affiche', ratio: 16 / 9, fx: .5, fy: .5, mini: .64 },
+  cote:    { nom: 'affiche', ratio: 16 / 9, fx: .5, fy: .42, mini: .64, large: 1.26 }, // rangée à droite, le titre à gauche
+  haute:   { nom: 'affiche-haute', ratio: 4 / 5, fx: .545, fy: .5, mini: .73 },
 };
+// écran debout : l'affiche en hauteur ; téléphone couché ou écran très large : pas de place sous le héros, le titre passe à gauche (mêmes seuils dans style.css)
+const debout = matchMedia('(max-aspect-ratio:1/1)'), etire = matchMedia('(min-aspect-ratio:21/10),(max-height:520px) and (orientation:landscape)');
+export const affiche = () => PLANCHES[debout.matches ? 'haute' : etire.matches ? 'cote' : 'affiche'];
 
 // Où les lames se touchent (0–1 à l'écran) et avec quelle force : les deux héros croisés,
 // puis la planche du choc. Partagé par le shader et les étincelles 2D.

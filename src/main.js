@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { etat, souris, calme, borne, base } from './etat.js';
+import { affiche } from './planches.js';
 import { creerFx } from './fx.js';
 import { creerFilm, defile, ETAPES } from './film.js';
 import { creerLame } from './lame.js';
@@ -93,7 +94,7 @@ document.querySelectorAll('a[hreflang]').forEach((l) => { l.search = location.se
 // sans WebGL, la planche en cours devient le fond de la scène
 let planche = '';
 function illustrer() {
-  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? 'affiche' : 'choc') : s.planche > .5 && s.coupe > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : s.pousse > .5 ? 'bambous-m' : s.avance < .5 ? 'foret-loin-m' : 'pitch';
+  const s = etat, n = s.planche > 1.5 ? (s.ouvre > .4 ? affiche().nom : 'choc') : s.planche > .5 && s.coupe > .5 ? (s.ouvre > .4 ? 'choc' : 'duel') : s.pousse > .5 ? 'bambous-m' : s.avance < .5 ? 'foret-loin-m' : 'pitch';
   if (n !== planche) { planche = n; $('.scene').style.backgroundImage = `url(${base}img/${n}.webp)`; }
 }
 
