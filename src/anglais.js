@@ -10,7 +10,7 @@ export default [
   [`<meta property="og:url" content="${SITE}">`, `<meta property="og:url" content="${SITE}en/">`],
   ['Call of Light. Allumez votre PC. Tranchez l’obscurité.', 'Call of Light. Power on your PC. Cut through the dark.'],
   ['Toute lumière a disparu. Il en reste une, entre vos mains. Disponible en 2027 sur PC.', 'All light is gone. One remains, in your hands. Coming to PC in 2027.'],
-  [`${SITE}partage.jpg`, `${SITE}partage-en.jpg`],
+  ['Affiche de Call of Light : Amaterasu, sabre en feu, devant un torii embrasé sous l’éclipse', 'Call of Light poster: Amaterasu, blade on fire, before a blazing torii under the eclipse'],
   ['content="fr_FR"', 'content="en_US"'],
   [`"url":"${SITE}","name":"Call of Light","inLanguage":"fr-FR"`, `"url":"${SITE}en/","name":"Call of Light","inLanguage":"en"`],
   [`"name":"Call of Light","url":"${SITE}"`, `"name":"Call of Light","url":"${SITE}en/"`],

@@ -80,10 +80,4 @@ for nom, touches, r, t, rot in (('manette', ((1120, 210, 'W'), (1020, 300, 'A'))
         S = 4; c = Image.new('L', (r * 2 * S, r * 2 * S)); ImageDraw.Draw(c).text((r * S, r * S), l, font=police('a', t * S), fill=255, anchor='mm'); n = np.asarray(c.rotate(-rot, Image.BICUBIC).resize((r * 2, r * 2), Image.LANCZOS)).astype(np.float32)[..., None] / 255
         z[:] = z * (1 - n) + np.float32([232, 232, 238]) * n
     ecrire(a, nom, {'': a.shape[1]}, 90)
-# ── l'image de partage ──
-a = np.array(Image.open('public/partage.jpg').convert('RGB')).astype(np.float32); z = a[404:496, 34:462]; m = (z.max(2) > 105).astype(np.uint8); m[:, 418:] = 0; m = cv2.dilate(m, np.ones((13, 13), np.uint8)); m3 = G(m.astype(np.float32), 2)[..., None]; z[:] = z * (1 - m3) + G(cv2.inpaint(z.astype(np.uint8), m, 7, cv2.INPAINT_TELEA).astype(np.float32), 3) * m3
-f = ImageFont.truetype(f'{F}/cinzel-900.ttf', 31); n = np.maximum(tracer((1200, 630), 'Power on your PC.', f, 48, 446, 'l'), tracer((1200, 630), 'Cut through the dark.', f, 48, 480, 'l'))
-y, x = np.mgrid[0:630, 0:1200]; bas = (y - 448) + (x - 250) * .32 > 0; n = np.where(bas, np.roll(n, (1, 4), (0, 1)), n) * np.clip(np.abs((y - 448) + (x - 250) * .32) - .6, 0, 1)  # la coupe du logo
-g = np.clip((((y - 420) % 34) / 30), 0, 1)[..., None]; or_ = np.float32([255, 236, 170]) * (1 - g) + np.float32([255, 140, 30]) * g; n = n[..., None]; a += (G(n[..., 0], 7)[..., None] * np.float32([255, 110, 20]) * .35) * (1 - a / 255); a = a * (1 - n) + or_ * n
-Image.fromarray(a.clip(0, 255).astype(np.uint8)).save('public/partage-en.jpg', quality=90)
 print(sum(os.path.getsize(f) for f in glob.glob(I + 'en/*')) // 1024, 'Ko')
