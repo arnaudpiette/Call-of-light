@@ -53,7 +53,7 @@ export function creerUi(lenis) {
   let dedans = false; new IntersectionObserver(([e]) => { dedans = e.isIntersecting; }).observe(salon);
   function salonner(t) {
     if (!dedans) return; const r = salon.getBoundingClientRect(), p = borne(-r.top / (r.height - innerHeight));
-    li.forEach((l, i) => { const vu = p > .1 + i * .125; if (vu === l.classList.contains('vu')) return; l.classList.toggle('vu', vu); if (vu) jouer('message', { pan: .4, ton: 1 - i * .03 }); }); fixe.style.setProperty('--zs', calme ? 1 : 1.14 - p * .12);
+    li.forEach((l, i) => { const vu = p > .1 + i * .125; if (vu === l.classList.contains('vu')) return; l.classList.toggle('vu', vu); if (vu) jouer('message', { pan: .4, ton: 1 - i * .02 }); }); fixe.style.setProperty('--zs', calme ? 1 : 1.14 - p * .12);
     if (!calme) bleu.style.opacity = .22 + .1 * Math.sin(t * 2.3) + .09 * Math.sin(t * 7.1 + Math.sin(t * 3)) + (Math.sin(t * 1.3) > .93 ? .2 : 0);
   }
   return { salonner };

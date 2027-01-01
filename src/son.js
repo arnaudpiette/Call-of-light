@@ -1,13 +1,13 @@
 // Le son : coupé au départ, et rien n'est téléchargé tant que le visiteur ne l'a pas demandé.
-// Les fichiers sont fabriqués par outils/sons.py. jouer(nom) ne fait rien si le son est coupé : on peut l'appeler partout sans vérifier.
+// Électro japonaise et bruitages de cinéma, fabriqués par outils/sons.py. jouer(nom) ne fait rien si le son est coupé : on peut l'appeler partout sans vérifier.
 import { noter } from './mesure.js';
 import { borne } from './etat.js';
 
 const adresses = Object.fromEntries(Object.entries(import.meta.glob('./sons/*.mp3', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [k.slice(7, -4), v]));
 // volume propre à chaque son (1 si absent)
-const VOLUME = { 'lame-1': .8, 'lame-2': .8, 'lame-3': .7, manette: 1, papier: .7, allume: .42, envers: .55, cloche: .55, titre: .85, feuilles: .3, chute: .6, 'haie-1': .6, 'haie-2': .6, choc: .9, impact: .7, feu: .75, foudre: .7, jade: .7, arc: .7, piece: .22, parfait: .4, record: .5, message: .35, panda: .8, 'tranche-1': .8, 'tranche-2': .8, 'tranche-3': .8 };
-const FONDS = { vent: [16, .62], nuit: [16, .7], brasier: [14, .7], pluie: [14, .55], salon: [12.8, .75], tambours: [60 / 112 * 16, .75], 'tambours-vifs': [60 / 132 * 16, .78] }; // durée de la boucle (outils/sons.py), volume
-const MARGE = .06, FONDU = 1.4, VOIX = 14; // secondes, secondes, sons à la fois
+const VOLUME = { 'lame-1': .7, 'lame-2': .7, 'lame-3': .65, manette: .95, papier: .7, allume: .7, envers: .7, cloche: .6, titre: 1, feuilles: .28, chute: .75, 'haie-1': .65, 'haie-2': .65, choc: .9, impact: .9, feu: .75, foudre: .75, jade: .75, arc: .7, marteau: .8, piece: .3, parfait: .42, record: .75, message: .4, panda: .85, 'tranche-1': .7, 'tranche-2': .7, 'tranche-3': .7 };
+const FONDS = { vent: [24, .5], nuit: [24, .5], brasier: [24, .55], pluie: [24, .5], salon: [60 / 92 * 32, .5], tambours: [60 / 92 * 32, .6], 'tambours-vifs': [60 / 126 * 32, .62] }; // durée de la boucle (outils/sons.py), volume
+const MARGE = .06, FONDU = 1.4, VOIX = 22; // secondes, secondes, sons à la fois
 const PREMIERS = ['lame-1', 'lame-2', 'lame-3', 'manette', 'papier', 'feu', 'foudre', 'jade', 'arc']; // chargés d'abord
 
 let ctx = null, sortie, filtre, effets, actif = false, fond = '', voix = 0; const tampons = {}, boucles = {}, derniers = {};
@@ -66,11 +66,11 @@ export function creerSon(bouton) {
 
 // ───── l'introduction : chaque son est posé sur la chronologie de film.js (même unité). Il part quand la lecture le franchit vers l'avant
 const PARTITION = [
-  [4.9, 'lame-1'], [5.85, 'manette'], [9.6, 'cloche', { v: .5, ton: 1.5 }],
+  [4.9, 'lame-1'], [5.85, 'manette'], [9.6, 'cloche', { v: .7 }],
   [21.8, 'lame-2', { ton: .92 }], [22.8, 'papier'], [26.5, 'feuilles', { v: .7 }],
   [42.3, 'allume'], [56, 'feuilles'],
   [62.7, 'lame-1', { pan: -.6 }], [64.2, 'haie-1', { pan: -.6 }], [66.6, 'haie-2', { pan: -.2 }], [69, 'haie-1', { pan: .2, ton: .93 }], [71.2, 'haie-2', { pan: .6, ton: 1.06 }], [72.4, 'chute'],
-  [78.1, 'choc'], [95.3, 'lame-3'], [96.5, 'impact'], [98.4, 'envers'], [104.6, 'cloche', { ton: .75 }],
+  [78.1, 'choc'], [95.3, 'lame-3'], [96.5, 'impact'], [98.4, 'envers'], [104.6, 'cloche', { ton: .84 }],
   [121.7, 'lame-2'], [122.9, 'impact', { v: .8 }], [127.7, 'titre'],
 ];
 export function creerPartition(tl, defile) {

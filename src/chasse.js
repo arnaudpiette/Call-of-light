@@ -136,7 +136,7 @@ export function creerChasse(section) {
     }
     // la précision mêle la direction du geste et son passage au milieu du trait
     const note = Math.round(99 * (1 - .65 * d / TOLERANCE - .35 * Math.min(1, centre / (v.h * .4)))), parfait = note >= PARFAIT, code = String(note).padStart(2, '0'), avant = compter(partie).points; appris = true; conseiller('');
-    jouer(auHasard('tranche', 3), { pan: cote(v) }); if (parfait) jouer('parfait', { pan: cote(v), ton: 1 + (chauffe - 1) * .09 }); // la série monte d'un cran à chaque palier
+    jouer(auHasard('tranche', 3), { pan: cote(v) }); if (parfait) jouer('parfait', { pan: cote(v), v: .55 + chauffe * .1 }); // la série monte d'un cran à chaque palier
     if (v.geant) {
       v.coups++; const r = noter(`b${code}`), dernierCoup = v.coups >= v.max; mot(v, gain(parfait, r.points - avant));
       if (dernierCoup) { jouer('choc', { v: .8 }); oter(v); fendre(v, v.sens); const seul = !geants().length; if (seul) { Q.length = 0; delai = 1.1; } if (!calme) ralenti = seul ? 1.1 : .35; } else { v.plaies.push(v.sens - v.a); etinceler(v, v.sens, 26); v.colere = 0; v.sonne = .5; v.sens = SENS[sensSuivant()]; }
