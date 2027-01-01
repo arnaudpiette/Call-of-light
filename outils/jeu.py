@@ -25,7 +25,7 @@ def faire(s):
     rouge=(r>.62)&(r-g>.42)&(b<.45)&(g<.42)&~ui&~lampes; l,k=label(rouge); taille=somme(rouge,l,range(k+1)); petits=(taille<90)&(taille>0); petits[0]=False
     proche=np.zeros((H,W),bool)
     for a in ([] if s.get('regards') else s['monstres']): proche|=((X-a[0])/a[2])**2+((Y-a[1])/a[3])**2<1
-    if s["chapitre"]==6 or n=='03': proche|=(Y<470)
+    if s["chapitre"]==7 or n=='03': proche|=(Y<470)
     for k in s.get('regards',[]): proche|=boite(k)
     # un œil n'est pas une braise : on écarte ce qui touche une zone orange
     orange=G(((r>.75)&(g>.45)&(b<.4)&~ui).astype(float),5)
@@ -36,7 +36,13 @@ def faire(s):
     if s.get('fin'): vert=ss(.26,.55,g)*ss(.09,.26,g-np.maximum(r*.9,b)) # traits verts fins et clairs
     sang=np.zeros((H,W))
     for k in s.get('rouge',[]): sang=np.maximum(sang,ss(.5,.8,r)*ss(.32,.55,r-np.maximum(g,b))*boite(k))
-    hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu)}[s['lieu']],sang)
+    blanc=np.zeros((H,W)) # lumière blanche : les traits clairs et fins, dans les zones « blanc » et sur les cercles, pas la neige
+    if s['lieu']==4:
+        fin=ss(.05,.16,m-G(m,5)); ou=np.zeros((H,W))
+        for cx,cy,rx,ry in s['cercles']: p=np.hypot((X-cx)/rx,(Y-cy)/ry); ou=np.maximum(ou,ss(.74,.84,p)*(1-ss(1.04,1.1,p))*.8)
+        for k in s['blanc']: ou=np.maximum(ou,G(boite(k).astype(float),8))
+        blanc=np.maximum(ss(.55,.8,m)*fin,ss(.86,.96,m))*ou
+    hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu),4:blanc}[s['lieu']],sang)
     for k in s.get('violet',[]): hot=np.maximum(hot,viol*boite(k)) # cercle violet posé dans une scène de feu
     if s.get('panneaux'): # menu : les armes brûlent dans leur cadre, les textes restent nets
         hot=np.maximum(hot,np.maximum(bleu*(q>.3),vert)); ui_=np.zeros((H,W))
