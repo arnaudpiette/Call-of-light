@@ -1,12 +1,12 @@
 // Le son : coupé au départ, et rien n'est téléchargé tant que le visiteur ne l'a pas demandé.
-// Électro japonaise et bruitages de cinéma, fabriqués par outils/sons.py. jouer(nom) ne fait rien si le son est coupé : on peut l'appeler partout sans vérifier.
+// Électro japonaise et bruitages de cinéma, fabriqués par outils/sons.py (les lames partent de vraies prises de métal). jouer(nom) ne fait rien si le son est coupé : on peut l'appeler partout sans vérifier.
 import { noter } from './mesure.js';
 import { borne } from './etat.js';
 import { t as dire } from './langue.js';
 
 const adresses = Object.fromEntries(Object.entries(import.meta.glob('./sons/*.mp3', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [k.slice(7, -4), v]));
 // volume propre à chaque son (1 si absent)
-const VOLUME = { 'lame-1': .7, 'lame-2': .7, 'lame-3': .65, manette: .95, papier: .7, allume: .7, envers: .7, cloche: .6, titre: 1, feuilles: .28, chute: .75, 'haie-1': .65, 'haie-2': .65, choc: .9, impact: .9, feu: .75, foudre: .75, jade: .75, arc: .7, marteau: .8, piece: .3, parfait: .42, record: .75, message: .4, panda: .85, 'tranche-1': .7, 'tranche-2': .7, 'tranche-3': .7 };
+const VOLUME = { 'lame-1': .7, 'lame-2': .7, 'lame-3': .85, manette: .95, papier: .7, allume: .7, envers: .7, cloche: .6, titre: 1, feuilles: .28, chute: .75, 'haie-1': .65, 'haie-2': .65, choc: 1.15, impact: .9, feu: .75, foudre: .75, jade: .75, arc: .7, marteau: .8, piece: .3, parfait: .7, record: .75, message: .4, panda: .85, 'tranche-1': .8, 'tranche-2': .85, 'tranche-3': 1 };
 const FONDS = { vent: [24, .5], nuit: [24, .5], brasier: [24, .55], pluie: [24, .5], salon: [60 / 92 * 32, .5], tambours: [60 / 92 * 32, .6], 'tambours-vifs': [60 / 126 * 32, .62] }; // durée de la boucle (outils/sons.py), volume
 const MARGE = .06, FONDU = 1.4, VOIX = 22; // secondes, secondes, sons à la fois
 const PREMIERS = ['lame-1', 'lame-2', 'lame-3', 'manette', 'papier', 'feu', 'foudre', 'jade', 'arc']; // chargés d'abord
