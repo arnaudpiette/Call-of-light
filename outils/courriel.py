@@ -1,4 +1,4 @@
-# Les images de l'e-mail de confirmation : l'affiche animée sur le morceau du haut d'une feuille coupée en biais, et les titres.
+# Les images de l'e-mail de confirmation : l'affiche animée sur le morceau du haut d'une feuille coupée en biais, et le titre.
 # python3 outils/courriel.py affiche-avec-logo.webp cinzel-900.ttf   (numpy, pillow, opencv)
 import os, sys, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
@@ -72,8 +72,7 @@ PX, PY = X[:round(64 * E) * 2], Y[:round(64 * E) * 2]; m = net(PX - BG) * net(BG
 f = coller(np.full((*m.shape, 3), 255, np.float32), m, np.full((*m.shape, 3), 1, np.float32) * NOIR, m * 0)[400:]
 Image.fromarray(cv2.resize(f, (L, round(64 * E)), interpolation=cv2.INTER_AREA).clip(0, 255).round().astype(np.uint8)).save(OU + 'pied.png', optimize=True)
 
-# ── les titres ──
-for l, t in (('fr', 'C’EST NOTÉ.'), ('en', 'YOU’RE ON THE LIST.')):
-    TL, TH = 2120, 250; i = Image.new('L', (TL, TH)); ImageDraw.Draw(i).text((TL // 2, TH // 2 + 6), t, font=ImageFont.truetype(POLICE, 190 if l == 'fr' else 158), fill=255, anchor='mm'); m = np.asarray(i).astype(np.float32)[..., None] / 255
-    k = np.clip((np.mgrid[0:TH, 0:TL][0] - 45) / 170, 0, 1)[..., None]; c = np.float32([255, 232, 160]) * (1 - k) + np.float32([255, 138, 28]) * k; f = NOIR + G(m[..., 0], 16)[..., None] * np.float32([255, 100, 15]) * .2
-    Image.fromarray(cv2.resize((f * (1 - m) + c * m).clip(0, 255), (1060, 125), interpolation=cv2.INTER_AREA).astype(np.uint8)).save(OU + f'titre-{l}.jpg', quality=90, optimize=True, subsampling=0)
+# ── le titre ──
+TL, TH = 2120, 250; i = Image.new('L', (TL, TH)); ImageDraw.Draw(i).text((TL // 2, TH // 2 + 6), 'C’EST NOTÉ.', font=ImageFont.truetype(POLICE, 190), fill=255, anchor='mm'); m = np.asarray(i).astype(np.float32)[..., None] / 255
+k = np.clip((np.mgrid[0:TH, 0:TL][0] - 45) / 170, 0, 1)[..., None]; c = np.float32([255, 232, 160]) * (1 - k) + np.float32([255, 138, 28]) * k; f = NOIR + G(m[..., 0], 16)[..., None] * np.float32([255, 100, 15]) * .2
+Image.fromarray(cv2.resize((f * (1 - m) + c * m).clip(0, 255), (1060, 125), interpolation=cv2.INTER_AREA).astype(np.uint8)).save(OU + 'titre-fr.jpg', quality=90, optimize=True, subsampling=0)

@@ -7,7 +7,6 @@ import { allure } from './allure.js';
 import { textures } from './textures.js';
 import { titrer } from './entaille.js';
 import { jouer, auHasard } from './son.js';
-import { EN } from './langue.js';
 import { base, borne, calme, souris, tactile } from './etat.js';
 
 const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et les menus se montrent en entier
@@ -29,7 +28,7 @@ const donnees = plans.map((p) => ({
 
 export function creerJeu(el, lenis) {
   const $ = (s) => el.querySelector(s), ecran = $('.jeu-ecran'), img = $('img'), cv = $('canvas'), lieux = [...el.querySelectorAll('.lieu')], nav = $('.plans');
-  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `${EN && plans[i].mots ? 'en/' : ''}jeu-${plans[i].id}${allure.legere ? '-p' : petit ? '-m' : ''}`;
+  const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `jeu-${plans[i].id}${allure.legere ? '-p' : petit ? '-m' : ''}`;
   let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0, eclat = '';
 
   // écran debout : l'image est recadrée, la carte ronde peinte en haut à droite en sort. Les plans marqués « plan » la montrent à part, au même endroit
@@ -55,7 +54,7 @@ export function creerJeu(el, lenis) {
   let direct = -1, limite = 0; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
   function aller(i) { i = borne(i, 0, N - 1); direct = i; limite = performance.now() + 2000; if (i !== vise) changer(i); const y = position(i); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
-    vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = EN ? p.altEn : p.alt; montrerCarte();
+    vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = p.alt; montrerCarte();
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
     el.classList.toggle('ouvre', plans[i - 1]?.chapitre !== p.chapitre); // le titre ne reste que sur le premier plan : ensuite, toute la place est au jeu
     const [n, tenue] = ARSENAL[p.chapitre] || [0, -1], main = p.arme ?? tenue; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
