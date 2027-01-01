@@ -62,6 +62,10 @@ a = lire('jeu-e7'); M = lambda x0, y0, x1, y1: (x0 + 830, y0 - 400, x1 + 830, y1
 for z, v, n, s, c in (((1408, 906, 1682, 950), 'Katana de lumière', 'Light katana', 'd', 'l'), ((1420, 980, 1496, 1022), 'Niv.', 'Lvl.', 'n', 'l'), ((1314, 1080, 1424, 1124), 'Dégâts', 'Damage', 'n', 'l'), ((1314, 1150, 1380, 1188), 'Feu', 'Fire', 'n', 'l'), ((1410, 1242, 1504, 1282), 'Coût :', 'Cost:', 'n', 'l'), ((1380, 1326, 1558, 1374), 'Améliorer', 'Upgrade', 'd', 'm')): refaire(a, M(*z), v, n, s, c)
 refaire(a, (1154, 604, 1250, 636), 'Forgeron', 'Blacksmith', 'd', 'm', large=92, seuil=130); ecrire(a, 'jeu-e7', JEU)
 
+# ── le belvédère et le pont suspendu ──
+a = lire('jeu-e9'); refaire(a, (1664, 776, 1800, 822), '+150 PV', '+150 HP', 'd', seuil=120); refaire(a, (1744, 1092, 1894, 1134), 'Coffre de vie', 'Life chest', 'd', 'm', seuil=120); ecrire(a, 'jeu-e9', JEU)
+a = lire('jeu-e10'); refaire(a, (1146, 36, 1416, 78), 'Traverser le pont', 'Cross the bridge', 'd', 'm', seuil=150); ecrire(a, 'jeu-e10', JEU)
+
 # ── le scorpion ──
 a = lire('jeu-16'); refaire(a, (1030, 18, 1540, 56), 'LE SCORPION DES ABÎMES', 'THE ABYSSAL SCORPION', 'n', 'm', espace=4, seuil=120); ecrire(a, 'jeu-16', JEU)
 

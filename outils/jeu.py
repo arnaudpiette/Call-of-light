@@ -11,7 +11,11 @@ y,x=np.mgrid[0:H,0:W]; X=(x+.5)/W*2000; Y=(y+.5)/H*1125
 boite=lambda r,m=0:(X>r[0]-m)&(X<r[2]+m)&(Y>r[1]-m)&(Y<r[3]+m)
 def faire(s):
     n=s['id']; nu=f'{D}/nu-{n}.png'; im=Image.open(nu if os.path.exists(nu) else f'{D}/src-{n}.webp').convert('RGB'); N=f'{I}jeu-{n}'
-    im.resize((2560,1440),Image.LANCZOS).save(N+'.webp',quality=80,method=6); im.resize((1600,900),Image.LANCZOS).save(N+'-m.webp',quality=80,method=6)
+    im.resize((2560,1440),Image.LANCZOS).save(N+'.webp',quality=80,method=6); im.resize((1600,900),Image.LANCZOS).save(N+'-m.webp',quality=80,method=6); im.resize((1200,675),Image.LANCZOS).save(N+'-p.webp',quality=78,method=6)
+    if s.get('plan'): # la carte ronde, détourée : sur un écran debout, l'image est recadrée et la carte sortirait du cadre
+        k=im.width/2000; z=im.crop([round(v*k) for v in (1766,12,1994,242)]).resize((304,307),Image.LANCZOS); yy,xx=np.mgrid[0:307,0:304]; r=np.hypot(xx-150,yy-154); al=np.clip((146-r)/3,0,1)
+        for cx,cy in ((150,17),(150,294)): al=np.maximum(al,np.clip((17-np.hypot(xx-cx,yy-cy))/4,0,1))
+        z.putalpha(Image.fromarray((al*255).astype('uint8'))); z.save(f'{N}-c.webp',quality=86,method=6)
     c=np.asarray(im.resize((W,H),Image.LANCZOS)).astype(float)/255; r,g,b=c[...,0],c[...,1],c[...,2]; m=c.max(2); q=m-c.min(2)
     ui=np.zeros((H,W),bool); lampes=ui.copy()
     for k in s['ui']+([s['degats']] if s['degats'] else []): ui|=boite(k,6)

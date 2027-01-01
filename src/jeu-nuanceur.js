@@ -113,6 +113,8 @@ void main(){
     aj+=mix(uCouleur,vec3(1.,.5,.14),.65)*(smoothstep(.055,.0,length(z))+.22*smoothstep(.2,.0,length(z)))*step(.86-.05*coup,al)*(.5+.5*sin(t*(2.5+al*5.)+al*40.))*uTemps.x*(1.-ui);}
   if(uTemps.y>0.)for(int i=0;i<3;i++){float g=float(i),N=34.-9.*g;vec2 z=vec2(q.x*N+q.y*N*.11,q.y*(2.2-.45*g)-t*(3.6+.7*g));float c=floor(z.x);z.y+=h1(c+g*17.)*9.;float al=h2(vec2(c,floor(z.y))+g);vec2 f=fract(z);
     aj+=vec3(.55,.68,.92)*smoothstep(.09+.03*g,.0,abs(f.x-.5-(al-.5)*.6))*smoothstep(.0,.3,f.y)*smoothstep(.62,.3,f.y)*step(.42,al)*(.10+.05*g+.25*lu+.35*coup*lu)*uTemps.y*(1.-ui);}
+  if(uTemps.y<0.)for(int i=0;i<3;i++){float g=float(i),N=6.+7.*g;vec2 z=q*N+vec2(sin(t*.5+q.y*3.+g*2.)*.4-t*(.22+.12*g),-t*(.62+.42*g)),id=floor(z);float al=h2(id+g*23.+5.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.6; // neige : trois distances, la plus proche est floue
+    aj+=vec3(.78,.85,1.)*smoothstep(.13-.02*g,.0,length(z))*step(.5,al)*(.28+.16*g)*(.55+.9*lu)*-uTemps.y*(1.-ui);}
   if(uTemps.z>0.)for(int i=0;i<2;i++){float g=float(i),N=4.6-1.7*g;vec2 z=q*N+vec2(t*(.42+.16*g)+sin(t*.8+q.y*4.+g*2.)*.22,-t*(.52+.2*g)),id=floor(z);float al=h2(id+g*13.+3.);z=fract(z)-.5-(vec2(fract(al*17.3),fract(al*41.7))-.5)*.6;
     float an=al*20.+t*(1.2+al*2.),co=cos(an),si=sin(an);z=vec2(z.x*co-z.y*si,z.x*si+z.y*co);z.y/=.35+.65*abs(sin(t*1.7+al*30.));float f=smoothstep(.0,.012,.055*(1.-pow(abs(z.x)/.115,2.))-abs(z.y))*step(.80,al)*(1.-ui);
     vec3 cf=uFeuille;k=mix(k,cf*(.16+1.7*lu+.7*coup*lueur((u-uCible)*A,3.))*(1.-.35*smoothstep(.006,.0,abs(z.y))),f*uTemps.z*.92);}
