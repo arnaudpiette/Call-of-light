@@ -13,8 +13,15 @@ const LARGE = 1.2; // au-delà, l'écran est couché : les plans « entier » et
 const plans = tous.filter((p) => !p.hors); // « hors » dans jeu.json : scène mise de côté, images gardées. En remettre une : retirer « hors », puis refaire les deux hauteurs de .jeu (style.css)
 const N = plans.length, PERIODE = 4.4, PREMIER = .55, L = 2000, H = 1125; // un coup toutes les 4,4 secondes (« rythme » dans jeu.json : une autre cadence, celle du marteau de la forge)
 const ANGLES = [-.5, .42, -.68, .3, -.36, .58]; // inclinaison des coupes
-const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1], [.5, .62, .85]];
-const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 3], 6: [4, 0], 7: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
+const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1], [.5, .62, .85], [1, .2, .14]];
+const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 3], 6: [4, 3], 7: [4, 0], 8: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
+// les flèches repartent en volées : trois par coup, et celles qui visent le boss arrivent avec lui
+const VOLEE = PERIODE / 3, VITESSE = 650;
+function volee(p, t) {
+  const F = new Float32Array(MAX.fleches * 4), E = new Float32Array(MAX.fleches);
+  (p.fleches || []).forEach(([x0, y0, x1, y1, l, de, a, ph], i) => { const arrive = (a - de) / VITESSE, s = (((t + arrive + ph * VOLEE) % VOLEE) + VOLEE) % VOLEE, loin = de + s * VITESSE, L = Math.hypot(x1 - x0, y1 - y0); F.set([l / H, loin / H, loin > a + L ? 0 : borne(s / .12), a / H], i * 4); E[i] = s < arrive ? 0 : Math.exp((arrive - s) * 7); });
+  return [F, E];
+}
 const cadence = (p) => p.rythme || PERIODE;
 const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -23,7 +30,7 @@ const liste = (n, max, taille, f) => { const t = new Float32Array(max * taille);
 const boite = (v) => [v[0] / L, v[1] / H, v[2] / L, v[3] / H];
 const donnees = plans.map((p) => ({
   uVoile: liste(p.voiles, MAX.voiles, 4, boite), uVoileF: liste(p.voiles, MAX.voiles, 2, (v) => [v[4] / H, v[5]]), uMonstre: liste(p.monstres, MAX.monstres, 4, boite), uMonstreF: liste(p.monstres, MAX.monstres, 1, (v) => [v[4] ?? 1]), uCourant: liste(p.courants, MAX.courants, 4, boite), uCourantL: liste(p.courants, MAX.courants, 1, (v) => [v[4] / H]), uUi: liste(p.ui, MAX.ui, 4, boite),
-  uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uPente: liste(p.choix && (p.pentes || p.choix.map((c) => [c[1], c[1], c[3], c[3]])), MAX.choix, 4, (v) => v.map((y) => y / H)), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
+  uFleche: liste(p.fleches, MAX.fleches, 4, boite), uVie: liste(p.vie, MAX.vie, 4, (v) => [v[0] / L, v[1] / L, v[2] / H, v[3] / H]), uArc: liste(p.arcs, MAX.arcs, 4, boite), uCercle: liste(p.cercles, MAX.cercles, 4, boite), uSec: liste(p.sec, MAX.sec, 4, boite), uChoix: liste(p.choix, MAX.choix, 4, boite), uPente: liste(p.choix && (p.pentes || p.choix.map((c) => [c[1], c[1], c[3], c[3]])), MAX.choix, 4, (v) => v.map((y) => y / H)), uChoixC: liste(p.choix && (p.teintes || p.choix.map(() => [1, .74, .34])), MAX.choix, 3, (v) => v), uImpact: liste(p.impacts, MAX.impacts, 3, (v) => [v[0] / L, v[1] / H, v[2]]),
 }));
 
 export function creerJeu(el, lenis) {
@@ -126,7 +133,7 @@ export function creerJeu(el, lenis) {
   }
   function charger(i) {
     if (i < 0 || i >= N || cartes[i] || !preparer()) return; const c = cartes[i] = {}, n = `jeu-${plans[i].id}`;
-    Promise.all([texture(fichier(i)), texture(`${n}-e`), texture(`${n}-r`), ...(plans[i].marteau ? [texture(`${n}-h`)] : [])]).then((t) => { if (cartes[i] === c) c.t = t; else t.forEach((x) => g.deleteTexture(x)); }).catch(() => { if (cartes[i] === c) delete cartes[i]; });
+    Promise.all([texture(fichier(i)), texture(`${n}-e`), texture(`${n}-r`), ...(plans[i].marteau || plans[i].vol ? [texture(`${n}-h`)] : [])]).then((t) => { if (cartes[i] === c) c.t = t; else t.forEach((x) => g.deleteTexture(x)); }).catch(() => { if (cartes[i] === c) delete cartes[i]; });
   }
   // seuls le plan montré et ses voisins restent en mémoire : le téléphone respire
   function ranger() {
@@ -164,6 +171,7 @@ export function creerJeu(el, lenis) {
     for (const n in F) g.uniform1f(U[n], F[n]);
     g.uniform1fv(U.uMonstreF, D.uMonstreF); g.uniform1fv(U.uCourantL, D.uCourantL);
     g.uniform3fv(U.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07]));
+    g.uniform4fv(U.uVol, p.vol ? boite(p.vol) : [0, 0, 0, 0]); { const [F, E] = volee(p, T - PREMIER); g.uniform4fv(U.uFleche, D.uFleche); g.uniform4fv(U.uFlecheF, F); g.uniform1fv(U.uFlecheE, E); }
     // le marteau monte lentement et retombe d'un coup, juste avant les étincelles
     const M = p.marteau, C = cadence(p); g.uniform4fv(U.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform1f(U.uLeve, !M ? 0 : T < PREMIER ? doux(0, PREMIER * .7, T) * (1 - doux(PREMIER - .1, PREMIER, T)) : doux(.12 * C, .74 * C, k.d) * (1 - doux(C - .1, C, k.d)));
     g.uniform3fv(U.uTon, p.ton); g.uniform3fv(U.uTemps, p.temps); g.uniform3fv(U.uCouleur, role ? COULEURS[c.lieu] : couleur); g.uniform4fv(U.uTeinte, p.teinte); g.uniform4fv(U.uCadre, k.cadre);

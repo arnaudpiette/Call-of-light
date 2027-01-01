@@ -108,7 +108,7 @@ function peindreScene(t) {
 
 /* le fond sonore : celui de la section qui tient le milieu de l'écran */
 creerSon($('.son')); const partition = creerPartition(film.tl, defile);
-const LIEUX = ['nuit', 'brasier', 'brasier', 'pluie', 'nuit', 'brasier', 'vent', 'brasier'], endroits = [...document.querySelectorAll('main > section')].reverse(); // un fond par lieu de « En jeu »
+const LIEUX = ['nuit', 'brasier', 'brasier', 'pluie', 'nuit', 'brasier', 'vent', 'vent', 'brasier'], endroits = [...document.querySelectorAll('main > section')].reverse(); // un fond par lieu de « En jeu »
 function sonoriser() {
   const s = endroits.find((e) => e.getBoundingClientRect().top < innerHeight * .5), id = s?.id;
   ambiance(id === 'debut' ? (etat.page < .2 ? 'vent' : etat.seuil || etat.duo > .6 ? 'brasier' : 'nuit') : id === 'armes' || id === 'finale' ? 'brasier' : id === 'jeu' ? LIEUX[jeu.lieu] || 'nuit' : id === 'chasse' ? chasse.fond : id === 'salon' ? 'salon' : 'vent');

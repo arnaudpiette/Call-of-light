@@ -1,7 +1,7 @@
 // Les scènes de jeu pour les téléphones modestes. Mêmes repères que jeu-nuanceur.js, mais le calcul lourd (corps, brume, lumière des coups) se fait
 // aux nœuds d'une grille au lieu de chaque pixel, et les étincelles, braises, feuilles et gouttes sont de petits points posés par-dessus.
 import { bruit, vie } from './glsl.js';
-import { MAX, BOUGE } from './jeu-nuanceur.js';
+import { MAX, BOUGE, VOLEE } from './jeu-nuanceur.js';
 
 export const COLONNES = 26, LIGNES = 34, SOMMETS = COLONNES * LIGNES * 6, POINTS = 112;
 const tete = '#version 300 es\n#define LEGER\n#define texture2D texture\nprecision highp float;precision highp int;\n';
@@ -35,11 +35,11 @@ export const FRAGMENT_L = `${tete}${communs}
 uniform vec4 uVie[${MAX.vie}],uArc[${MAX.arcs}],uCercle[${MAX.cercles}],uChoix[${MAX.choix}],uPente[${MAX.choix}];uniform vec3 uChoixC[${MAX.choix}];
 ${passage('in')}out vec4 sortie;
 ${bruit}${vie}
-vec3 image(vec2 p){return texture(uT,vec2(p.x,1.-p.y)).rgb;}
+${VOLEE}vec3 image(vec2 p){return texture(uT,vec2(p.x,1.-p.y)).rgb;}
 void main(){
   if(vD.x<0.)discard;
   vec2 u=vI,p=uPanneau>.5?clamp(vP,0.,1.):1.-abs(1.-abs(vP)),v=vec2(p.x,1.-p.y),q=u*A;float t=uT0;
-  vec3 k=image(p),brut=k,re=texture(uR,v).rgb;
+  vec3 k=image(p);if(uVol.z>0.)k=voler(p,k,0.);vec3 brut=k,re=texture(uR,v).rgb;
   float coup=exp(-uDepuis*3.2)*(1.-.62*uCalme*step(uMarteau.z,0.)),choc=exp(-uDepuis*9.)*(1.-uCalme);
   if(vCour.z>.01){float w=vCour.z*smoothstep(.02,.09,k.b-k.r);vec2 d=normalize(vCour.xy+1e-5)/A*.034;float ph=t*.85+nappe(q*.9).r*1.5,a=fract(ph),b=fract(ph+.5);
     k=mix(k,(image(p+d*(.5-a))*(1.-abs(2.*a-1.))+image(p+d*(.5-b))*abs(2.*a-1.))*1.08,w);}
