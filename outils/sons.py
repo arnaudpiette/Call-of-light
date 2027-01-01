@@ -1,4 +1,5 @@
-# Fabrique tous les sons du site, sans aucun enregistrement : bruit filtré, métal, peaux et cordes calculés.
+# Fabrique tous les sons du site, sans aucun enregistrement : électro japonaise (taiko, shakuhachi, koto, basse de synthé)
+# et bruitages de cinéma (souffles, impacts graves, métal). Pas de petites notes claires ni de mélodie sautillante : sombre, large, tenu.
 # python3 outils/sons.py [noms...]   -> src/sons/*.mp3 (numpy, scipy, ffmpeg)
 import os, subprocess, sys
 import numpy as np
@@ -51,10 +52,6 @@ def cloche(f, d=5, tenue=2.6):
     for r, a, k in ((.5, .5, 1.3), (1, 1, 1), (1.19, .35, .7), (2.02, .62, .55), (2.74, .4, .36), (3.43, .26, .27), (4.3, .2, .2), (5.45, .15, .13), (6.9, .1, .08)):
         for s in (-1, 1): x += a / 2 * np.sin(2 * np.pi * (f * r + s * .45 * r ** .3) * t + A.uniform(0, 6.28)) * np.exp(-t / (tenue * k))
     return x * np.minimum(1, t / .002) + .25 * filtre(A.standard_normal(len(t)), 200, 1800) * np.exp(-t / .012)
-def bambou(f=520, tenue=.05):
-    t = tps(.35); x = np.zeros_like(t)
-    for r, a, k in ((1, 1, 1), (2.71, .5, .5), (5.2, .22, .3), (.56, .55, 1.3)): x += a * np.sin(2 * np.pi * f * r * t) * np.exp(-t / (tenue * k))
-    return (x + .4 * filtre(A.standard_normal(len(t)), 500, 5000) * np.exp(-t / .004)) * np.minimum(1, t / .0006)
 def crepite(d, densite, bas=1400, haut=9000, tenue=.003, boucle=False):  # braises, étincelles
     n = int(d * SR); x = np.zeros(n); k = A.poisson(densite * d)
     for p in A.integers(0, n, k):
@@ -62,92 +59,109 @@ def crepite(d, densite, bas=1400, haut=9000, tenue=.003, boucle=False):  # brais
         if boucle: np.add.at(x, i % n, e)
         else: j = i < n; x[i[j]] += e[j]
     return filtre(x, bas, haut)
-def salle(x, tenue=.9, melange=.25, clair=5200, avant=.012):  # la pièce autour du son
-    x = taire(x); n = int(tenue * 2.2 * SR); h = filtre(A.standard_normal(n), 160, clair) * np.exp(-np.arange(n) / SR / (tenue / 3.2)); h /= np.sqrt(np.sum(h ** 2))
-    y = np.zeros(len(x) + n); y[:len(x)] += x; r = fftconvolve(x, h) * melange * 1.0; p = int(avant * SR); m = min(len(r), len(y) - p); y[p:p + m] += r[:m]; return y
 def mixer(*pistes):  # (instant, son, volume)
     n = max(int(t * SR) + len(s) for t, s, _ in pistes); y = np.zeros(n)
     for t, s, v in pistes: i = int(t * SR); y[i:i + len(s)] += v * taire(s)
     return y
 unite = lambda x: x / (np.max(np.abs(x)) + 1e-9)
 
+def salle(x, tenue=.9, melange=.25, clair=5200, avant=.012):  # petite pièce, en mono : sert à l'intérieur des sons
+    x = taire(x); n = int(tenue * 2.2 * SR); h = filtre(A.standard_normal(n), 160, clair) * np.exp(-np.arange(n) / SR / (tenue / 3.2)); h /= np.sqrt(np.sum(h ** 2))
+    y = np.zeros(len(x) + n); y[:len(x)] += x; r = fftconvolve(x, h) * melange; p = int(avant * SR); m = min(len(r), len(y) - p); y[p:p + m] += r[:m]; return y
+def scene(x, tenue=1.8, melange=.35, clair=4200, avant=.022):  # la grande salle de cinéma : deux oreilles, deux échos différents
+    x = unite(taire(x)); g = salle(x, tenue, melange, clair, avant); d = salle(x, tenue, melange, clair, avant * 1.5); return np.stack([g, d])
+def echo(x, pas, fois=4, force=.5, haut=2600):  # répétitions de plus en plus lointaines
+    return mixer(*[(i * pas, x if i == 0 else filtre(x, 180, haut * .8 ** i), force ** i) for i in range(fois + 1)])
+def scie(f, d, desaccord=.004, voix=3):  # dents de scie désaccordées ; f : nombre ou courbe
+    n = int(d * SR); f = np.broadcast_to(f, n); return sum(2 * ((np.cumsum(f * (1 + desaccord * (k - (voix - 1) / 2))) / SR + A.random()) % 1) - 1 for k in range(voix)) / voix
+def ouvre(x, courbe, bas=260, haut=3200):  # filtre qui s'ouvre (0 fermé, 1 ouvert)
+    f, t, Z = stft(x, SR, nperseg=1024, noverlap=768); c = np.interp(t, np.arange(len(courbe)) / SR, courbe); fc = bas * (haut / bas) ** c
+    _, y = istft(Z / (1 + (f[:, None] / fc[None]) ** 4), SR, nperseg=1024, noverlap=768); return np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
+def chute_grave(d=1.6, f0=95, f1=34, vite=.11, tenue=.55):  # le coup au ventre des bandes-annonces, avec de quoi l'entendre sur un téléphone
+    t = tps(d); x = np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / vite)) / SR) * np.exp(-t / tenue); return np.tanh(2.6 * x) * np.minimum(1, t / .002)
+def cuivres(f=36.7, d=2.6, ouverture=1.):  # « braam » : mur de cuivres synthétiques
+    t = tps(d); g = f * (1 - .03 * np.clip((t - d * .6) / d, 0, 1)); x = scie(g * 2, d, .006, 5) + .8 * scie(g, d, .005, 3) + .5 * scie(g * 3, d, .007, 3) + .3 * scie(g * 4, d, .006, 3)
+    x = np.tanh(2.2 * unite(x)) * (1 + .22 * filtre(A.standard_normal(len(t)), None, 30) * 14); return ouvre(x, points(d, (0, .15), (.09, .95 * ouverture), (.6, .55 * ouverture), (d, 0)), 120, 2400) * points(d, (0, 0), (.045, 1), (.7, .72), (d, 0)) ** 1.3
+def taikos(n=5, f=56, d=1.7, tenue=.4, force=1.9):  # plusieurs joueurs, jamais tout à fait ensemble
+    return np.tanh(1.3 * unite(mixer(*[(0 if i == 0 else A.uniform(.002, .02), unite(taiko(d, f * A.uniform(.94, 1.1), tenue * A.uniform(.8, 1.15), .45, force)), A.uniform(.6, 1)) for i in range(n)], (0, unite(chute_grave(d, f * 1.9, f * .68, .05, tenue)), .8))))
+def shaku(f, d=2.2, souffle_=.55, glisse=.05, chute_=0.):  # flûte de bambou : le souffle compte autant que la note
+    t = tps(d); v = .011 * np.clip((t - .45) / .7, 0, 1) * np.sin(2 * np.pi * (4.6 + .5 * t / d) * t); g = f * (1 - glisse * np.exp(-t / .075) + v - chute_ * np.clip((t - d * .6) / (d * .4), 0, 1) ** 2); ph = 2 * np.pi * np.cumsum(g) / SR
+    e = points(d, (0, 0), (.07, .8), (.3, .62), (d * .55, 1), (d * .8, .6), (d, 0)); b = A.standard_normal(len(t)); ton = np.sin(ph) + .34 * np.sin(2 * ph + .4) * e + .17 * np.sin(3 * ph) * e ** 2 + .05 * np.sin(4 * ph)
+    air = unite(filtre(b, f * .85, f * 1.25)) * .55 + unite(filtre(b, f * 1.8, f * 3.4)) * .3 + unite(filtre(b, 2600, 7000)) * .1; return ton * e + souffle_ * air * (e + .9 * np.exp(-t / .07) * np.minimum(1, t / .01))
+def boisclair(f=900, sec=.018):  # hyoshigi : deux blocs de bois, le signal du théâtre kabuki
+    t = tps(.25); return unite((np.sin(2 * np.pi * f * t) + .6 * np.sin(2 * np.pi * f * 1.47 * t) + .35 * np.sin(2 * np.pi * f * 2.6 * t)) * np.exp(-t / sec) + 1.1 * filtre(A.standard_normal(len(t)), 600, 5200) * np.exp(-t / .006)) * np.minimum(1, t / .0005)
+def acier(d=1.2, bas=1500, haut=9500, n=34, tenue=.3):  # métal dense, sans note reconnaissable
+    t = tps(d); x = np.zeros_like(t)
+    for f in np.exp(A.uniform(np.log(bas), np.log(haut), n)): x += A.uniform(.3, 1) * (bas / f) ** .35 * np.sin(2 * np.pi * f * (1 + .002 * np.exp(-t / .05)) * t + A.uniform(0, 6.28)) * np.exp(-t / (tenue * A.uniform(.35, 1.2) * (bas / f) ** .3))
+    return unite(x) * np.minimum(1, t / .0012)
+def craque(f=170, d=.3):  # bois qui cède : des fibres, pas une note
+    t = tps(d); n = len(t); g = np.zeros(n)
+    for p in np.sort(A.exponential(.022, 9)).cumsum() / 3: i = int(p * SR); g[i:] += np.exp(-np.arange(max(0, n - i)) / (.0045 * SR)) * A.uniform(.3, 1) if i < n else 0
+    return unite(filtre(A.standard_normal(n), 350, 4200) * g + .9 * np.sin(2 * np.pi * f * (1 - .25 * t / d) * t) * np.exp(-t / .045) + .4 * filtre(A.standard_normal(n), 90, 380) * np.exp(-t / .06) * 3)
+
 # ───── effets
-LAME = [1, 1.49, 2.07, 2.71, 3.33, 4.13, 5.02, 5.9]
-def lame(h=1., aigu=2350):
-    d = .46; air = unite(souffle(d, ((0, 620 * h), (.13, 5200 * h), (.24, 3200 * h), (d, 900)), ((0, 0), (.05, .18), (.12, 1), (.2, .45), (d, 0)), .62))
-    fil = unite(metal(1.5, aigu * h, LAME, .42, .78)); frotte = unite(souffle(.2, ((0, 5200), (.2, 9800)), ((0, 0), (.03, 1), (.2, 0)), .4))
-    return salle(mixer((0, air, .9), (.085, fil, .2), (.05, frotte, .28)), 1.2, .22)
-def impact():
-    t = tps(1.5); sub = np.sin(2 * np.pi * np.cumsum(44 + 70 * np.exp(-t / .05)) / SR) * np.exp(-t / .42); boum = filtre(A.standard_normal(len(t)), 110, 620) * np.exp(-t / .17)
-    return salle(np.tanh(1.7 * (.62 * sub + 1.5 * boum) + .5 * filtre(A.standard_normal(len(t)), 900, 6000) * np.exp(-t / .02)), 1.6, .3, 2600)
-def choc():
-    c = unite(metal(2.6, 830, [1, 1.34, 1.83, 2.29, 2.94, 3.61, 4.43, 5.2, 6.35, 7.6, 9.1, 11.2], .95, .9)); d = unite(metal(2.2, 1270, [1, 1.58, 2.24, 3.17, 4.6, 6.1, 8.3], .7, .88))
-    cl = filtre(A.standard_normal(int(.06 * SR)), 1800) * np.exp(-tps(.06) / .008)
-    return salle(mixer((0, unite(cl), .6), (0, c, .5), (.012, d, .36), (0, unite(impact()), .3), (.04, unite(crepite(1.1, 120) * points(1.1, (0, 1), (1.1, 0))), .2)), 1.9, .3)
+RE, MIB, SOL, LA, SIB = 293.66, 311.13, 392., 440., 466.16  # mode in : le Japon des films de sabre
+def lame(h=1.):
+    d = .62; air = unite(souffle(d, ((0, 240 * h), (.17, 2600 * h), (.3, 1300 * h), (d, 320)), ((0, 0), (.07, .2), (.16, 1), (.27, .4), (d, 0)), .8)); fin_ = unite(souffle(.34, ((0, 3000 * h), (.15, 8200 * h), (.34, 4200)), ((0, 0), (.13, 1), (.34, 0)), .45))
+    return scene(mixer((0, air, 1), (.02, fin_, .3), (.13, acier(1.1, 1900 * h, 9000, 30, .26), .2), (.12, unite(chute_grave(.5, 130 * h, 48, .05, .12)), .42)), 1.5, .3, 5200)
+def impact(): return scene(mixer((0, taikos(5, 50, 1.9, .42), .9), (0, unite(chute_grave(2, 110, 31, .13, .6)), .75), (0, unite(filtre(A.standard_normal(int(.5 * SR)), 300, 5200) * np.exp(-tps(.5) / .045)), .4), (.05, unite(filtre(np.cumsum(A.standard_normal(int(1.4 * SR))) * .02, 60, 500)) * points(1.4, (0, 1), (1.4, 0)) ** 2, .35)), 2.4, .42, 2800)
+def choc(): return scene(mixer((0, acier(2.6, 620, 10500, 60, .75), .85), (.018, acier(1.8, 1100, 9000, 34, .45), .5), (0, unite(filtre(A.standard_normal(int(.08 * SR)), 1500) * np.exp(-tps(.08) / .007)), .5), (0, unite(chute_grave(1.8, 120, 36, .1, .5)), .8), (0, taikos(4, 58, 1.3, .25), .5), (.05, unite(crepite(1.2, 130) * points(1.2, (0, 1), (1.2, 0))), .22)), 2.6, .42, 5200)
 def papier():
-    d = .95; dech = souffle(d, ((0, 2300), (.5, 3600), (d, 5200)), ((0, 0), (.06, .5), (.5, .85), (.62, 1), (.74, .12), (d, 0)), .95); n = len(dech)
-    grain = np.repeat(A.pareto(1.6, n // 190 + 1), 190)[:n]; grain = filtre(np.minimum(grain, 3.2), None, 900)
-    return salle(mixer((0, unite(dech * (.25 + np.abs(grain))), .9), (.03, unite(souffle(.8, ((0, 420), (.8, 1500)), ((0, 0), (.5, 1), (.8, 0)), .6)), .35)), .7, .15)
-def manette():  # la coque s'ouvre : plastique, ressort, étincelles
-    clac = lambda f: unite(bambou(f, .016)); r = tps(.5); ressort = np.sin(2 * np.pi * (900 + 260 * np.sin(2 * np.pi * 23 * r)) * r) * np.exp(-r / .11)
-    return salle(mixer((0, unite(impact()), .42), (.005, clac(1150), .7), (.05, clac(1630), .35), (.11, clac(890), .4), (.19, clac(2100), .2), (.03, ressort, .1), (.02, unite(crepite(.9, 130) * points(.9, (0, 1), (.9, 0))), .3)), .9, .2)
+    d = 1.; dech = souffle(d, ((0, 1200), (.5, 2400), (d, 3800)), ((0, 0), (.05, .5), (.5, .85), (.64, 1), (.76, .12), (d, 0)), 1.1); n = len(dech); grain = filtre(np.minimum(np.repeat(A.pareto(1.6, n // 230 + 1), 230)[:n], 3.2), None, 700)
+    return scene(mixer((0, unite(dech * (.25 + np.abs(grain))), .8), (0, unite(souffle(1, ((0, 130), (.6, 700), (1, 260)), ((0, 0), (.55, 1), (1, 0)), .8)), .6), (.62, unite(chute_grave(1, 90, 38, .07, .25)), .5)), 1.3, .25)
+def manette():  # la coque cède : verrous, courant qui s'échappe, coup grave
+    t = tps(.75); arc_ = unite(filtre(np.sign(np.sin(2 * np.pi * np.cumsum(points(.75, (0, 74), (.3, 112), (.75, 41))) / SR)) * (A.random(len(t)) > .25), 180, 3600)) * points(.75, (0, .2), (.05, 1), (.2, .3), (.28, .9), (.75, 0))
+    return scene(mixer((0, unite(chute_grave(1.5, 130, 34, .09, .42)), 1), (0, craque(210), .7), (.045, boisclair(520, .01), .4), (.12, craque(150), .5), (.03, arc_, .3), (.02, acier(.7, 900, 7000, 22, .12), .3), (.02, unite(crepite(1.1, 120) * points(1.1, (0, 1), (1.1, 0))), .28)), 1.7, .32, 4200)
 def haie(k):
-    p = [(0, unite(souffle(.5, ((0, 900), (.12, 4300), (.5, 1500)), ((0, 0), (.1, 1), (.5, 0)), .7)), .3)]
-    for i in range(5): p.append((.05 + i * .055 + A.uniform(0, .03), unite(bambou(A.uniform(330, 760), A.uniform(.03, .07))), A.uniform(.35, .9)))
-    return salle(mixer(*p), 1.1, .25)
+    p = [(0, unite(souffle(.55, ((0, 260), (.13, 2400), (.55, 500)), ((0, 0), (.11, 1), (.55, 0)), .8)), .6), (.05, unite(chute_grave(.7, 120, 46, .06, .17)), .55)]
+    return scene(mixer(*p, *[(.06 + i * .05 + A.uniform(0, .025), craque(A.uniform(95, 230)), A.uniform(.4, .9)) for i in range(5)]), 1.5, .3, 3600)
 def chute():
-    p = [(0, unite(souffle(1.9, ((0, 2600), (1.9, 1100)), ((0, 0), (.3, .7), (.9, 1), (1.9, 0)), .9)), .34)]
-    for i in range(16): p.append((A.uniform(.1, 1.5), unite(bambou(A.uniform(210, 620), A.uniform(.03, .09))), A.uniform(.2, .8)))
-    return salle(mixer(*p, (.75, unite(taiko(1, 52, .2, .3)), .5)), 1.4, .3)
-def feuilles(): return salle(unite(souffle(1.7, ((0, 1700), (.8, 3400), (1.7, 2300)), ((0, 0), (.25, .55), (.5, .35), (.9, 1), (1.7, 0)), .85)) * (.6 + .4 * np.abs(filtre(A.standard_normal(int(1.7 * SR)), None, 14) * 22).clip(0, 1)), .8, .2)
-GAMME = [293.66, 311.13, 392, 440, 466.16, 587.33, 622.25, 783.99, 880, 932.33]  # ré, mode in : le Japon des films de sabre
-def allume():
-    acc = mixer(*[(i * .09, unite(corde(f, 3, 1.7)), .4) for i, f in enumerate((293.66, 440, 587.33, 880))]); nappe = sum(np.sin(2 * np.pi * f * tps(2.6) + i) for i, f in enumerate((146.8, 220, 293.7, 440.9))) * points(2.6, (0, 0), (.7, 1), (2.6, 0)) ** 1.5
-    return salle(mixer((0, unite(nappe), .32), (.1, unite(acc), .6), (0, unite(souffle(1.5, ((0, 400), (.7, 5000), (1.5, 7000)), ((0, 0), (.6, 1), (1.5, 0)), .6)), .18)), 2.4, .4)
+    p = [(0, unite(souffle(2, ((0, 900), (2, 380)), ((0, 0), (.3, .6), (.9, 1), (2, 0)), 1)), .4)]
+    return scene(mixer(*p, *[(A.uniform(.1, 1.5), craque(A.uniform(70, 170), .4), A.uniform(.25, .7)) for _ in range(13)], *[(a, taikos(3, 46, 1.4, .25), v) for a, v in ((.62, .5), (.95, .85), (1.3, .5))]), 2.2, .36, 3000)
+def feuilles(): return scene(unite(souffle(1.9, ((0, 900), (.9, 2300), (1.9, 1100)), ((0, 0), (.25, .45), (.5, .3), (.95, 1), (1.9, 0)), 1)), 1.4, .25)
+def aspire(d=1.1, fin_=3600):  # souffle qui monte et coupe net
+    return unite(souffle(d, ((0, 120), (d * .8, fin_ * .6), (d, fin_)), ((0, 0), (d * .6, .25), (d * .97, 1), (d, 0)), 1) + .5 * ouvre(scie(points(d, (0, 55), (d, 110)), d, .01, 5), points(d, (0, 0), (d, .9)), 150, 2600) * points(d, (0, 0), (d * .97, .25), (d, 0)))
+def allume(): return scene(mixer((0, aspire(.8), .5), (.78, unite(chute_grave(1.8, 90, 36.7, .09, .6)), .9), (.78, unite(cuivres(36.7, 2.4, .55)), .35), (.8, unite(souffle(1.2, ((0, 700), (.2, 1500), (1.2, 260)), ((0, 0), (.08, 1), (1.2, 0)), 1)), .5), (.95, unite(shaku(RE, 2.4)), .42)), 2.8, .45, 3800)
 def envers():
-    x = salle(mixer((0, unite(cloche(196, 2.4, 1.2)), .7), (.05, unite(corde(392, 2, 1)), .4), (.3, unite(corde(311.13, 2, 1)), .4), (.55, unite(corde(293.66, 2, 1)), .4)), 1.4, .4)[:int(2.6 * SR)]
-    return x[::-1] * np.minimum(1, np.arange(len(x))[::-1] / (.03 * SR)) * np.minimum(1, np.arange(len(x)) / (.2 * SR))
-def titre(): return salle(mixer((0, unite(taiko(1.6, 54, .5, .5, 2)), 1), (.02, unite(impact()), .4), (.03, unite(cloche(98, 6, 3)), .55), (.2, unite(souffle(1.6, ((0, 500), (1.6, 3500)), ((0, 0), (.3, 1), (1.6, 0)), .8)), .14)), 2.6, .35)
-def feu():
-    fl = unite(souffle(1.05, ((0, 190), (.16, 820), (.5, 420), (1.05, 220)), ((0, 0), (.1, 1), (.35, .55), (1.05, 0)), .95))
-    return salle(mixer((0, fl, .85), (.02, unite(lame(.86)), .5), (.06, unite(crepite(1.1, 90) * points(1.1, (0, 1), (1.1, 0))), .32)), 1, .2)
+    x = salle(mixer((0, unite(chute_grave(2.2, 80, 36.7, .1, .9)), .6), (0, unite(cuivres(36.7, 2.4, .8)), .6), (.15, unite(shaku(MIB, 2, .8)), .4), (0, acier(2.2, 700, 6000, 30, .7), .3)), 1.8, .5)[:int(2.5 * SR)]
+    x = x[::-1] * np.minimum(1, np.arange(len(x))[::-1] / (.012 * SR)) * np.minimum(1, np.arange(len(x)) / (.2 * SR)); return scene(x, 1.6, .3, 3200)
+def titre(): return scene(mixer((0, aspire(.5, 2600), .35), (.48, taikos(7, 48, 2.2, .55), 1), (.48, unite(cuivres(36.7, 3.6)), .75), (.48, unite(chute_grave(2.6, 110, 30, .16, .9)), .8), (.5, acier(2.4, 500, 7000, 40, .6), .18), (1.25, unite(shaku(RE * 1.5, 2.8, .6)), .3)), 3.4, .48, 3400)
+def grande_cloche(): return scene(mixer((0, unite(cloche(98, 6, 3)), .8), (0, unite(taiko(1.6, 50, .4, .2)), .5), (0, unite(chute_grave(2.4, 60, 36.7, .1, .9)), .35)), 3.2, .45, 2400)
+def feu(): return scene(mixer((0, unite(souffle(1.3, ((0, 110), (.18, 620), (.6, 300), (1.3, 130)), ((0, 0), (.12, 1), (.4, .6), (1.3, 0)), 1.15)), 1), (.03, unite(souffle(.5, ((0, 300), (.14, 3000), (.5, 800)), ((0, 0), (.12, 1), (.5, 0)), .7)), .45), (.1, unite(chute_grave(1.2, 100, 38, .1, .35)), .75), (.08, unite(crepite(1.3, 90) * points(1.3, (0, 1), (1.3, 0))), .32), (.13, acier(.8, 1700, 7000, 22, .16), .14)), 1.8, .3, 3600)
 def foudre():
-    d = .75; n = int(d * SR); x = A.standard_normal(n); g = np.zeros(n); i = 0
-    while i < n: m = int(SR / A.uniform(55, 190)); g[i:i + m // 2] = A.uniform(.2, 1); i += m
-    arc = filtre(x * g, 1100, 11000) * points(d, (0, 1), (.08, .9), (.3, .3), (.36, .8), (d, 0)); ton = filtre(np.cumsum(A.standard_normal(int(1.7 * SR))) * .02, 80, 420, 2) * points(1.7, (0, 0), (.06, 1), (.5, .5), (1.7, 0))
-    ch = mixer(*[(.03 + j * .028, unite(metal(.2, A.uniform(2500, 4600), [1, 1.7, 2.6], .03)), A.uniform(.1, .3)) for j in range(9)])
-    return salle(mixer((0, unite(arc), .62), (.02, unite(ton), .5), (0, ch, .6)), 1.5, .26)
+    d = .9; n = int(d * SR); g = np.zeros(n); i = 0
+    while i < n: m = int(SR / A.uniform(38, 130)); g[i:i + m // 2] = A.uniform(.2, 1); i += m
+    arc_ = filtre(A.standard_normal(n) * g, 500, 7500) * points(d, (0, 1), (.08, .9), (.3, .25), (.37, .8), (d, 0)); bz = filtre(np.tanh(3 * scie(points(d, (0, 110), (.12, 55), (d, 41)), d, .02, 3)) * (.3 + g), 70, 2200) * points(d, (0, 1), (.2, .6), (d, 0)); ton = filtre(np.cumsum(A.standard_normal(int(2.4 * SR))) * .02, 45, 380) * points(2.4, (0, 0), (.06, 1), (.6, .5), (2.4, 0))
+    return scene(mixer((0, unite(arc_), .55), (0, unite(bz), .5), (.02, unite(ton), .65), (.01, unite(chute_grave(1.4, 120, 34, .08, .4)), .75)), 2.4, .36, 4200)
 def jade():
-    d = .95; tour = .5 + .5 * np.sin(2 * np.pi * np.cumsum(points(d, (0, 7), (.7, 19), (d, 12))) / SR); vol = unite(souffle(d, ((0, 700), (.55, 2600), (d, 1300)), ((0, 0), (.15, .6), (.6, 1), (d, 0)), .6) * (.15 + tour))
-    ver = mixer(*[(.5 + j * .035, unite(metal(1.4, f, [1, 2.76, 5.4], .5, .4)), .3) for j, f in enumerate((1174.7, 1760, 2349.3, 1318.5))])
-    return salle(mixer((0, vol, .75), (0, ver, .5), (.5, unite(taiko(.7, 80, .13, .5)), .45)), 1.3, .28)
+    d = 1.; tour = .5 + .5 * np.sin(2 * np.pi * np.cumsum(points(d, (0, 6), (.7, 17), (d, 10))) / SR); vol = unite(souffle(d, ((0, 280), (.55, 1700), (d, 500)), ((0, 0), (.15, .6), (.6, 1), (d, 0)), .8) * (.12 + tour)); ch = mixer(*[(.08 + i * .05, acier(.16, 1400, 6000, 14, .03), A.uniform(.15, .4)) for i in range(9)])
+    return scene(mixer((0, vol, .95), (0, unite(ch), .25), (.56, taikos(3, 62, 1.1, .2), .7), (.56, acier(1.2, 900, 7000, 30, .28), .35)), 1.9, .32, 4200)
 def arc():
-    def tir(h): return mixer((0, unite(corde(132 * h, .6, .16, .3, .7, .12)), .7), (0, unite(bambou(300 * h, .03)), .4), (.012, unite(souffle(.5, ((0, 1900), (.09, 5600), (.5, 2400)), ((0, .1), (.05, 1), (.5, 0)), .45)), .5))
-    return salle(mixer((0, tir(1), .8), (.15, tir(1.1), .7), (.5, unite(bambou(240, .05)), .5), (.64, unite(bambou(270, .05)), .4)), 1, .22)
-def marteau(): return salle(mixer((0, unite(metal(1.5, 1130, [1, 1.53, 2.42, 3.1, 4.4, 5.9], .5, .7)), .6), (0, unite(bambou(420, .02)), .5), (.01, unite(crepite(.6, 90) * points(.6, (0, 1), (.6, 0))), .2)), 1.2, .25)
-def piece(): return salle(mixer(*[(t, unite(metal(.8, f, [1, 2.42, 3.9], .22, .6)), v) for t, f, v in ((0, 2093, .6), (.07, 2637, .7), (.15, 3136, .45))]), .9, .2)
+    def tir(h): return mixer((0, unite(corde(73.4 * h, .7, .13, .3, .5, .2)), .8), (0, craque(190 * h, .12), .4), (.01, unite(souffle(.55, ((0, 700), (.08, 3600), (.55, 900)), ((0, .1), (.05, 1), (.55, 0)), .6)), .7))
+    return scene(mixer((0, tir(1), .9), (.16, tir(1.08), .75), (.56, unite(taiko(.6, 74, .11, .9)), .7), (.71, unite(taiko(.6, 66, .11, .9)), .55)), 1.6, .28, 4000)
+def marteau(): return scene(mixer((0, acier(1.4, 850, 8000, 26, .34), .75), (0, unite(taiko(.7, 88, .1, .9)), .65), (.01, unite(crepite(.7, 90) * points(.7, (0, 1), (.7, 0))), .2)), 1.7, .3)
+def piece(): return scene(mixer(*[(a, acier(.22, 2300, 7800, 12, .035), v) for a, v in ((0, .5), (.045, .8), (.1, .6), (.13, .4), (.21, .5), (.3, .25))], (0, unite(filtre(A.standard_normal(int(.3 * SR)), 200, 1400) * np.exp(-tps(.3) / .05)), .3)), .9, .2, 3600)
 # ───── mini-jeu
 def tranche(h):
-    air = unite(souffle(.22, ((0, 900 * h), (.06, 5200 * h), (.22, 1300)), ((0, .1), (.045, 1), (.22, 0)), .6)); t = tps(.2); mat = filtre(A.standard_normal(len(t)), 140, 1500) * np.exp(-t / .03) + .9 * np.sin(2 * np.pi * np.cumsum(95 * h + 130 * np.exp(-t / .018)) / SR) * np.exp(-t / .055)
-    return salle(mixer((0, air, .6), (.035, unite(mat), .85), (.035, unite(metal(.7, 2600 * h, LAME[:6], .17, .75)), .16)), .6, .14)
-def parfait(): return salle(mixer((0, unite(corde(1174.7, 1.1, .5)), .5), (.055, unite(corde(1760, 1.1, .5)), .6), (.055, unite(metal(.9, 3520, [1, 2.1], .22, .4)), .12)), .9, .24)
+    t = tps(.35); chair = filtre(A.standard_normal(len(t)), 110, 1300) * np.exp(-t / .045) * (1 + .6 * np.sign(np.sin(2 * np.pi * 62 * t)))
+    return scene(mixer((0, unite(souffle(.3, ((0, 320 * h), (.06, 2900 * h), (.3, 500)), ((0, .1), (.05, 1), (.3, 0)), .8)), .8), (.035, unite(chair), .7), (.035, unite(chute_grave(.7, 150 * h, 44, .045, .16)), .9), (.03, acier(.7, 2100 * h, 8500, 22, .13), .2)), 1., .22, 4200)
+def parfait(): return scene(mixer((0, acier(1.5, 1300, 9500, 40, .42), .5), (0, unite(chute_grave(1, 95, 36.7, .07, .32)), .8), (0, boisclair(700, .014), .45), (.02, unite(echo(filtre(corde(RE / 2, 1.2, .5, .13, .6), 90, 2600), .16, 3, .45)), .4)), 1.9, .36, 4800)
 def touche():
-    t = tps(.8); g = np.sign(np.sin(2 * np.pi * np.cumsum(points(.8, (0, 92), (.8, 46))) / SR)) * np.exp(-t / .2); return salle(np.tanh(mixer((0, unite(taiko(.8, 58, .2, .9)), 1), (0, unite(filtre(g * (1 + .6 * A.standard_normal(len(t))), 60, 620)), .6))), .7, .16, 2400)
-def refus(): return salle(mixer((0, unite(metal(.4, 610, [1, 1.47, 2.3, 3.9], .055, .8)), .7), (0, unite(bambou(300, .03)), .5)), .4, .12)
-def panda():  # on ne touche pas aux pandas : le ressort le dit
-    t = tps(.8); f = points(.8, (0, 410), (.12, 190), (.8, 105)) * (1 + .09 * np.sin(2 * np.pi * 13 * t)); b = np.sin(2 * np.pi * np.cumsum(f) / SR); return salle(mixer((0, unite((b + .35 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.exp(-t / .24)), .75), (0, unite(taiko(.8, 70, .18, .7)), .7)), .5, .14)
-def depart(): return salle(mixer(*[(t, unite(taiko(1.2, f, .3, .6)), v) for t, f, v in ((0, 84, .55), (.17, 84, .65), (.34, 84, .8), (.68, 56, 1))], (.68, unite(impact()), .35)), 1.3, .26)
-def niveau(): return salle(mixer((0, unite(taiko(1, 88, .24, .6)), .6), (.15, unite(taiko(1.4, 60, .36, .6)), 1), (.15, unite(corde(293.66, 1.8, .8)), .4), (.27, unite(corde(440, 1.8, .8)), .4), (.39, unite(corde(587.33, 1.8, .9)), .45)), 1.2, .26)
-def geant():
-    t = tps(1.5); f = points(1.5, (0, 58), (.5, 74), (1.5, 44)) * (1 + .03 * np.sin(2 * np.pi * 6 * t)); s = 2 * ((np.cumsum(f) / SR) % 1) - 1; r = s * (1 + .9 * filtre(A.standard_normal(len(t)), None, 60) * 12); x = filtre(r, 70, 480) + 1.1 * filtre(r, 620, 1300)
-    return salle(mixer((0, unite(np.tanh(2 * unite(x))) * points(1.5, (0, 0), (.25, 1), (.9, .8), (1.5, 0)), .8), (0, unite(taiko(1.4, 50, .45, .5)), .8)), 1.6, .3, 2600)
-def fin(): return salle(mixer((0, unite(taiko(1.6, 50, .5, .5)), .9), (.02, unite(cloche(82.4, 5, 2.4)), .7), (.4, unite(corde(440, 2, 1)), .3), (.72, unite(corde(392, 2, 1)), .3), (1.08, unite(corde(293.66, 2.6, 1.4)), .38)), 2.2, .35)
-def record(): return salle(mixer(*[(i * .085, unite(corde(f, 2.2, 1.1)), .5) for i, f in enumerate((293.66, 440, 587.33, 622.25, 783.99, 880, 1174.7))], (.6, unite(cloche(293.66, 2.6, 1)), .22)), 1.6, .32)
-def message():
-    t = tps(.16); return salle(mixer((0, np.sin(2 * np.pi * 587.33 * t) * np.exp(-t / .03), .6), (.055, np.sin(2 * np.pi * 880 * t) * np.exp(-t / .04), .6)), .35, .14, 3000)
+    d = .9; g = np.tanh(4 * scie(points(d, (0, 98), (d, 31)), d, .02, 3)) * np.exp(-tps(d) / .22); return scene(np.tanh(1.4 * mixer((0, taikos(4, 50, 1.1, .24), 1), (0, unite(filtre(g, 50, 900)), .6), (0, craque(120), .4))), 1.2, .22, 2200)
+def refus(): return scene(mixer((0, acier(.4, 500, 3800, 18, .05), .6), (0, craque(160, .15), .5), (0, unite(taiko(.4, 92, .06, .8)), .5)), .8, .18, 3000)
+def gronde(d, f, rage=1.):  # gorge d'une bête énorme
+    t = tps(d); g = points(d, (0, f * .8), (d * .3, f * 1.3), (d, f * .68)) * (1 + .05 * filtre(A.standard_normal(len(t)), None, 9) * 40); s = scie(g, d, .03, 4); r = np.tanh(3 * s * (1 + rage * .9 * np.sin(2 * np.pi * np.cumsum(g * .5) / SR))) + .6 * A.standard_normal(len(t)) * (.5 + .5 * s)
+    return unite(filtre(r, 60, 420) + 1.2 * filtre(r, 520, 900) + .55 * filtre(r, 1300, 2300)) * points(d, (0, 0), (d * .14, 1), (d * .55, .8), (d, 0)) ** 1.2
+def panda(): return scene(mixer((0, gronde(1.05, 78), .9), (0, taikos(3, 54, 1.1, .22), .7)), 1.3, .26, 2800)
+def depart(): return scene(mixer(*[(a, taikos(4, f, 1.2, .24), v) for a, f, v in ((0, 74, .45), (.18, 74, .55), (.36, 74, .7), (.54, 74, .8))], (.1, aspire(.66, 3000), .3), (.76, taikos(7, 48, 2, .5), 1), (.76, unite(cuivres(36.7, 2.2, .9)), .55), (.76, acier(1.4, 1500, 8500, 30, .3), .2)), 2.4, .4, 3400)
+def niveau(): return scene(mixer((0, taikos(4, 70, 1.1, .22), .6), (.17, taikos(6, 50, 1.8, .42), 1), (.17, unite(cuivres(36.7, 1.9, .75)), .45), (.34, unite(shaku(LA, 1.7, .7)), .36)), 2.2, .38, 3400)
+def geant(): return scene(mixer((0, gronde(2.1, 52, 1.3), 1), (0, taikos(6, 44, 2, .5), .8), (.1, unite(cuivres(34.6, 2.6, .7)), .45)), 2.8, .42, 2600)
+def fin(): return scene(mixer((0, taikos(6, 46, 2.2, .55), 1), (0, unite(chute_grave(3, 90, 27, .5, 1.2)), .7), (.05, unite(cloche(73.4, 5, 2.4)), .35), (.55, unite(shaku(LA, 1.5, .7)), .3), (1.7, unite(shaku(RE, 2.6, .8, .06, .09)), .36)), 3.2, .46, 3000)
+def record(): return scene(mixer(*[(i * .09, taikos(3, 72, .9, .16), .25 + i * .08) for i in range(7)], (.64, taikos(7, 48, 2.2, .55), 1), (.64, unite(cuivres(36.7, 3.2)), .6), (.7, unite(shaku(SOL, .75, .6)), .3), (1.25, unite(shaku(LA, .75, .6)), .32), (1.8, unite(shaku(RE * 2, 2.4, .55)), .36)), 3, .44, 3600)
+def message(): return scene(mixer((0, boisclair(330, .022), .7), (0, unite(chute_grave(.35, 130, 73, .03, .07)), .6)), .7, .16, 2200)
 
-EFFETS = {'lame-1': lame, 'lame-2': lambda: lame(.84, 2120), 'lame-3': lambda: lame(1.14, 2600), 'impact': impact, 'choc': choc, 'papier': papier, 'manette': manette,
-  'haie-1': lambda: haie(0), 'haie-2': lambda: haie(1), 'chute': chute, 'feuilles': feuilles, 'allume': allume, 'envers': envers, 'titre': titre, 'cloche': lambda: salle(cloche(146.83, 5, 2.3), 2.4, .35),
+EFFETS = {'lame-1': lame, 'lame-2': lambda: lame(.84), 'lame-3': lambda: lame(1.14), 'impact': impact, 'choc': choc, 'papier': papier, 'manette': manette,
+  'haie-1': lambda: haie(0), 'haie-2': lambda: haie(1), 'chute': chute, 'feuilles': feuilles, 'allume': allume, 'envers': envers, 'titre': titre, 'cloche': grande_cloche,
   'feu': feu, 'foudre': foudre, 'jade': jade, 'arc': arc, 'marteau': marteau, 'piece': piece, 'tranche-1': lambda: tranche(1), 'tranche-2': lambda: tranche(.86), 'tranche-3': lambda: tranche(1.17),
   'parfait': parfait, 'touche': touche, 'refus': refus, 'panda': panda, 'depart': depart, 'niveau': niveau, 'geant': geant, 'fin': fin, 'record': record, 'message': message}
 
@@ -164,70 +178,100 @@ class Boucle:
         son = np.atleast_2d(son); i = (int(t * SR) + np.arange(son.shape[1])) % s.n
         for c, g in ((0, np.sqrt((1 - pan) / 2)), (1, np.sqrt((1 + pan) / 2))): np.add.at(s.x[c], i, son[min(c, len(son) - 1)] * v * g * 1.41)
         return s
-def grave(b, notes, v, cycles=(1, 2)):
-    t = tps(b.d)
-    for k, f in enumerate(notes):
-        f = round(f * b.d) / b.d  # un nombre entier d'ondes : la boucle ne claque pas
-        for c in (0, 1): b.x[c] += v / (1 + k * .6) * (np.sin(2 * np.pi * f * t + c * .6) + .3 * np.sin(4 * np.pi * f * t)) * houle(b.d, [q + k for q in cycles], .35)
+
+def nappe(b, notes, v, haut=900, cycles=(1, 2, 3)):  # synthé tenu, en rond : chaque note fait un nombre entier d'ondes
+    t = tps(b.d); L = []
+    for c in (0, 1):
+        x = np.zeros(b.n)
+        for f in notes:
+            for k in (-1, 0, 1):
+                g = (round(f * b.d) + k) / b.d
+                for h in range(1, int(haut / g) + 1): x += np.sin(2 * np.pi * g * h * t + A.uniform(0, 6.28)) / h / (1 + (g * h / haut * 1.6) ** 4)
+        L.append(x / np.sqrt(np.mean(x ** 2)) * houle(b.d, cycles, .35))
+    b.x += v * np.array(L); return b
+def pompe(b, coups, creux=.8, tenue=.13):  # tout s'efface un instant sous la grosse caisse, puis revient : la respiration de l'électro
+    t = tps(b.d); e = np.ones(b.n)
+    for c in coups: e = np.minimum(e, 1 - creux * np.exp(-((t - c) % b.d) / tenue))
+    b.x *= e; return b
+def basse(f, d, clair=.5):  # basse de synthé qui gronde
+    t = tps(d); x = np.tanh(2.4 * unite(scie(f, d, .012, 4) + .8 * np.sin(2 * np.pi * f / 1 * t))); return unite(ouvre(x, points(d, (0, clair), (d * .35, clair * .55), (d, clair * .2)), 110, 2600)) * np.minimum(1, t / .004) * points(d, (0, 1), (d * .85, .85), (d, 0))
+charley = lambda d=.05: unite(filtre(acier(.16, 5200, 13000, 24, .05) + .5 * filtre(A.standard_normal(int(.16 * SR)), 6500), 5200) * np.exp(-tps(.16) / d))
+def claque(): return unite(salle(mixer((0, boisclair(620, .016), .7), (.008, unite(filtre(A.standard_normal(int(.25 * SR)), 700, 5200) * np.exp(-tps(.25) / .05)), .7), (0, unite(taiko(.3, 170, .05, 1)), .5)), .9, .5, 4200)[:int(.55 * SR)])
+def goutte(f, temps_, fois=5): return unite(echo(filtre(corde(f, 1.1, .42, .1, .75, .012), 110, 2600), temps_, fois, .55, 2200))  # koto pincé, noyé dans l'écho
+def battre(bpm, mesures, grosse, mains, aigus, lignes, koto, flute, fort=1., taiko_=()):
+    """Une mesure = 16 pas. grosse, mains, taiko_ : pas joués par mesure (motifs répétés). lignes : (pas, durée, note) de basse par mesure. koto : (mesure, pas, note). flute : (mesure, pas, note, temps)."""
+    n = 60 / bpm; q = n / 4; b = Boucle(mesures * 4 * n); dessous = Boucle(mesures * 4 * n); pas = lambda m, s: (m * 16 + s + (.16 if s % 2 else 0)) * q; coups = []
+    kick = unite(chute_grave(.9, 150, 41, .04, .3) + .25 * filtre(A.standard_normal(int(.9 * SR)), 900, 5000) * np.exp(-tps(.9) / .006)); mc = [claque() for _ in range(3)]; gros = [unite(salle(taikos(5, 52, 1.4, .34), 1.5, .35, 2600)) for _ in range(3)]; sec = [unite(taiko(.35, 118, .06, 1)) for _ in range(3)]
+    for m in range(mesures):
+        for s, v in grosse[m % len(grosse)]: b.mettre(kick, .52 * v, 0, pas(m, s)); coups.append(pas(m, s))
+        for s, v in mains[m % len(mains)]: b.mettre(mc[m % 3], .25 * v, .08, pas(m, s))
+        for s, v in aigus[m % len(aigus)]: b.mettre(charley(.05 if s % 4 == 2 else .024), .085 * v * A.uniform(.75, 1.1), .35 if s % 4 else -.3, pas(m, s))
+        for s, v in taiko_[m % len(taiko_)] if taiko_ else (): b.mettre(gros[(m + s) % 3] if v > .5 else sec[s % 3], .36 * v, -.25 if s % 4 else .2, pas(m, s))
+        for s, l, f in lignes[m % len(lignes)]: dessous.mettre(basse(f, l * q, .55), .3 * fort, 0, pas(m, s))
+    nappe(dessous, (73.42, 110), .05, 700); pompe(dessous, coups); b.x += dessous.x
+    for m, s, f in koto: b.mettre(goutte(f, 3 * q), .15, -.35 if s % 8 < 4 else .35, pas(m, s))
+    for m, s, f, l in flute: b.mettre(scene(unite(shaku(f, l * n, .75)), 3, .6, 3200), .085, .15, pas(m, s))
+    return b
+D, EB, G_, A_, BB, C_ = 36.71, 38.89, 49., 55., 58.27, 32.7
+def tambours(): return battre(92, 8, [[(0, 1), (7, .6), (10, .85)], [(0, 1), (3, .5), (10, .9), (14, .55)]], [[(8, 1)]], [[(s, 1 if s % 4 == 2 else .5) for s in range(0, 16, 2)], [(s, 1 if s % 4 == 2 else .5) for s in (0, 2, 4, 6, 8, 10, 11, 12, 13, 14, 15)]],
+  [[(0, 6, D * 2), (10, 5, D * 2)], [(0, 6, D * 2), (10, 3, EB * 2), (14, 2, D * 2)], [(0, 6, BB), (10, 5, BB)], [(0, 6, A_), (10, 5, A_)]], [(0, 4, RE), (1, 6, MIB), (3, 4, LA / 2), (4, 4, RE), (5, 6, SOL), (7, 2, MIB)], [(2, 0, LA, 6), (6, 0, RE, 7)], 1, [[(0, 1)], [(12, .4), (13, .35), (14, .6), (15, .45)], [(0, .9), (6, .6)], [(8, .5), (10, .45), (12, .7), (13, .5), (14, .8), (15, .6)]])
+def tambours_vifs(): return battre(126, 8, [[(0, 1), (4, .9), (8, 1), (12, .9)], [(0, 1), (4, .9), (8, 1), (12, .9), (15, .5)]], [[(4, .8), (12, 1)]], [[(s, 1 if s % 4 == 2 else .4) for s in range(16)]],
+  [[(s, 1.7, D * 2) for s in (2, 3, 6, 7, 10, 11, 14, 15)], [(s, 1.7, f) for s, f in ((2, D * 2), (3, D * 2), (6, EB * 2), (7, EB * 2), (10, D * 2), (11, D * 2), (14, C_ * 2), (15, C_ * 2))], [(s, 1.7, BB) for s in (2, 3, 6, 7, 10, 11, 14, 15)], [(s, 1.7, A_) for s in (2, 3, 6, 7, 10, 11, 14, 15)]],
+  [(0, 0, RE), (0, 11, MIB), (2, 6, LA / 2), (4, 0, RE), (4, 11, SOL), (6, 6, MIB)], [(3, 0, LA, 4), (6, 0, RE * 1.5, 7)], .95, [[(0, 1), (3, .4), (6, .6), (11, .45), (14, .6)], [(0, .9), (3, .45), (6, .6), (8, .8), (10, .5), (12, .7), (13, .5), (14, .8), (15, .6)]])
 def vent():
-    b = Boucle(16)
-    for p in (-.6, .6): b.mettre(fond(16, (480, .8, 1), (1900, .7, .35)) * houle(16, (1, 2, 3, 5), .15), .05, p)
-    for t, n, p in ((.6, 0, -.3), (3.1, 3, .25), (4.2, 4, .1), (8.5, 5, -.2), (11.4, 2, .35), (12.5, 1, 0)): b.mettre(salle(unite(corde(GAMME[n], 3.4, 1.7)), 3, .55), .13, p, t)
+    b = Boucle(24)
+    for p in (-.6, .6): b.mettre(fond(24, (330, .9, 1), (1300, .8, .3)) * houle(24, (1, 2, 3, 5), .15), .05, p)
+    nappe(b, (36.71, 73.42, 110), .05, 600)
+    for a, f, l, p in ((2, RE, 4, -.2), (13, LA / 2, 3, .3), (16.2, MIB / 2 * 2, 4.5, 0)): b.mettre(scene(unite(shaku(f, l, .9)), 4, .7, 2600), .085, p, a)
+    for a, f, p in ((7.5, RE / 2, .35), (10, MIB, -.35), (21, LA / 2, .3)): b.mettre(goutte(f, .5), .11, p, a)
+    for a in (0, 12): b.mettre(scene(taikos(4, 44, 2.2, .5), 4, .6, 900), .2, 0, a)
     return b
 def nuit():
-    b = Boucle(16)
-    for p in (-.7, .7): b.mettre(fond(16, (260, .8, 1), (1400, .9, .3)) * houle(16, (1, 3, 4), .25), .05, p)
-    for f, p, v, k in ((4150, -.6, .02, 20), (4480, .5, .014, 24), (3720, .1, .009, 15)):  # grillons
-        t = tps(16); ch = (np.sin(2 * np.pi * k * t / 16) > .25) * (.5 - .5 * np.cos(2 * np.pi * 34 * t)); b.mettre(np.sin(2 * np.pi * f * t) * filtre(ch.astype(float), None, 300) * houle(16, (1, 2), .2), v, p)
-    grave(b, (73.42, 110), .035); b.mettre(salle(unite(bambou(350, .07)), 2.6, .6), .16, -.35, 6.4); b.mettre(salle(unite(corde(293.66, 3, 1.5)), 3, .7), .05, .4, 11.2)
+    n = .75; b = Boucle(24); c = Boucle(24)
+    for p in (-.7, .7): b.mettre(fond(24, (220, .9, 1), (1100, .9, .25)) * houle(24, (1, 3, 4), .25), .04, p)
+    t = tps(24); b.mettre(np.sin(2 * np.pi * 4150 * t) * filtre(((np.sin(2 * np.pi * 28 * t / 24) > .25) * (.5 - .5 * np.cos(2 * np.pi * 34 * t))).astype(float), None, 300) * houle(24, (1, 2), .1), .008, -.6)
+    nappe(c, (73.42, 110, 146.8), .05, 650); pompe(c, [i * 2 * n for i in range(16)], .6, .25); b.x += c.x
+    for i in range(16): b.mettre(unite(chute_grave(.8, 70, 36.7, .05, .24)), .2 if i % 2 == 0 else .12, 0, i * 2 * n)  # un cœur, très bas
+    for i, k in enumerate((RE, 0, LA / 2, 0, MIB, 0, 0, RE / 2, 0, 0, SOL, 0, RE, 0, 0, 0)):
+        if k: b.mettre(goutte(k, n * .75), .085, -.4 if i % 4 < 2 else .4, i * 2 * n + n)
+    for i in (5, 13): b.mettre(scene(boisclair(560, .02), 3.4, .9, 2400), .1, .3, i * 2 * n)
     return b
 def brasier():
-    b = Boucle(14)
-    for p in (-.5, .5): b.mettre(fond(14, (110, .9, 1), (420, .8, .4)) * houle(14, (2, 5, 9, 13), .45), .075, p); b.mettre(crepite(14, 22, 1100, 8500, .004, True), .5, p)
-    grave(b, (55, 82.5), .045)
-    for t in (2.2, 9.2): b.mettre(salle(unite(taiko(1.4, 50, .42, .2)), 2.4, .6, 1400), .13, 0, t)
-    return b
+    n = .75; b = Boucle(24); c = Boucle(24)
+    for p in (-.5, .5): b.mettre(fond(24, (100, .9, 1), (380, .8, .4)) * houle(24, (3, 8, 15, 22), .45), .06, p); b.mettre(crepite(24, 18, 900, 7000, .004, True), .38, p)
+    for i in range(32): c.mettre(basse((D, D, D, EB, D, D, BB / 2, A_ / 2)[i // 4] * 2, n * .9, .28 + .2 * (i % 4 == 0)), .15, 0, i * n)
+    nappe(c, (73.42, 110), .05, 800); pompe(c, [i * 4 * n for i in range(8)], .8, .2); b.x += c.x
+    for m in range(8):
+        for s, v in ((0, 1), (2.5, .55)) if m % 2 == 0 else ((0, .8), (1.5, .4), (3, .5), (3.5, .6)): b.mettre(scene(taikos(5, 48, 1.6, .38), 2.4, .5, 1800), .2 * v, (-.2, .2)[m % 2], (m * 4 + s) * n)
+    b.mettre(scene(unite(shaku(RE, 5, .8)), 4, .7, 2600), .07, .2, 9); return b
 def pluie():
-    b = Boucle(14)
-    for p in (-.8, .8): b.mettre(fond(14, (5200, 1.1, 1), (1500, 1, .4)) * houle(14, (1, 2, 5), .6), .036, p)
-    for _ in range(70): f = A.uniform(900, 2600); t = tps(.07); b.mettre(np.sin(2 * np.pi * np.cumsum(f * (1 + .8 * t / .07)) / SR) * np.exp(-t / .012), A.uniform(.01, .05), A.uniform(-.9, .9), A.uniform(0, 14))
-    ton = filtre(np.cumsum(A.standard_normal(int(4 * SR))) * .02, 35, 150); b.mettre(unite(ton) * points(4, (0, 0), (.5, 1), (1.6, .5), (4, 0)), .16, .3, 5); grave(b, (61.7, 92.5), .035); return b
-def salon():
-    b = Boucle(12.8); pas = .2; air = [0, 0, 3, 0, 5, 0, 3, 2, 0, 0, 3, 0, 6, 5, 3, 0, 2, 2, 4, 0, 5, 0, 4, 2, 0, 3, 5, 7, 5, 3, 2, 0]; tele = Boucle(12.8)
-    for i in range(64):  # la télé, derrière : une vieille console, étouffée
-        k = air[i % 32]; t = tps(.19)
-        if k or i % 4 == 0: f = GAMME[k] * (1 if i < 32 else 1.0); tele.mettre(np.sign(np.sin(2 * np.pi * f * t)) * np.exp(-t / .09), .2, 0, i * pas)
-        if i % 4 == 0: tele.mettre(np.sign(np.sin(2 * np.pi * [73.4, 73.4, 98, 110][i // 8 % 4] * t)) * np.exp(-t / .12), .3, 0, i * pas)
-        if i % 8 == 4: tele.mettre(A.standard_normal(len(t)) * np.exp(-t / .03), .25, 0, i * pas)
-    m = np.tile(tele.x[0], 2); b.mettre(filtre(m, 130, 720, 3)[b.n:], .17, .2); b.mettre(fond(12.8, (120, .5, 1), (900, 1.1, .25)), .02)
-    for t, p in ((2.1, -.6), (2.35, -.55), (7.7, .6), (7.95, .6), (8.2, .55)): b.mettre(crepite(.16, 260, 1500, 7000, .004), .22, p, t)  # quelqu'un mange des chips
+    n = .75; b = Boucle(24); c = Boucle(24)
+    for p in (-.8, .8): b.mettre(fond(24, (4200, 1.2, 1), (900, 1, .5)) * houle(24, (1, 2, 5), .6), .034, p)
+    for a, p in ((4, .35), (16.5, -.4)): b.mettre(unite(filtre(np.cumsum(A.standard_normal(int(5 * SR))) * .02, 30, 190)) * points(5, (0, 0), (.4, 1), (1.8, .5), (5, 0)), .22, p, a)  # l'orage, au loin
+    nappe(c, (65.4, 98, 155.6), .055, 620)
+    for i in range(16): b.mettre(unite(chute_grave(.8, 75, 38, .05, .22)), .17 if i % 4 == 0 else .07, 0, i * 2 * n)
+    pompe(c, [i * 8 * n for i in range(4)], .6, .3); b.x += c.x
+    for a, f, p in ((3, SOL / 2, -.4), (7.5, MIB, .4), (10.5, RE, -.3), (15, LA / 2, .4), (19.5, MIB / 2, -.4)): b.mettre(goutte(f, .5625, 6), .1, p, a)
     return b
-def tambours(bpm, vif):
-    n = 60 / bpm; b = Boucle(n * 16); q = n / 4
-    for m in range(4):
-        o = m * 4 * n
-        for t, v in ((0, 1), (6, .62), (8, .9), (11, .5), (14, .6)) if not vif else ((0, 1), (3, .6), (6, .8), (8, .95), (10, .55), (11, .6), (14, .8), (15, .5)): b.mettre(salle(unite(taiko(1.1, 58 + A.uniform(-1, 1), .28, .5, 1.8)), .9, .2, 2600), .3 * v, -.12, o + t * q)
-        for s in range(16):  # petit tambour aigu
-            v = (.9 if s % 4 == 0 else .35 if s % 2 == 0 else .2 if vif else .1) * A.uniform(.8, 1.1); b.mettre(unite(taiko(.2, 235, .035, 1.1)), .085 * v, .4, o + s * q)
-        if m == 3:
-            for s in range(8): b.mettre(unite(taiko(.6, 96, .14, .8)), .05 + .02 * s, .1, o + (8 + s) * q)
-        b.mettre(unite(metal(.5, 1980, [1, 2.4, 3.9], .12, .6)), .05, .6, o + 4 * q); b.mettre(unite(metal(.5, 1980, [1, 2.4, 3.9], .12, .6)), .05, .6, o + 12 * q)
-        if vif:
-            for s, k in enumerate([0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 4, 3, 1, 0, 1, 3] if m % 2 == 0 else [5, 0, 4, 3, 0, 0, 1, 0, 2, 0, 1, 0, 3, 1, 0, 0]): b.mettre(unite(corde(GAMME[k] / (2 if k == 0 else 1), .5, .2, .07, .62, .01)), .1 if s % 4 else .14, -.45, o + s * q)
-    grave(b, (36.7 * 2,), .03); return b
-AMBIANCES = {'vent': vent, 'nuit': nuit, 'brasier': brasier, 'pluie': pluie, 'salon': salon, 'tambours': lambda: tambours(112, False), 'tambours-vifs': lambda: tambours(132, True)}
+def salon():  # la partie en cours, entendue depuis le canapé : la même électro, derrière une télé étouffée
+    j = tambours(); b = Boucle(j.d); m = np.tile(j.x.mean(0), 2); b.mettre(filtre(m, 90, 620, 2)[b.n:], .8, .1); b.mettre(filtre(m, 900, 2200)[b.n:], .12, .25); b.mettre(fond(j.d, (110, .6, 1), (700, 1.1, .2)), .02)
+    for a, p in ((2.1, -.6), (2.5, -.55), (11.7, .6), (12.1, .6)): b.mettre(crepite(.16, 260, 900, 5000, .004), .16, p, a)
+    return b
+AMBIANCES = {'vent': vent, 'nuit': nuit, 'brasier': brasier, 'pluie': pluie, 'salon': salon, 'tambours': tambours, 'tambours-vifs': tambours_vifs}
+
+def presence(x, cible=-6.):  # un téléphone ne rend rien sous 250 Hz : on remonte le reste jusqu'à ce que le son existe aussi chez lui
+    h = np.stack([filtre(c, 250) for c in np.atleast_2d(x)]); r = lambda y: np.sqrt(np.mean(y ** 2)) + 1e-9; g = np.clip(dB(cible) * r(x) / r(h), 1, 4.5); return x + (g - 1) * h
 
 def ecrire(nom, x, debit):
     x = np.atleast_2d(x).astype(np.float32); p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(len(x)), '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', debit, os.path.join(SORTIE, nom + '.mp3')], input=x.T.tobytes()); assert p.returncode == 0
 def faire(nom):
     graine(nom)
     if nom in EFFETS:
-        x = unite(EFFETS[nom]()); e = np.abs(x) > dB(-52); x = x[:len(x) - np.argmax(e[::-1])]; f = min(len(x), int(.05 * SR)); x[-f:] *= np.linspace(1, 0, f); ecrire(nom, x * dB(-1.5), '80k'); return nom, round(len(x) / SR, 2), None
-    b = AMBIANCES[nom](); x = b.x / np.sqrt(np.mean(b.x ** 2)) * dB(-23); c = np.max(np.abs(x))
-    if c > .9: x = .9 * np.tanh(x / .9)  # seuls les pics plient
-    m = int(MARGE * SR); ecrire(nom, np.concatenate([x[:, -m:], x, x[:, :m]], 1), '96k'); return nom, round(b.d, 4), round(float(c), 2)
+        x = presence(filtre(EFFETS[nom](), 30)); x = np.tanh(1.5 * unite(x)) / np.tanh(1.5); e = np.abs(x).max(0) > dB(-46); x = x[:, :x.shape[1] - np.argmax(e[::-1])]; f = min(x.shape[1], int(.12 * SR)); x[:, -f:] *= np.linspace(1, 0, f) ** 1.5; ecrire(nom, x * dB(-3), '80k'); return nom, round(x.shape[1] / SR, 2), None
+    b = AMBIANCES[nom](); x = presence(b.x, -5.); x = x / np.sqrt(np.mean(x ** 2)) * dB(-20); c = np.max(np.abs(x)); x = .85 * np.tanh(x / .85)  # seuls les pics plient
+    m = int(MARGE * SR); ecrire(nom, np.concatenate([x[:, -m:], x, x[:, :m]], 1), '80k'); return nom, round(b.d, 4), round(float(c), 2)
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
-    os.makedirs(SORTIE, exist_ok=True); L = sys.argv[1:] or [*EFFETS, *AMBIANCES]
+    os.makedirs(SORTIE, exist_ok=True); L = sys.argv[1:] or [*AMBIANCES, *EFFETS]
     with ProcessPoolExecutor(4) as ex:
         for r in ex.map(faire, L): print(*r)
