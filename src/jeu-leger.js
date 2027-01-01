@@ -74,7 +74,7 @@ void main(){
     else k+=(uCouleur*exp(-d*3.2)*.55+vec3(1.,.95,.88)*exp(-d*26.)*.5)*(1.-uPerte);}
   sortie=vec4(k,1.);}`;
 
-// points : 0-39 étincelles des coups, 40-63 braises, 64-79 feuilles et pétales, 80-111 pluie
+// points : 0-39 étincelles des coups, 40-63 braises, 64-79 feuilles et pétales, 80-111 pluie, ou neige si sa force est négative
 export const SOMMET_P = `${tete}uniform sampler2D uT;uniform float uT0,uDepuis,uGraine,uCalme,uEcran,uPx,uVoir;uniform vec4 uCadre,uTeinte,uMarteau;uniform vec3 uTemps,uCouleur,uFeuille,uImpact[${MAX.impacts}];
 out vec4 vC;flat out vec2 vG;
 ${bruit}
@@ -87,6 +87,7 @@ void main(){
   else if(f<64.){if(uTemps.x>0.){float c=t*(.09+.10*h1(f))+h1(f*7.3),e=fract(c),a=h2(vec2(f,floor(c)));s=vec2(a+.05*sin(t*.9+f)-.08*e,1.05-1.15*e);taille=.008+.012*h1(f*3.);vC=vec4(mix(uCouleur,vec3(1.,.5,.14),.65)*uTemps.x*sin(e*3.14)*(.6+.4*sin(t*(3.+a*5.)+f)),0.);}}
   else if(f<80.){if(uTemps.z>0.){float c=t*(.07+.05*h1(f))+h1(f*5.1),e=fract(c),a=h2(vec2(f,floor(c)));s=vec2(1.15*a+.15-.35*e+.04*sin(t*.8+f),-.05+1.1*e);taille=.026+.024*h1(f*3.);vG=vec2(1.,a*20.+t*(1.2+a*2.));vC=vec4(uFeuille*(.75+.5*h1(f*9.)),uTemps.z*.9*step(.35,h1(f*2.7)));}}
   else if(uTemps.y>0.){float c=t*(1.5+.8*h1(f))+h1(f*5.7),a=h2(vec2(f,floor(c)));s=vec2(a*1.1-.02-.05*fract(c),-.06+1.12*fract(c));taille=.05+.05*h1(f);vG=vec2(2.,0.);vC=vec4(vec3(.55,.68,.92)*.34*uTemps.y,0.);}
+  else if(uTemps.y<0.){float c=t*(.08+.08*h1(f))+h1(f*5.7),e=fract(c),a=h2(vec2(f,floor(c)));s=vec2(1.15*a+.1-.2*e+.03*sin(t*.9+f),-.04+1.08*e);taille=.010+.014*h1(f*3.);vC=vec4(vec3(.78,.85,1.)*(.35+.4*h1(f*9.))*-uTemps.y,0.);}
   vC*=uVoir;gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,0.,1.);gl_PointSize=max(1.5,taille*uPx);}`;
 export const FRAGMENT_P = `${tete}in vec4 vC;flat in vec2 vG;out vec4 sortie;
 void main(){vec2 z=gl_PointCoord-.5;float f;

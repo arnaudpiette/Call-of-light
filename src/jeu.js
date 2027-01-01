@@ -32,6 +32,10 @@ export function creerJeu(el, lenis) {
   const petit = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 800, fichier = (i) => `${EN && plans[i].mots ? 'en/' : ''}jeu-${plans[i].id}${allure.legere ? '-p' : petit ? '-m' : ''}`;
   let vise = -1, montre = -1, chapitre = -1, coupe = null, scene = 0, vu = false, pres = false, qualite = 1, lent = 0, dernier = 0, horloge = 0, eclat = '';
 
+  // écran debout : l'image est recadrée, la carte ronde peinte en haut à droite en sort. Les plans marqués « plan » la montrent à part, au même endroit
+  const carte = $('.jeu-ecran').appendChild(new Image()); carte.className = 'jeu-carte'; carte.alt = '';
+  const montrerCarte = () => { const p = plans[vise], la = !!p?.plan && cv.clientWidth <= cv.clientHeight * LARGE; if (la) carte.src = `${base}img/jeu-${p.id}-c.webp`; carte.classList.toggle('la', la); };
+  addEventListener('resize', montrerCarte);
   const armes = [...el.querySelectorAll('.arsenal li')];
 
   // ── textes et repères ──
@@ -51,7 +55,7 @@ export function creerJeu(el, lenis) {
   let direct = -1, limite = 0; // direct : plan demandé par un bouton ou un geste de côté, montré tout de suite, sans ceux du chemin
   function aller(i) { i = borne(i, 0, N - 1); direct = i; limite = performance.now() + 2000; if (i !== vise) changer(i); const y = position(i); if (lenis) lenis.scrollTo(y, { duration: 1.15 }); else scrollTo(0, y); }
   function annoncer(i) {
-    vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = EN ? p.altEn : p.alt;
+    vise = i; const p = plans[i]; img.src = `${base}img/${fichier(i)}.webp`; img.alt = EN ? p.altEn : p.alt; montrerCarte();
     traits.forEach((t) => t.points.forEach(([k, e]) => e.classList.toggle('fait', k <= i)));
     el.classList.toggle('ouvre', plans[i - 1]?.chapitre !== p.chapitre); // le titre ne reste que sur le premier plan : ensuite, toute la place est au jeu
     const [n, tenue] = ARSENAL[p.chapitre] || [0, -1], main = p.arme ?? tenue; armes.forEach((a, k) => { a.classList.toggle('la', k < n); a.classList.toggle('main', k === main); });
@@ -59,25 +63,31 @@ export function creerJeu(el, lenis) {
   }
   // Au doigt, un geste = un plan, quelle que soit sa force : tant que l'écran est collé, on prend le geste à la page.
   // Avant le premier plan et après le dernier, on le lui rend. L'élan qui arrive d'ailleurs s'arrête au plan d'entrée.
-  const fixe = el.firstElementChild, SEUIL = 34; // pixels
-  const colle = () => { const r = el.getBoundingClientRect(); return r.top <= 1 && r.bottom >= fixe.offsetHeight - 1; };
-  let doigt = null, pose = false, elan = false, repos = 0, avant = -1;
+  const fixe = el.firstElementChild, SEUIL = 24, APPROCHE = .22; // pixels ; part de l'écran
+  // m : à quelle distance du calage on accepte d'être. La page s'arrête rarement au pixel près : un écran presque en place compte comme en place
+  const colle = (m = 0) => { const r = el.getBoundingClientRect(), h = fixe.offsetHeight; return r.top <= 1 + m * h && r.bottom >= h - 1 - m * h; };
+  let doigt = null, pose = false, elan = false, repos = 0, avant = -1, sens = 0;
   addEventListener('touchstart', () => { pose = true; elan = true; }, { passive: true, capture: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => { pose = e.touches.length > 0; repos = performance.now(); }, { passive: true, capture: true });
   addEventListener('wheel', () => { elan = false; }, { passive: true });
-  fixe.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !(window.visualViewport?.scale > 1.01) && colle() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, pris: false, fait: false } : null; }, { passive: true });
+  fixe.addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !(window.visualViewport?.scale > 1.01) && colle(APPROCHE) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, pris: false, fait: false, rendu: false } : null; }, { passive: true });
   fixe.addEventListener('touchmove', (e) => {
-    if (!doigt || e.touches.length > 1) { doigt = null; return; }
+    if (!doigt || e.touches.length > 1) { doigt = null; return; } if (doigt.rendu) return;
     const x = e.touches[0].clientX - doigt.x, y = e.touches[0].clientY - doigt.y, cote = Math.abs(x) > Math.abs(y), d = cote ? x : y; if (!d) return;
-    if (!doigt.pris) { if (!e.cancelable || (!cote && !plans[vise - Math.sign(y)])) { doigt = null; return; } doigt.pris = true; }
+    if (!doigt.pris) { if (!e.cancelable || (!cote && !plans[vise - Math.sign(y)])) { doigt.rendu = true; return; } doigt.pris = true; }
     if (e.cancelable) e.preventDefault(); e.stopPropagation(); // Lenis arrêterait le déplacement en cours
     if (!doigt.fait && Math.abs(d) > SEUIL) { doigt.fait = true; if (plans[vise - Math.sign(d)]) aller(vise - Math.sign(d)); }
   }, { passive: false });
-  fixe.addEventListener('touchend', (e) => { if (doigt?.pris) e.stopPropagation(); doigt = null; }, { passive: true });
-  // l'élan retombé, la page se recale sur le plan montré : l'écran est collé, cela ne se voit pas
+  // geste rendu à la page (parti pendant l'élan, ou après un léger recul du pouce) : s'il finit franchement vers un plan, il compte quand même
+  fixe.addEventListener('touchend', (e) => {
+    if (doigt?.rendu && !e.touches.length) { const t = e.changedTouches[0], x = t.clientX - doigt.x, y = t.clientY - doigt.y, i = vise - Math.sign(y); if (Math.abs(y) > SEUIL && Math.abs(y) > Math.abs(x) && plans[i] && colle(APPROCHE)) { e.stopPropagation(); aller(i); } }
+    if (doigt?.pris) e.stopPropagation(); doigt = null;
+  }, { passive: true });
+  // l'élan retombé, la page se recale sur le plan montré : l'écran est collé, cela ne se voit pas. Arrêtée juste avant le premier plan (ou juste après le dernier, en remontant), elle finit d'elle-même son chemin
   function recaler() {
-    const n = performance.now(); if (scrollY !== avant) { avant = scrollY; repos = n; } if (pose || n - repos < 160) return;
-    elan = false; const y = position(vise); if (!colle() || Math.abs(scrollY - y) < 3) return;
+    if (pose || performance.now() - repos < 160) return;
+    elan = false; const y = position(vise), d = y - scrollY; if (Math.abs(d) < 3) return;
+    if (!colle()) { if (d * sens > 0) { if (lenis) lenis.scrollTo(y, { duration: .7 }); else scrollTo(0, y); } return; }
     if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
   }
 
@@ -142,7 +152,7 @@ export function creerJeu(el, lenis) {
       return { ...vif, cadre: [borne(.6 - w / 2, 0, Math.max(0, 1 - w)), 0, w, h] };
     }
     const cw = Math.min(1, r / R) / zoom, ch = Math.min(1, R / r) / zoom, s = Math.exp(-d * 7) * .0075 * doucement;
-    const x = borne(p.entier && r > LARGE ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2) + s * Math.sin(d * 83) * cw, y = p.entier && r > R ? ch / 2 : borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
+    const x = Math.min(p.plan && r <= LARGE ? .878 - cw / 2 : 1, borne(p.entier && r > LARGE ? .6 : p.cam[0] + (p.cam[1] - p.cam[0]) * va, cw / 2, 1 - cw / 2)) + s * Math.sin(d * 83) * cw, y = p.entier && r > R ? ch / 2 : borne(.46, ch / 2, 1 - ch / 2) + s * Math.sin(d * 67 + 1) * ch;
     return { d: Math.min(d, 99), elan: p.rythme ? 0 : elan * (p.calme ? .5 : 1), cadre: [borne(x - cw / 2, 0, 1 - cw), borne(y - ch / 2, 0, 1 - ch), cw, ch] };
   }
   function poser(i, T, r, role, c) {
@@ -197,9 +207,10 @@ export function creerJeu(el, lenis) {
   new IntersectionObserver(([e]) => { vu = e.isIntersecting; }).observe(el);
   function animer(t, dt) {
     if (!vu || document.hidden || (import.meta.env.VITE_ESSAI && window.__jeu.fige)) return;
+    if (scrollY !== avant) { sens = scrollY - avant; avant = scrollY; repos = performance.now(); }
     const ou = -el.getBoundingClientRect().top / (course() || 1) * TOUT, k = bornes.findIndex((b) => b > ou), i = ou <= 0 ? 0 : k < 0 ? N - 1 : k - 1; 
     if (i === direct || performance.now() > limite) direct = -1;
-    if (elan && direct < 0 && colle()) recaler(); else if (i !== vise && direct < 0) changer(i);
+    if (elan && direct < 0 && colle()) recaler(); else if (direct < 0) { if (i !== vise) changer(i); if (elan && colle(APPROCHE)) recaler(); }
     if (perdu || !g) return; horloge += dt; if (allure.legere) { const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas); return; } if (tactile && !coupe && horloge - dernier < .030) return;
     if (dt > .04) { if (++lent > 30 && qualite > .55) { qualite *= .8; lent = 0; } } else lent = Math.max(0, lent - .5);
     const pas = Math.min(horloge - dernier, .1); dernier = horloge; peindre(pas);

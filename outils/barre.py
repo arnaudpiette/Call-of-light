@@ -35,3 +35,33 @@ if s: Image.fromarray(cv2.cvtColor(np.hstack(s),cv2.COLOR_BGR2RGB)).save('public
 for n,z in POSES.items():
     if not la(n): continue
     cv2.imwrite(f'{D}/nu-{n}.png',reboucher(lire(n),z)) # jeu.py la prend à la place de src-{n}.webp
+
+# ── barres à losanges : la forme exacte est effacée, le décor recopié, et la lumière du bord prolongée à l'intérieur
+def losanges(H,W,k):
+    M=np.zeros((H,W),np.uint8); P=lambda l:cv2.fillPoly(M,[np.int32(np.array(l)*k)],255)
+    for x in (843,949,1053,1158): P([(x,972),(x+64,1040),(x,1104),(x-64,1040)]); P([(x-26,1062),(x+26,1062),(x+26,1110),(x-26,1110)])
+    P([(740,1030),(1262,1030),(1262,1062),(1222,1098),(780,1098),(740,1062)]); P([(614,1040),(1388,1040),(1388,1072),(614,1072)])
+    return cv2.GaussianBlur(cv2.dilate(M,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(37,37))),(0,0),.1)
+def fondre(im,pieces,libres=()):
+    k=im.shape[1]/2000; H,W=im.shape[:2]; M=losanges(H,W,k)>0; acc=np.zeros((H,W,3),np.float32); pw=np.zeros((H,W,1),np.float32)
+    for x0,x1,y0,y1,dx,dy,mir,*br in pieces:
+        a,b,c,d=[int(v*k) for v in (x0,x1,y0,y1)]; xs=np.arange(a,b); ys=np.arange(c,d); sx=(a+b-1-xs if mir else xs)+int(dx*k); p=im[np.ix_(ys+int(dy*k),sx.clip(0,W-1))].astype(np.float32)
+        if br: p=np.clip(95+(p-cv2.GaussianBlur(p,(0,0),30)).mean(2,keepdims=True)*br[0],5,255).repeat(3,2)
+        r=lambda v,l,h:np.clip(np.minimum(v-l+1,h-v)/(26*k),.001,1); w=(r(xs,a,b)[None,:]*r(ys,c,d)[:,None])[...,None]; acc[c:d,a:b]+=p*w; pw[c:d,a:b]+=w
+    src=np.where(pw>0,acc/np.maximum(pw,1e-9),im); lg=lambda v:np.log(v.astype(np.float32)+10)
+    # la différence de lumière au bord de la zone se prolonge doucement à l'intérieur
+    connu=~M&(pw[...,0]>0)
+    for b in libres: x0,y0,x1,y1=[int(v*k) for v in b]; connu[y0:y1,x0:x1]=False
+    D=lg(im)-lg(src); q=connu.astype(np.float32)[...,None]; D=cv2.GaussianBlur(D*q,(0,0),7)/np.maximum(cv2.GaussianBlur(q,(0,0),7)[...,None],1e-4)
+    h,w=H//4,W//4; d=cv2.resize(D,(w,h),interpolation=cv2.INTER_AREA); m=cv2.resize(connu.astype(np.uint8),(w,h),interpolation=cv2.INTER_NEAREST)[...,None]>0
+    bord=m&(cv2.GaussianBlur((~m[...,0]).astype(np.float32),(0,0),2)[...,None]>.01); X0,X1,Y0,Y1=int(560*k/4),int(1440*k/4),int(930*k/4),h; f=np.where(m,d,d[bord[...,0]].mean(0)).astype(np.float32)[Y0:Y1,X0:X1]; fm=m[Y0:Y1,X0:X1]; f0=f.copy()
+    for _ in range(4000): f=np.where(fm,f0,cv2.blur(f,(3,3)))
+    full=np.zeros((h,w,3),np.float32); full[Y0:Y1,X0:X1]=f; full=cv2.GaussianBlur(cv2.resize(full,(W,H),interpolation=cv2.INTER_CUBIC),(0,0),3)
+    r=(np.exp(lg(src)+full)-10).clip(0,255); a=cv2.GaussianBlur(cv2.erode(M.astype(np.float32),np.ones((9,9))),(0,0),4)[...,None]; o=(im*(1-a)+r*a).round().astype(np.uint8); return o
+# x0, x1, y0, y1 à couvrir, décalage de la zone recopiée, 1 = en miroir, puis force du grain s'il ne faut que la matière (brume) ; ensuite les zones dont la lumière ne doit pas déborder
+LOSANGES={
+ 'e9':([(590,820,1000,1092,62,-108,0),(765,1010,945,1040,20,-88,0),(765,1010,1015,1124,20,-148,0),(960,1245,945,1040,200,-52,0),(960,1245,1028,1124,240,-130,0),(1200,1415,1000,1110,10,-108,0)],()),
+ 'e10':([(590,800,1000,1110,480,-150,0,.35),(765,1000,945,1124,360,-130,1,.5),(960,1245,945,1124,160,-135,0),(1200,1415,1000,1110,-20,-150,0)],[(590,1000,632,1110)]),
+}
+for n,z in LOSANGES.items():
+    if la(n): cv2.imwrite(f'{D}/nu-{n}.png',fondre(lire(n),*z))
