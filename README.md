@@ -21,7 +21,7 @@ Le build utilise des chemins relatifs : `dist/` fonctionne sur Vercel, GitHub Pa
 4. L’écran se remplit de bambous, la lame les tranche de gauche à droite et chaque tronc tombe à sa profondeur.
 5. Amaterasu affronte son double. Les lettres d'AMATERASU se croisent et donnent USARETAMA.
 6. Les quatre armes.
-7. Le jeu en 14 plans animés (8 autres sont mis de côté dans `src/jeu.json` : retirer « hors » pour les remettre), plein écran : exploration, villageois possédés, belvédère sous l’éclipse, marchand, pont suspendu, forge, équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
+7. Le jeu en 14 plans animés (8 autres sont mis de côté dans `src/jeu.json` : retirer « hors » pour les remettre), plein écran : exploration (un parcours : village, villageois possédés, forge, marchand, pont suspendu, belvédère sous l’éclipse), équipement, combats. Pendant les combats, une barre montre les armes en main, une de plus à chaque lieu. Une lame ouvre chaque plan sur le suivant.
 8. Le mini-jeu (trois niveaux, puis des niveaux expert sans fin, jusqu’à la troisième vie perdue), le salon, puis la fiche du jeu.
 
 Clavier : `Espace` passe à la scène suivante, `1` à `4` changent d'arme, `Échap` ferme.
@@ -60,8 +60,9 @@ Sans WebGL, la page affiche les planches en images fixes. Avec « réduire les a
 
 ## Rythme, chargement, référencement
 
-- **« En jeu » au doigt** : un geste = une scène, quelle que soit sa force (`src/jeu.js`). Un écran presque en place (à 22 % près) compte comme en place, et finit de se caler tout seul. Le défilement libre ne reprend qu'avant la première scène et après la dernière.
+- **« En jeu » au doigt** : un geste = une scène, quelle que soit sa force (`src/jeu.js`). Un écran presque en place (à 22 % près) compte comme en place, et finit de se caler tout seul. Le site prend tous les gestes dès que l'écran est en place, et arrête l'élan qui y arrive : sur iPhone, un geste parti pendant l'élan ne peut pas être retenu autrement.
 - **Rythme du défilement** : la table `RYTHME` de `src/film.js` dit combien d'écrans coûte chaque temps de l'introduction. Pour ralentir un coup de lame, augmenter sa ligne, puis reporter le total (+ 100) dans la hauteur de `.film` (`src/style.css`). Même principe pour « En jeu » : 80 pour le premier plan d'un chapitre, 58 pour les suivants, 120 et 100 au doigt (`src/jeu.js` et `.jeu`).
 - **Chargement** : le moteur 3D (`src/monde.js`) est un fichier à part, chargé après la première image. Au build, le dossier `img/` prend une empreinte (`img-3f2a9c1e/`) : `vercel.json` peut le garder un an en cache, une image modifiée change d'adresse.
 - **Référencement** : adresse officielle, partage et fiche `VideoGame` dans `index.html` ; `public/robots.txt` et `public/sitemap.xml`. Si le domaine change, le remplacer dans ces trois fichiers.
 - **Scènes de jeu, préparation** : `outils/barre.py` efface la barre d'armes peinte en bas, `outils/pont.py` remet sur les planches un ennemi du pont suspendu, puis `outils/jeu.py` fait toutes les tailles et les cartes. Dans `src/jeu.json`, `"plan":1` montre la carte ronde à part sur un écran debout, et une force négative au milieu de `temps` fait tomber la neige
+- **Affiche du film** (`src/planches.js`) : `affiche` pour un écran couché, `affiche-haute` pour un écran debout, toutes deux sans logo puisque le site pose le sien. L'axe de l'arche (et du soleil, debout) est calé au milieu de l'écran, sous l'étoile du logo. Une seule est gardée en mémoire ; `outils/energie.py` et `outils/depth.py` font leurs cartes d'énergie et de relief
