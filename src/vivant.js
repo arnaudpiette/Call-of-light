@@ -53,7 +53,7 @@ void arme(){
     p.x+=bas*(sin(u.y*95.-t*2.6+w.x*14.)*.0026*(1.-min(herbe,1.))+sin(t*1.15+u.x*7.+w.y*9.)*.010*(1.-u.y)*herbe);}
   if(uMode>4.5&&uMode<5.5){ // l'étoile vibre sur son axe, comme retenue par la chaîne
     float an=(sin(t*1.7)*.055+sin(t*4.3)*.018)*(1.+uEveil*3.)*smoothstep(.30,.10,r),c=cos(an),s=sin(an);p+=(vec2(f.x*c-f.y*s,f.x*s+f.y*c)-f)/A;}
-  if(uMode>5.5)p.x+=sin(t*.16)*.016*smoothstep(.36,.16,u.y)*(1.-lueur((u-vec2(.30,.20))*A,90.)); // les nuages passent devant la lune
+  if(uMode>5.5)p.x+=sin(t*.16)*.016*smoothstep(.36,.16,u.y)*(1.-lueur((u-vec2(.30,.20))*A,90.)); // les nuages dérivent autour de l'éclipse
   float lo=niveau(uT,uCadre.w);vec3 k=textureLod(uT,vec2(p.x,1.-p.y),lo).rgb;float lu=dot(textureLod(uT,vec2(u.x,1.-u.y),4.).rgb,vec3(.3,.5,.2));
   // brume
   float br=brume(q*1.15,t*1.5),b2=brume(q*1.9+.37,t*2.1),zone=(.30+.70*smoothstep(.02,.16,lu))*(.35+.65*decor);
@@ -72,11 +72,11 @@ void arme(){
   }else if(uMode<5.5){ // le cœur bat et pousse des anneaux de lumière
     float bat=pow(.5+.5*sin(t*2.4),3.);aj+=uTeinte.rgb*lueur(f,90.)*(.25+.55*bat)+vec3(.9,1.,.8)*lueur(f,900.)*bat*.5;
     for(int i=0;i<2;i++){float g=fract(t*.382+float(i)*.5),n=nappe(vec2(atan(f.y,f.x)/6.28318*3.,g*.4)).b;aj+=uTeinte.rgb*(exp(-abs(r-.05-g*.42)*(80.-40.*g))*.42+exp(-abs(r-.05-g*.42)*14.)*.07)*(1.-g)*smoothstep(0.,.15,g)*(.2+1.3*n);}
-  }else{ // les deux flèches se chargent, la lune respire
+  }else{ // les deux flèches se chargent, l'éclipse respire
     for(int i=0;i<2;i++){float y=i==0?.424:.4535,g=fract(t*.62+float(i)*.43),x=mix(.33,.655,g*g*(3.-2.*g));vec2 d=(u-vec2(x,y))*A;
       aj+=(uTeinte.rgb*exp(-abs(d.y)*120.)*exp(-abs(d.x)*(d.x>0.?46.:13.))*.95+vec3(1.,.8,.75)*exp(-abs(d.y)*300.-abs(d.x)*70.)*.8)*sin(g*3.1416);
       vec2 e=(u-vec2(.628,y))*A;aj+=uTeinte.rgb*(exp(-abs(e.x)*90.-abs(e.y)*14.)+exp(-abs(e.y)*160.-abs(e.x)*9.))*pow(smoothstep(.62,.95,g),2.)*.55;}
-    aj+=vec3(.50,.55,.68)*lueur((u-vec2(.303,.203))*A,55.)*(.13+.09*sin(t*.7))*(.6+.8*br);
+    vec2 o=(u-vec2(.303,.2037))*A;aj+=vec3(.95,.55,.20)*lueur(o,55.)*smoothstep(.043,.052,length(o))*(.13+.09*sin(t*.7))*(.6+.8*br);
   }
   // les monstres guettent : leurs yeux s'allument et s'éteignent
   float y=max(k.r-max(k.g,k.b)*1.35,0.)*decor*smoothstep(.75,.6,u.y),n=nappe(u*1.4+.2).g*30.;
