@@ -134,11 +134,14 @@ kbd{font:700 .86em/1 var(--texte);display:inline-grid;place-items:center;min-wid
 .titre img{width:min(43vw,86vh);height:auto;margin:-4% 0 -2% -4.5%}
 .accroche{font:900 clamp(1.5rem,2.75vw,3.1rem)/1.02 var(--titre);margin-bottom:.9em}
 /* l'affiche couchée : le logo au pied du torii, centré, comme sur l'affiche ; l'accroche tient sur une ligne. Mêmes seuils que planches.js */
-@media (min-aspect-ratio:1001/1000) and (max-aspect-ratio:2099/1000) and (min-height:521px){
+@media (min-aspect-ratio:1001/1000){
   .titre{justify-content:flex-end;align-items:center;text-align:center;padding-bottom:calc(10.5vh + var(--bas));background:radial-gradient(60% 46% at 50% 100%,rgba(7,6,13,.92) 30%,transparent)}
   .titre img{width:min(40vw,43vh);margin:0 0 -5.4vh}
   .accroche{font-size:clamp(1.2rem,min(2.2vw,3.7vh),2.5rem);margin-bottom:.62em}.accroche br{display:none}.titre .bouton{font-size:clamp(1rem,min(1.3vw,2.3vh),1.38rem)}
 }
+@media (min-aspect-ratio:1001/1000) and (max-height:520px){.titre{padding-bottom:calc(8.5vh + var(--bas))}.titre img{width:54vh;margin-bottom:-11.5vh}.accroche{font-size:clamp(.92rem,4.7vh,1.25rem);margin-bottom:.45em}.titre .bouton{font-size:.92rem;padding-block:.72em}
+  /* le grand bouton suffit : celui de l'en-tête cacherait le soleil */
+  .sur-affiche .tete-actions .bouton{display:none}}
 
 /* sans WebGL : les planches s'enchaînent en images fixes */
 .sans-webgl .monde{display:none}

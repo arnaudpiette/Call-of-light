@@ -5,14 +5,14 @@ export const PLANCHES = {
   pitch:   { ratio: 16 / 9, fx: .5, fy: .5, mini: .5 },
   duel:    { ratio: 16 / 9, fx: .46, fy: .5, mini: .62 },
   choc:    { ratio: 16 / 9, fx: .50, fy: .5, mini: .56 },
-  // l'affiche, sans logo : le site pose le sien, animé, là où l'affiche l'attend
+  // l'affiche, sans logo : le site pose le sien, animé. fx : l'axe de l'arche (et du soleil, sur la version debout), mis au milieu de l'écran, pile sous l'étoile du logo
   affiche: { nom: 'affiche', ratio: 16 / 9, fx: .5, fy: .5, mini: .64 },
-  cote:    { nom: 'affiche', ratio: 16 / 9, fx: .5, fy: .42, mini: .64, large: 1.26 }, // rangée à droite, le titre à gauche
-  haute:   { nom: 'affiche-haute', ratio: 4 / 5, fx: .545, fy: .5, mini: .73 },
+  basse:   { nom: 'affiche', ratio: 16 / 9, fx: .5, fy: .47, mini: .64 }, // téléphone couché : le soleil et l'arche entiers, le titre dessous
+  haute:   { nom: 'affiche-haute', ratio: 4 / 5, fx: .496, fy: .5, mini: .8 },
 };
-// écran debout : l'affiche en hauteur ; téléphone couché ou écran très large : pas de place sous le héros, le titre passe à gauche (mêmes seuils dans style.css)
-const debout = matchMedia('(max-aspect-ratio:1/1)'), etire = matchMedia('(min-aspect-ratio:21/10),(max-height:520px) and (orientation:landscape)');
-export const affiche = () => PLANCHES[debout.matches ? 'haute' : etire.matches ? 'cote' : 'affiche'];
+// écran debout : l'affiche en hauteur (mêmes seuils dans style.css)
+const debout = matchMedia('(max-aspect-ratio:1/1)'), couche = matchMedia('(max-height:520px)');
+export const affiche = () => PLANCHES[debout.matches ? 'haute' : couche.matches ? 'basse' : 'affiche'];
 
 // Où les lames se touchent (0–1 à l'écran) et avec quelle force : les deux héros croisés,
 // puis la planche du choc. Partagé par le shader et les étincelles 2D.

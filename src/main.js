@@ -84,7 +84,8 @@ function tableau() {
   racine.classList.toggle('apres-intro', y > h - innerHeight * .1); degager();
   racine.classList.toggle('au-bout', bas < innerHeight * .4);
   const j = $('.jeu').getBoundingClientRect(), en = j.top < innerHeight * .15 && j.bottom > innerHeight * .6; racine.classList.toggle('en-jeu', en); // le jeu a ses propres barres : le logo s'efface
-  racine.classList.toggle('grand-titre', nuit < innerHeight * .4 || etat.planche > 1.5 && etat.ouvre > .35 && y < h + innerHeight * .45); // un seul logo à l'écran
+  const surAffiche = etat.planche > 1.5 && etat.ouvre > .35 && y < h + innerHeight * .45; racine.classList.toggle('sur-affiche', surAffiche);
+  racine.classList.toggle('grand-titre', nuit < innerHeight * .4 || surAffiche); // un seul logo à l'écran
   for (const c of coutures) { const r = c.parentElement.getBoundingClientRect().top / innerHeight; if (r < 1.1 && r > -.4) c.style.setProperty('--c', borne((1 - r) / .8).toFixed(3)); }
   ath.style.setProperty('--lum', borne(y / (hautDe(finale) || 1)).toFixed(3));
   ath.classList.toggle('cache', bas < innerHeight * .8 || $('.chasse').classList.contains('joue'));
