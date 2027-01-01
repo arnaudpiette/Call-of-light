@@ -2,6 +2,7 @@
 // Électro japonaise et bruitages de cinéma, fabriqués par outils/sons.py. jouer(nom) ne fait rien si le son est coupé : on peut l'appeler partout sans vérifier.
 import { noter } from './mesure.js';
 import { borne } from './etat.js';
+import { t as dire } from './langue.js';
 
 const adresses = Object.fromEntries(Object.entries(import.meta.glob('./sons/*.mp3', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [k.slice(7, -4), v]));
 // volume propre à chaque son (1 si absent)
@@ -52,7 +53,7 @@ export function creerSon(bouton) {
   if (!(window.AudioContext || window.webkitAudioContext)) { bouton.remove(); return; }
   const texte = bouton.querySelector('span');
   function basculer() {
-    actif = !actif; bouton.classList.toggle('actif', actif); texte.textContent = actif ? 'Couper le son' : 'Activer le son';
+    actif = !actif; bouton.classList.toggle('actif', actif); texte.textContent = actif ? dire('Couper le son', 'Turn sound off') : dire('Activer le son', 'Turn sound on');
     if (actif) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* anciens iPhone */ } noter('/action/son'); if (!ctx) installer(); ctx.resume(); sortie.gain.cancelScheduledValues(ctx.currentTime); sortie.gain.setTargetAtTime(.76, ctx.currentTime, .05); return; }
     const ici = ctx; ici.resume(); sortie.gain.setTargetAtTime(0, ici.currentTime, .06);
     setTimeout(() => { if (actif) return; for (const n in boucles) { boucles[n].s.stop(); delete boucles[n]; } fond = ''; ici.suspend(); }, 400);

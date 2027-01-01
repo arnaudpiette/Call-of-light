@@ -89,6 +89,7 @@ function tableau() {
   ath.classList.toggle('cache', bas < innerHeight * .8 || $('.chasse').classList.contains('joue'));
 }
 
+document.querySelectorAll('a[hreflang]').forEach((l) => { l.search = location.search; }); // changer de langue garde le défi reçu
 // sans WebGL, la planche en cours devient le fond de la scène
 let planche = '';
 function illustrer() {

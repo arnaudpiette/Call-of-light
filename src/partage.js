@@ -1,6 +1,7 @@
 // Partage du score : une image dessinée sur place, un texte, et un lien qui lance le défi à celui qui le reçoit.
 import { base } from './etat.js';
 import { nombre } from './points.js';
+import { t } from './langue.js';
 const L = 1080, H = 1350;
 export const DEFI = (() => { const v = new URLSearchParams(location.search).get('defi') || ''; return /^\d{1,7}$/.test(v) ? +v : 0; })(); // score à battre reçu par le lien
 export const lien = (points) => `${location.origin}${location.pathname}?defi=${points}`;
@@ -23,16 +24,16 @@ export async function dessinerCarte({ points, nom, lieu, monstre }) {
     c.shadowColor = '#ff7a18'; c.shadowBlur = 46; c.fillStyle = b; c.beginPath(); c.moveTo(-L * .52, 0); c.quadraticCurveTo(0, -9, L * .52, 0); c.quadraticCurveTo(0, 9, -L * .52, 0); c.fill(); c.fill(); c.restore();
   }
   c.drawImage(logo, L / 2 - 190, 44, 380, 380 * logo.naturalHeight / logo.naturalWidth);
-  c.textAlign = 'center'; c.fillStyle = '#ffc861'; let t = 190; const n = nombre(points); do { c.font = `900 ${t}px Cinzel, serif`; t -= 6; } while (c.measureText(n).width > L - 140);
+  c.textAlign = 'center'; c.fillStyle = '#ffc861'; let k = 190; const n = nombre(points); do { c.font = `900 ${k}px Cinzel, serif`; k -= 6; } while (c.measureText(n).width > L - 140);
   c.fillText(n, L / 2, 1070);
-  c.fillStyle = '#f6dfb0'; c.font = '700 44px Montserrat, sans-serif'; c.fillText(`${nom}, niveau ${lieu}`, L / 2, 1150);
-  c.fillStyle = '#ff9a2e'; c.font = '900 46px Cinzel, serif'; c.fillText('Votre lame fait mieux ?', L / 2, 1258);
+  c.fillStyle = '#f6dfb0'; c.font = '700 44px Montserrat, sans-serif'; c.fillText(`${nom}, ${t('niveau', 'level')} ${lieu}`, L / 2, 1150);
+  c.fillStyle = '#ff9a2e'; c.font = '900 46px Cinzel, serif'; c.fillText(t('Votre lame fait mieux ?', 'Can your blade do better?'), L / 2, 1258);
   return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', .9));
 }
 
 // rend « partage », « copie », « annule » ou « echec »
 export async function partager({ points, nom, carte }) {
-  const url = lien(points), texte = `${nombre(points)} points à Call of Light, rang ${nom}. Votre lame fait mieux ?`;
+  const url = lien(points), texte = t(`${nombre(points)} points à Call of Light, rang ${nom}. Votre lame fait mieux ?`, `${nombre(points)} points in Call of Light, rank: ${nom}. Can your blade do better?`);
   if (navigator.share) {
     const avec = carte && { files: [new File([carte], 'call-of-light.jpg', { type: 'image/jpeg' })], text: `${texte} ${url}` };
     try { await navigator.share(avec && navigator.canShare?.(avec) ? avec : { text: texte, url }); return 'partage'; }
