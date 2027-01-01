@@ -1,9 +1,9 @@
-# Fabrique tous les sons du site, sans aucun enregistrement : électro japonaise (taiko, shakuhachi, koto, basse de synthé)
-# et bruitages de cinéma (souffles, impacts graves, métal). Pas de petites notes claires ni de mélodie sautillante : sombre, large, tenu.
+# Fabrique tous les sons du site : électro japonaise (taiko, shakuhachi, koto, basse de synthé)
+# et bruitages de cinéma (souffles, impacts graves). Les lames partent de vraies prises de métal, dans outils/prises. Pas de petites notes claires ni de mélodie sautillante : sombre, large, tenu.
 # python3 outils/sons.py [noms...]   -> src/sons/*.mp3 (numpy, scipy, ffmpeg)
 import os, subprocess, sys
 import numpy as np
-from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
+from scipy.signal import butter, fftconvolve, istft, lfilter, sosfilt, stft
 
 SR = 44100
 ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, '..', 'src', 'sons')
@@ -101,11 +101,36 @@ def craque(f=170, d=.3):  # bois qui cède : des fibres, pas une note
 
 # ───── effets
 RE, MIB, SOL, LA, SIB = 293.66, 311.13, 392., 440., 466.16  # mode in : le Japon des films de sabre
-def lame(h=1.):
-    d = .62; air = unite(souffle(d, ((0, 240 * h), (.17, 2600 * h), (.3, 1300 * h), (d, 320)), ((0, 0), (.07, .2), (.16, 1), (.27, .4), (d, 0)), .8)); fin_ = unite(souffle(.34, ((0, 3000 * h), (.15, 8200 * h), (.34, 4200)), ((0, 0), (.13, 1), (.34, 0)), .45))
-    return scene(mixer((0, air, 1), (.02, fin_, .3), (.13, acier(1.1, 1900 * h, 9000, 30, .26), .2), (.12, unite(chute_grave(.5, 130 * h, 48, .05, .12)), .42)), 1.5, .3, 5200)
+# les lames : de vraies prises (outils/prises), sans écho de salle. L'acier chante parce que le vrai frottement l'excite, pas parce qu'une note est jouée
+def prise(nom, ton=1.):  # ton < 1 : plus lent et plus grave, donc une lame plus longue
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(ICI, 'prises', nom + '.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True); x = np.frombuffer(r.stdout, np.float32).astype(float)
+    x = x[np.argmax(np.abs(x) > .02 * np.abs(x).max()):]; n = int(len(x) / ton); return unite(np.interp(np.arange(n) * ton, np.arange(len(x)), x)) * np.minimum(1, np.arange(n) / 60)
+MODES = (1, 1.37, 1.83, 2.21, 2.76, 3.13, 3.9, 4.42, 5.1, 5.87, 6.55, 7.4, 8.1, 9.3)  # flexion et torsion d'une barre d'acier : serrées, jamais un accord
+def chante(x, base, tenue=1., centre=4600, d=1.4):  # la lame vibre sous l'excitation x : deux oreilles à peine différentes, le plus fort vers « centre » pour qu'aucune note ne ressorte
+    e = np.concatenate([filtre(x, 900), np.zeros(int(d * SR))]); F = [(base * m * A.uniform(.985, 1.015), A.uniform(.55, 1), A.uniform(.7, 1.15)) for m in MODES]; voies = []
+    for _ in (0, 1):
+        y = np.zeros(len(e))
+        for f0, v, l in F:
+            if f0 > 14500: continue
+            T = tenue * l * (3000 / max(f0, 3000)) ** .45; r = np.exp(-6.9 / (T * SR)); z = 0
+            for s in (-1, 1): f = f0 * (1 + s * A.uniform(.0006, .003)); z = z + lfilter([np.sin(2 * np.pi * f / SR)], [1, -2 * r * np.cos(2 * np.pi * f / SR), r * r], e)
+            y += v * np.exp(-(np.log2(f0 / centre) / 1.15) ** 2) * z / (np.abs(z).max() + 1e-9)
+        voies.append(y)
+    v = np.stack(voies); return v / (np.abs(v).max() + 1e-9)
+def poser(*pistes):  # (instant, son en mono ou en stéréo, volume, côté)
+    L = [(int(t * SR), np.atleast_2d(s), v, c) for t, s, v, c in pistes]; y = np.zeros((2, max(i + s.shape[1] for i, s, _, _ in L)))
+    for i, s, v, c in L:
+        for k, g in ((0, 1 - max(0, c)), (1, 1 + min(0, c))): y[k, i:i + s.shape[1]] += v * g * taire(s[min(k, len(s) - 1)])
+    return y
+def degaine():  # lame-1 : sortie du fourreau, le fil siffle, l'acier reste en l'air un instant
+    f = prise('drawKnife2', .8); return poser((0, f, .8, -.15), (.03, prise('drawKnife1', .9), .4, .2), (.13, filtre(prise('air-1', .85), 250), .7, .1), (.02, chante(f, 1480, 1.15), .46, 0))
+def fend():  # lame-2 : le grand coup, air lourd puis fil
+    c = prise('knifeSlice', .74); return poser((.02, filtre(prise('air-2', .7), 140), .85, -.1), (.0, c, .75, .1), (.06, chante(c, 1180, .95, 4700), .36, 0))
+def vif():  # lame-3 : coup sec et très clair
+    c = prise('knifeSlice2', 1.02); f = prise('drawKnife3', .95); return poser((0, filtre(prise('air-3', .8), 180), .7, .1), (.02, c, .6, -.1), (.05, f, .55, .15), (.05, chante(f + .6 * np.pad(c, (0, max(0, len(f) - len(c))))[:len(f)], 1690, 1.05, 5600), .42, 0))
 def impact(): return scene(mixer((0, taikos(5, 50, 1.9, .42), .9), (0, unite(chute_grave(2, 110, 31, .13, .6)), .75), (0, unite(filtre(A.standard_normal(int(.5 * SR)), 300, 5200) * np.exp(-tps(.5) / .045)), .4), (.05, unite(filtre(np.cumsum(A.standard_normal(int(1.4 * SR))) * .02, 60, 500)) * points(1.4, (0, 1), (1.4, 0)) ** 2, .35)), 2.4, .42, 2800)
-def choc(): return scene(mixer((0, acier(2.6, 620, 10500, 60, .75), .85), (.018, acier(1.8, 1100, 9000, 34, .45), .5), (0, unite(filtre(A.standard_normal(int(.08 * SR)), 1500) * np.exp(-tps(.08) / .007)), .5), (0, unite(chute_grave(1.8, 120, 36, .1, .5)), .8), (0, taikos(4, 58, 1.3, .25), .5), (.05, unite(crepite(1.2, 130) * points(1.2, (0, 1), (1.2, 0))), .22)), 2.6, .42, 5200)
+def choc():  # deux sabres se heurtent, puis glissent l'un sur l'autre
+    c = prise('metalLatch', .8); g = prise('drawKnife3', .62); e = np.concatenate([c, np.zeros(int(.1 * SR))]); return poser((0, c, .8, 0), (0, chante(e, 1060, 1.9, 3900, 2), .95, -.25), (.012, chante(prise('metalLatch', 1.05), 1510, 1.5, 5600, 2), .75, .25), (.05, g, .42, .1), (.06, chante(g, 1290, .9), .22, 0), (0, prise('chop', .6), .4, 0), (0, unite(chute_grave(.6, 120, 50, .05, .11)), .3, 0))
 def papier():
     d = 1.; dech = souffle(d, ((0, 1200), (.5, 2400), (d, 3800)), ((0, 0), (.05, .5), (.5, .85), (.64, 1), (.76, .12), (d, 0)), 1.1); n = len(dech); grain = filtre(np.minimum(np.repeat(A.pareto(1.6, n // 230 + 1), 230)[:n], 3.2), None, 700)
     return scene(mixer((0, unite(dech * (.25 + np.abs(grain))), .8), (0, unite(souffle(1, ((0, 130), (.6, 700), (1, 260)), ((0, 0), (.55, 1), (1, 0)), .8)), .6), (.62, unite(chute_grave(1, 90, 38, .07, .25)), .5)), 1.3, .25)
@@ -142,10 +167,11 @@ def arc():
 def marteau(): return scene(mixer((0, acier(1.4, 850, 8000, 26, .34), .75), (0, unite(taiko(.7, 88, .1, .9)), .65), (.01, unite(crepite(.7, 90) * points(.7, (0, 1), (.7, 0))), .2)), 1.7, .3)
 def piece(): return scene(mixer(*[(a, acier(.22, 2300, 7800, 12, .035), v) for a, v in ((0, .5), (.045, .8), (.1, .6), (.13, .4), (.21, .5), (.3, .25))], (0, unite(filtre(A.standard_normal(int(.3 * SR)), 200, 1400) * np.exp(-tps(.3) / .05)), .3)), .9, .2, 3600)
 # ───── mini-jeu
-def tranche(h):
-    t = tps(.35); chair = filtre(A.standard_normal(len(t)), 110, 1300) * np.exp(-t / .045) * (1 + .6 * np.sign(np.sin(2 * np.pi * 62 * t)))
-    return scene(mixer((0, unite(souffle(.3, ((0, 320 * h), (.06, 2900 * h), (.3, 500)), ((0, .1), (.05, 1), (.3, 0)), .8)), .8), (.035, unite(chair), .7), (.035, unite(chute_grave(.7, 150 * h, 44, .045, .16)), .9), (.03, acier(.7, 2100 * h, 8500, 22, .13), .2)), 1., .22, 4200)
-def parfait(): return scene(mixer((0, acier(1.5, 1300, 9500, 40, .42), .5), (0, unite(chute_grave(1, 95, 36.7, .07, .32)), .8), (0, boisclair(700, .014), .45), (.02, unite(echo(filtre(corde(RE / 2, 1.2, .5, .13, .6), 90, 2600), .16, 3, .45)), .4)), 1.9, .36, 4800)
+def tranche(k):  # mini-jeu : l'air, le fil, la chair ; très court pour que les coups s'enchaînent
+    air, fil, h = (('air-3', 'knifeSlice', 1.), ('air-1', 'knifeSlice2', .88), ('air-4', 'drawKnife3', 1.1))[k]; c = prise(fil, h)
+    return poser((0, filtre(prise(air, h * .85), 160), .7, (-.1, .1, 0)[k]), (.0, c, .7, 0), (.03, chante(c, 1560 * h, .5, 4600, .6), .3, 0), (.045, prise('chop', .78 * h), .6, 0), (.045, unite(chute_grave(.3, 140 * h, 56, .035, .06)), .36, 0))
+def parfait():  # la garde claque contre le fourreau : le geste qui termine un duel de cinéma
+    c = prise('metalClick', .95)[:int(.16 * SR)]; l = prise('metalLatch', 1.15); return poser((0, l, .7, 0), (0, c, .4, .1), (0, chante(l, 1950, 1.2, 5200), .6, 0), (0, unite(chute_grave(.3, 130, 60, .03, .05)), .2, 0))
 def touche():
     d = .9; g = np.tanh(4 * scie(points(d, (0, 98), (d, 31)), d, .02, 3)) * np.exp(-tps(d) / .22); return scene(np.tanh(1.4 * mixer((0, taikos(4, 50, 1.1, .24), 1), (0, unite(filtre(g, 50, 900)), .6), (0, craque(120), .4))), 1.2, .22, 2200)
 def refus(): return scene(mixer((0, acier(.4, 500, 3800, 18, .05), .6), (0, craque(160, .15), .5), (0, unite(taiko(.4, 92, .06, .8)), .5)), .8, .18, 3000)
@@ -160,9 +186,9 @@ def fin(): return scene(mixer((0, taikos(6, 46, 2.2, .55), 1), (0, unite(chute_g
 def record(): return scene(mixer(*[(i * .09, taikos(3, 72, .9, .16), .25 + i * .08) for i in range(7)], (.64, taikos(7, 48, 2.2, .55), 1), (.64, unite(cuivres(36.7, 3.2)), .6), (.7, unite(shaku(SOL, .75, .6)), .3), (1.25, unite(shaku(LA, .75, .6)), .32), (1.8, unite(shaku(RE * 2, 2.4, .55)), .36)), 3, .44, 3600)
 def message(): return scene(mixer((0, boisclair(330, .022), .7), (0, unite(chute_grave(.35, 130, 73, .03, .07)), .6)), .7, .16, 2200)
 
-EFFETS = {'lame-1': lame, 'lame-2': lambda: lame(.84), 'lame-3': lambda: lame(1.14), 'impact': impact, 'choc': choc, 'papier': papier, 'manette': manette,
+EFFETS = {'lame-1': degaine, 'lame-2': fend, 'lame-3': vif, 'impact': impact, 'choc': choc, 'papier': papier, 'manette': manette,
   'haie-1': lambda: haie(0), 'haie-2': lambda: haie(1), 'chute': chute, 'feuilles': feuilles, 'allume': allume, 'envers': envers, 'titre': titre, 'cloche': grande_cloche,
-  'feu': feu, 'foudre': foudre, 'jade': jade, 'arc': arc, 'marteau': marteau, 'piece': piece, 'tranche-1': lambda: tranche(1), 'tranche-2': lambda: tranche(.86), 'tranche-3': lambda: tranche(1.17),
+  'feu': feu, 'foudre': foudre, 'jade': jade, 'arc': arc, 'marteau': marteau, 'piece': piece, 'tranche-1': lambda: tranche(0), 'tranche-2': lambda: tranche(1), 'tranche-3': lambda: tranche(2),
   'parfait': parfait, 'touche': touche, 'refus': refus, 'panda': panda, 'depart': depart, 'niveau': niveau, 'geant': geant, 'fin': fin, 'record': record, 'message': message}
 
 # ───── ambiances : boucles sans couture (le bruit est calculé en rond, les sons qui dépassent reviennent au début)
@@ -259,6 +285,7 @@ def salon():  # la partie en cours, entendue depuis le canapé : la même élect
     return b
 AMBIANCES = {'vent': vent, 'nuit': nuit, 'brasier': brasier, 'pluie': pluie, 'salon': salon, 'tambours': tambours, 'tambours-vifs': tambours_vifs}
 
+LAMES = {'lame-1', 'lame-2', 'lame-3', 'choc', 'parfait', 'tranche-1', 'tranche-2', 'tranche-3'}  # ni saturation ni compression forte : le métal garde son grain
 def presence(x, cible=-6.):  # un téléphone ne rend rien sous 250 Hz : on remonte le reste jusqu'à ce que le son existe aussi chez lui
     h = np.stack([filtre(c, 250) for c in np.atleast_2d(x)]); r = lambda y: np.sqrt(np.mean(y ** 2)) + 1e-9; g = np.clip(dB(cible) * r(x) / r(h), 1, 4.5); return x + (g - 1) * h
 
@@ -267,7 +294,7 @@ def ecrire(nom, x, debit):
 def faire(nom):
     graine(nom)
     if nom in EFFETS:
-        x = presence(filtre(EFFETS[nom](), 30)); x = np.tanh(1.5 * unite(x)) / np.tanh(1.5); e = np.abs(x).max(0) > dB(-46); x = x[:, :x.shape[1] - np.argmax(e[::-1])]; f = min(x.shape[1], int(.12 * SR)); x[:, -f:] *= np.linspace(1, 0, f) ** 1.5; ecrire(nom, x * dB(-3), '80k'); return nom, round(x.shape[1] / SR, 2), None
+        x = filtre(EFFETS[nom](), 45) if nom in LAMES else presence(filtre(EFFETS[nom](), 30)); g = .6 if nom in LAMES else 1.5; x = np.tanh(g * unite(x)) / np.tanh(g); e = np.abs(x).max(0) > dB(-46); x = x[:, :x.shape[1] - np.argmax(e[::-1])]; f = min(x.shape[1], int(.12 * SR)); x[:, -f:] *= np.linspace(1, 0, f) ** 1.5; ecrire(nom, x * dB(-3), '128k' if nom in LAMES else '80k'); return nom, round(x.shape[1] / SR, 2), None
     b = AMBIANCES[nom](); x = presence(b.x, -5.); x = x / np.sqrt(np.mean(x ** 2)) * dB(-20); c = np.max(np.abs(x)); x = .85 * np.tanh(x / .85)  # seuls les pics plient
     m = int(MARGE * SR); ecrire(nom, np.concatenate([x[:, -m:], x, x[:, :m]], 1), '80k'); return nom, round(b.d, 4), round(float(c), 2)
 if __name__ == '__main__':
