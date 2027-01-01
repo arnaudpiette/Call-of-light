@@ -38,7 +38,7 @@ export const etat = {
 export const souris = { x: 0, y: 0, lx: 0, ly: 0 };
 export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const tactile = matchMedia('(pointer: coarse)').matches;
-export const base = document.documentElement.dataset.racine || import.meta.env.BASE_URL; // la page anglaise est un dossier plus bas
+export const base = import.meta.env.BASE_URL;
 export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // Pose du duel, en hauteurs d'écran autour du centre. Le double est l'image miroir

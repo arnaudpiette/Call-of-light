@@ -1,4 +1,3 @@
-import { t } from './langue.js';
 // Règles du mini-jeu, partagées par le jeu et par le serveur qui garde le record.
 // Une partie est une suite de notes : n77 monstre tranché avec 77 % de précision, b77 coup porté à un géant,
 // o erreur sans gravité, x faute qui coûte une vie, e passage au niveau expert suivant.
@@ -20,7 +19,7 @@ export function expert(k) {
   V.push({ g, coups, colere: 2.1 * a * (.5 + .5 * g), n: k < 2 ? 0 : Math.min(6, k), p: 0, t: a * 1.9, tourne: 0 });
   return V;
 }
-export const nombre = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, t('\u202f', ','));
+export const nombre = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
 const quota = (k) => (k ? expert(k).reduce((s, v) => ({ n: s.n + v.n, b: s.b + (v.g || 0) * (v.coups || 0) }), { n: 0, b: 0 }) : { n: MONSTRES, b: COUPS_GEANT });
 
 export function compter(partie) {

@@ -5,7 +5,6 @@ import { compter, facteur, rang, lettres, expert, nombre, COUPS_GEANT, PARFAIT }
 import { DEFI, dessinerCarte, partager } from './partage.js';
 import { noter as compterEtape } from './mesure.js';
 import { jouer, auHasard } from './son.js';
-import { t as dire } from './langue.js';
 
 // Mini-jeu : chaque monstre porte un trait de lumière, il faut le trancher dans ce sens.
 const NOMS = ['cerf', 'loup', 'ibis', 'scorpion', 'sanglier', 'crabe', 'crapaud', 'lapin', 'mante', 'corbeau', 'chauve-souris', 'araignee', 'epineux', 'panda'];
@@ -13,19 +12,18 @@ const GEANTS = ['sanglier', 'araignee', 'cerf', 'scorpion'], D45 = Math.PI / 4, 
 const TOLERANCE = .54; // écart d'angle accepté, en radians (31°)
 // les trois premiers niveaux : un nom, puis des vagues (mêmes lettres que dans points.js, qui écrit les niveaux expert)
 const DEBUT = [
-  [dire('L’éveil', 'The awakening'), { t: 3.4, n: 1, doux: 1, sens: 0 }, { t: 3.2, n: 1, doux: 1, sens: 1 }, { t: 3, n: 1, doux: 1, sens: 2 }, { t: 2.8, n: 1, doux: 1, sens: 3 }],
-  [dire('La meute', 'The pack'), { t: 2.7, n: 2 }, { t: 2.5, n: 2, p: 1 }, { t: 2.3, n: 2 }, { t: 2.15, n: 2, p: 1 }],
-  [dire('Le géant', 'The giant'), { t: 1.8, n: 1 }, { t: 1.65, n: 1 }, { g: 1, coups: COUPS_GEANT, colere: 2.3, n: 0 }],
+  ['L’éveil', { t: 3.4, n: 1, doux: 1, sens: 0 }, { t: 3.2, n: 1, doux: 1, sens: 1 }, { t: 3, n: 1, doux: 1, sens: 2 }, { t: 2.8, n: 1, doux: 1, sens: 3 }],
+  ['La meute', { t: 2.7, n: 2 }, { t: 2.5, n: 2, p: 1 }, { t: 2.3, n: 2 }, { t: 2.15, n: 2, p: 1 }],
+  ['Le géant', { t: 1.8, n: 1 }, { t: 1.65, n: 1 }, { g: 1, coups: COUPS_GEANT, colere: 2.3, n: 0 }],
 ];
-const EXPERTS = dire(['La horde', 'Le grand panda', 'Les jumeaux', 'La toupie', 'L’essaim', 'La furie', 'La tempête', 'Les titans', 'Le chaos', 'Sans fin'], ['The horde', 'The great panda', 'The twins', 'The spinning top', 'The swarm', 'The fury', 'The storm', 'The titans', 'Chaos', 'No end']);
-const RANGS = { Apprenti: 'Apprentice', Samouraï: 'Samurai', 'Lame de lumière': 'Blade of light', Légende: 'Legend' }, titreRang = (r) => dire(rang(r), RANGS[rang(r)]);
+const EXPERTS = ['La horde', 'Le grand panda', 'Les jumeaux', 'La toupie', 'L’essaim', 'La furie', 'La tempête', 'Les titans', 'Le chaos', 'Sans fin'];
 const REPIT = .9; // secondes de répit après une vie perdue : une seule vague n'emporte pas toute la partie
 const memoire = (v) => { try { if (v) localStorage.setItem('col-meilleur', v); return +localStorage.getItem('col-meilleur') || 0; } catch { return 0; } };
 const ecart = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); }; // un trait se tranche dans les deux sens
 
 export function creerChasse(section) {
   const $ = (s) => section.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), titre = $('h2'), amorce = $('.amorce'), texte = $('[role=status]'), bouton = $('[data-chasse]'), vies = [...section.querySelectorAll('.vies i')], score = $('.score b'), serie = $('.score span'), annonce = $('.annonce'), etage = $('.niveau'), consigne = $('.consigne'), zoneRecord = $('.record'), forme = $('.signature'), champ = $('.signature input'), envoyer = $('.partage');
-  if (DEFI) { amorce.textContent = dire(`Un défi vous attend : ${nombre(DEFI)} points à battre.`, `A challenge awaits you: ${nombre(DEFI)} points to beat.`); compterEtape('/action/defi-recu'); }
+  if (DEFI) { amorce.textContent = `Un défi vous attend : ${nombre(DEFI)} points à battre.`; compterEtape('/action/defi-recu'); }
   const S = [], V = [], B = [], E = [], A = [], F = [], Q = []; // images, monstres, moitiés, étincelles, attaques, mots, monstres qui vont sauter
   let W = 0, H = 0, D = 1, vues = false, prochain = 0, joue = false, partie = '', niveau = 0, vagues = [], repit = 0, chauffe = 1, battu = false, delai = 0, duree = 0, patience = 0, fin = 0, ralenti = 0, choc = 0, dernier = -1, appris = false, rappel = 0, record = null, finie = null;
   const doigts = new Map();
@@ -76,50 +74,50 @@ export function creerChasse(section) {
 
   // ───── partie
   const briller = () => { zoneRecord.classList.remove('neuf'); void zoneRecord.offsetWidth; zoneRecord.classList.add('neuf'); };
-  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); chauffe = facteur(r.serie); serie.textContent = chauffe > 1 ? `${dire('Série', 'Streak')} ×${chauffe}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (record?.points && r.points > record.points && !battu) { battu = true; jouer('record'); zoneRecord.firstChild.data = dire('Record battu !', 'Record beaten!'); briller(); }
+  const noter = (l) => { partie += l; const r = compter(partie); score.textContent = nombre(r.points); chauffe = facteur(r.serie); serie.textContent = chauffe > 1 ? `Série ×${chauffe}` : ''; vies.forEach((v, i) => v.classList.toggle('perdue', i >= r.vies)); if (record?.points && r.points > record.points && !battu) { battu = true; jouer('record'); zoneRecord.firstChild.data = 'Record battu !'; briller(); }
     if (!r.vies && !fin) fin = 1.1; return r; };
   function annoncer(rangee, t) { const p = document.createElement('small'); p.textContent = rangee; annonce.replaceChildren(p, t); annonce.classList.remove('vue-un-instant'); void annonce.offsetWidth; annonce.classList.add('vue-un-instant'); }
   const conseiller = (t) => { if (t) consigne.textContent = t; consigne.classList.toggle('montre', !!t); };
   const mot = (v, t, col = '#fff3d4') => { for (let i = F.length - 1; i >= 0; i--) if (F[i].geant) F.splice(i, 1); F.push({ geant: v.geant, x: v.x, y: v.y - v.h * (v.geant ? .3 : .55), t: 0, mot: t, col }); };
-  const gain = (parfait, n) => `${parfait && niveau <= DEBUT.length ? dire('Parfait ', 'Perfect ') : ''}+${nombre(n)}`; // dans la foule, le chiffre suffit
-  const GESTE = tactile ? dire('Glissez le doigt dans le sens du trait', 'Swipe along the line') : dire('Maintenez le clic et glissez dans le sens du trait', 'Hold the click and drag along the line');
+  const gain = (parfait, n) => `${parfait && niveau <= DEBUT.length ? 'Parfait ' : ''}+${nombre(n)}`; // dans la foule, le chiffre suffit
+  const GESTE = tactile ? 'Glissez le doigt dans le sens du trait' : 'Maintenez le clic et glissez dans le sens du trait';
   function arreter() { joue = false; fin = ralenti = 0; section.classList.remove('joue', 'patiente'); annonce.classList.remove('vue-un-instant'); conseiller(''); doigts.clear(); V.length = A.length = Q.length = 0; section.style.removeProperty('--feu'); }
   bouton.addEventListener('click', () => {
     arreter(); jouer('depart'); compterEtape('/action/partie'); joue = true; envoyer.hidden = true; partie = ''; niveau = 0; vagues = []; repit = 0; battu = false; afficherRecord(); delai = .7; duree = 0; patience = 20; appris = false; dernier = -1; finie = null; forme.hidden = true; etage.textContent = ''; charger(); for (const i of S) if (i.complete && !i.naturalWidth) i.src = i.src;
     noter(''); section.classList.add('joue'); section.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' });
   });
   function finir() {
-    const r = compter(partie), nom = titreRang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); jouer('fin'); if (mieux) memoire(r.points);
+    const r = compter(partie), nom = rang(r), lieu = nomNiveau(), avant = memoire(), mieux = r.points > avant; finie = { partie, duree: Math.round(duree * 1000), points: r.points }; arreter(); jouer('fin'); if (mieux) memoire(r.points);
     titrer(titre, `${nom}.<br>${nombre(r.points)} points.`); amorce.hidden = true;
-    const conseil = { Apprenti: dire('Regardez le trait avant de lever la lame.', 'Look at the line before you raise the blade.'), Samouraï: dire('Belle lame. Enchaînez sans erreur, chaque série vaut plus cher.', 'Fine blade. Chain your cuts without a slip: every streak is worth more.'), 'Lame de lumière': dire('Votre lame est brûlante. Visez le milieu du trait pour des coups parfaits.', 'Your blade is burning. Aim for the middle of the line to land perfect cuts.'), Légende: dire('Même le panda s’incline.', 'Even the panda bows.') }[rang(r)];
-    texte.textContent = `${dire('Votre partie s’arrête au niveau', 'Your hunt ends at level')} ${lieu}. ${conseil} ${DEFI ? (r.points > DEFI ? dire('Défi relevé. ', 'Challenge beaten. ') : dire(`Il manque ${nombre(DEFI - r.points + 1)} points pour relever le défi. `, `${nombre(DEFI - r.points + 1)} more points and the challenge was yours. `)) : ''}${mieux ? dire('C’est votre meilleur score.', 'It is your best score.') : `${dire('Votre meilleur score :', 'Your best score:')} ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = dire('Rejouer', 'Play again');
-    carte = null; envoyer.hidden = !r.points; envoyer.textContent = dire('Partager mon score', 'Share my score'); if (r.points) dessinerCarte({ points: r.points, nom, lieu, monstre: choisir() }).then((b) => { if (finie?.points === r.points) carte = b; }).catch(() => {}); // sans image, le texte et le lien suffisent
-    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = dire(`Votre partie s’arrête au niveau ${lieu}. Personne n’a fait mieux. Signez votre record, il restera affiché ici.`, `Your hunt ends at level ${lieu}. No one has done better. Sign your record, it will stay on display here.`); forme.hidden = false; } });
+    const conseil = { Apprenti: 'Regardez le trait avant de lever la lame.', Samouraï: 'Belle lame. Enchaînez sans erreur, chaque série vaut plus cher.', 'Lame de lumière': 'Votre lame est brûlante. Visez le milieu du trait pour des coups parfaits.', Légende: 'Même le panda s’incline.' }[rang(r)];
+    texte.textContent = `Votre partie s’arrête au niveau ${lieu}. ${conseil} ${DEFI ? (r.points > DEFI ? 'Défi relevé. ' : `Il manque ${nombre(DEFI - r.points + 1)} points pour relever le défi. `) : ''}${mieux ? 'C’est votre meilleur score.' : `Votre meilleur score : ${nombre(avant)}.`}`; bouton.firstElementChild.textContent = 'Rejouer';
+    carte = null; envoyer.hidden = !r.points; envoyer.textContent = 'Partager mon score'; if (r.points) dessinerCarte({ points: r.points, nom, lieu, monstre: choisir() }).then((b) => { if (finie?.points === r.points) carte = b; }).catch(() => {}); // sans image, le texte et le lien suffisent
+    const jouee = finie; lireRecord().then(() => { if (finie === jouee && !joue && record && jouee.points > record.points) { texte.textContent = `Votre partie s’arrête au niveau ${lieu}. Personne n’a fait mieux. Signez votre record, il restera affiché ici.`; forme.hidden = false; } });
   }
 
   let carte = null;
   envoyer.addEventListener('click', async () => {
-    if (!finie) return; compterEtape('/action/partage'); const r = await partager({ points: finie.points, nom: titreRang(compter(finie.partie)), carte });
-    if (r === 'copie') envoyer.textContent = dire('Lien copié, à coller où vous voulez', 'Link copied, paste it anywhere'); else if (r === 'partage') envoyer.textContent = dire('Partager encore', 'Share again'); else if (r === 'echec') envoyer.textContent = dire('Le partage n’a pas marché. Réessayer', 'Sharing did not work. Try again');
+    if (!finie) return; compterEtape('/action/partage'); const r = await partager({ points: finie.points, nom: rang(compter(finie.partie)), carte });
+    if (r === 'copie') envoyer.textContent = 'Lien copié, à coller où vous voulez'; else if (r === 'partage') envoyer.textContent = 'Partager encore'; else if (r === 'echec') envoyer.textContent = 'Le partage n’a pas marché. Réessayer';
   });
 
   // ───── record de tous les visiteurs
   function afficherRecord(neuf) {
-    zoneRecord.hidden = !record; if (!record) return; zoneRecord.replaceChildren(record.points ? dire('Record à battre', 'Record to beat') : dire('Record à prendre', 'Record up for grabs')); const b = document.createElement('b'); b.textContent = record.points ? `${nombre(record.points)} ${record.nom}` : dire('Personne encore', 'No one yet'); zoneRecord.append(b);
+    zoneRecord.hidden = !record; if (!record) return; zoneRecord.replaceChildren(record.points ? 'Record à battre' : 'Record à prendre'); const b = document.createElement('b'); b.textContent = record.points ? `${nombre(record.points)} ${record.nom}` : 'Personne encore'; zoneRecord.append(b);
     zoneRecord.classList.remove('neuf'); if (neuf) briller();
   }
   const demander = async (o) => { const r = await fetch(`${base}api/record`, { ...o, signal: AbortSignal.timeout(8000) }); return { statut: r.status, corps: await r.json() }; };
   async function lireRecord() { try { const { statut, corps } = await demander(); if (statut === 200 && Number.isFinite(corps.points) && corps.points >= (record?.points || 0)) { record = corps; afficherRecord(); } } catch { /* sans réseau, on joue sans record */ } }
   champ.addEventListener('input', () => { champ.value = champ.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase(); });
   forme.addEventListener('submit', async (e) => {
-    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? dire('Il faut trois lettres.', 'Three letters are needed.') : dire('Choisissez trois autres lettres.', 'Pick three other letters.'); champ.focus(); return; }
+    e.preventDefault(); const nom = lettres(champ.value), signer = forme.querySelector('button'); if (!nom) { texte.textContent = champ.value.length < 3 ? 'Il faut trois lettres.' : 'Choisissez trois autres lettres.'; champ.focus(); return; }
     const jouee = finie; signer.disabled = true;
     try {
       const { statut, corps } = await demander({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, partie: jouee.partie, duree: jouee.duree }) }); if (finie !== jouee) return;
-      if (statut === 429) { texte.textContent = dire('Trop d’envois à la suite. Réessayez dans quelques minutes.', 'Too many attempts in a row. Try again in a few minutes.'); return; }
+      if (statut === 429) { texte.textContent = 'Trop d’envois à la suite. Réessayez dans quelques minutes.'; return; }
       if (statut !== 200 && statut !== 409) throw 0;
-      record = corps; afficherRecord(true); if (statut === 200) jouer('record'); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? dire(`C’est signé, ${nom}. À qui le tour ?`, `Signed, ${nom}. Who’s next?`) : dire('Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.', 'Someone has just done better. Back to the hunt.');
-    } catch { if (finie === jouee) texte.textContent = dire('Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.', 'The record did not go through. Check your connection and sign again.'); } finally { signer.disabled = false; }
+      record = corps; afficherRecord(true); if (statut === 200) jouer('record'); forme.hidden = true; champ.blur(); texte.textContent = statut === 200 ? `C’est signé, ${nom}. À qui le tour ?` : 'Quelqu’un vient de faire mieux, à l’instant. Il faut y retourner.';
+    } catch { if (finie === jouee) texte.textContent = 'Le record n’est pas passé. Vérifiez votre connexion et signez à nouveau.'; } finally { signer.disabled = false; }
   });
 
   // ───── lame
@@ -130,11 +128,11 @@ export function creerChasse(section) {
   function attaquer(v, t) { A.push({ ...v, t: 0 }); mot(v, t, '#ff8a6b'); jouer(v.panda ? 'panda' : 'touche', { v: repit > 0 ? .5 : 1, pan: cote(v) }); if (repit > 0) { choc = Math.max(choc, .5); return; } choc = 1; repit = REPIT; noter('x'); }
   function faute(v, t) { if (v.geant) { attaquer(v, t); v.colere = 0; v.sonne = .55; v.sens = SENS[sensSuivant()]; } else { oter(v); attaquer(v, t); } }
   function juger(v, a, centre) {
-    if (fin) return; if (v.panda) return faute(v, dire('Pas le panda !', 'Not the panda!'));
+    if (fin) return; if (v.panda) return faute(v, 'Pas le panda !');
     const d = ecart(a, v.sens);
     if (d > TOLERANCE) {
       for (let i = 0; i < 12; i++) { const b = a + Math.PI + (Math.random() - .5) * 1.4, f = 200 + Math.random() * 400; E.push({ p: 1, x: v.x, y: v.y, vx: Math.cos(b) * f, vy: Math.sin(b) * f, t: 0 }); }
-      if (!v.doux) return faute(v, dire('Mauvais sens', 'Wrong way')); mot(v, dire('Dans le sens du trait', 'Follow the line')); v.rebond = 1; jouer('refus', { pan: cote(v) }); if (partie && !partie.endsWith('o')) noter('o'); return;
+      if (!v.doux) return faute(v, 'Mauvais sens'); mot(v, 'Dans le sens du trait'); v.rebond = 1; jouer('refus', { pan: cote(v) }); if (partie && !partie.endsWith('o')) noter('o'); return;
     }
     // la précision mêle la direction du geste et son passage au milieu du trait
     const note = Math.round(99 * (1 - .65 * d / TOLERANCE - .35 * Math.min(1, centre / (v.h * .4)))), parfait = note >= PARFAIT, code = String(note).padStart(2, '0'), avant = compter(partie).points; appris = true; conseiller('');
@@ -168,11 +166,11 @@ export function creerChasse(section) {
   const nomNiveau = () => (niveau > DEBUT.length ? `Expert ${niveau - DEBUT.length}` : `${niveau}`);
   function monter() {
     niveau++; const k = niveau - DEBUT.length, d = DEBUT[niveau - 1]; if (k > 0) { noter('e'); section.style.setProperty('--feu', Math.min(1, .25 + k * .1)); }
-    vagues = d ? d.slice(1) : expert(k); etage.textContent = d ? `${dire('Niveau', 'Level')} ${niveau}` : nomNiveau(); if (niveau > 1) jouer('niveau'); annoncer(etage.textContent, d ? d[0] : EXPERTS[Math.min(k, EXPERTS.length) - 1]); delai = 1.15;
+    vagues = d ? d.slice(1) : expert(k); etage.textContent = d ? `Niveau ${niveau}` : nomNiveau(); if (niveau > 1) jouer('niveau'); annoncer(etage.textContent, d ? d[0] : EXPERTS[Math.min(k, EXPERTS.length) - 1]); delai = 1.15;
   }
   function mener(dt, ds) {
     if (!duree && !pretAJouer()) { // connexion lente : la partie attend les monstres
-      section.classList.add('patiente'); conseiller(dire('Ils arrivent…', 'Here they come…')); if ((patience -= dt) < 0) { arreter(); titrer(titre, dire('Les monstres<br>sont en retard.', 'The monsters<br>are late.')); texte.textContent = dire('Ils n’ont pas fini de se charger. Vérifiez votre connexion, puis relancez la chasse.', 'They have not finished loading. Check your connection, then start the hunt again.'); } return;
+      section.classList.add('patiente'); conseiller('Ils arrivent…'); if ((patience -= dt) < 0) { arreter(); titrer(titre, 'Les monstres<br>sont en retard.'); texte.textContent = 'Ils n’ont pas fini de se charger. Vérifiez votre connexion, puis relancez la chasse.'; } return;
     }
     if (!duree) { section.classList.remove('patiente'); conseiller(''); } duree += dt;
     if (rappel > 0 && (rappel -= dt) <= 0) conseiller('');
@@ -180,8 +178,8 @@ export function creerChasse(section) {
     for (const v of [...V]) {
       if (v.rebond > 0) v.rebond -= dt * 3;
       if (v.tourne) v.sens += v.tourne * ds;
-      if (v.geant) { v.y += (H * v.but - v.y) * Math.min(1, ds * 4.5); v.a = Math.sin(duree * 1.3) * .05; if (v.sonne > 0) v.sonne -= dt; else if ((v.colere += dt / v.rage) >= 1) faute(v, dire('Trop tard', 'Too late')); }
-      else if (v.y > H + v.h * .55 && v.vy > 0) { oter(v); if (v.panda) continue; if (v.doux) { if (partie && !partie.endsWith('o')) noter('o'); } else { v.y = H - v.h * .3; attaquer(v, dire('Manqué', 'Missed')); } }
+      if (v.geant) { v.y += (H * v.but - v.y) * Math.min(1, ds * 4.5); v.a = Math.sin(duree * 1.3) * .05; if (v.sonne > 0) v.sonne -= dt; else if ((v.colere += dt / v.rage) >= 1) faute(v, 'Trop tard'); }
+      else if (v.y > H + v.h * .55 && v.vy > 0) { oter(v); if (v.panda) continue; if (v.doux) { if (partie && !partie.endsWith('o')) noter('o'); } else { v.y = H - v.h * .3; attaquer(v, 'Manqué'); } }
       else if (v.doux && !appris && v.y < H * .8) conseiller(GESTE);
     }
     if (fin) return; for (let i = Q.length - 1; i >= 0; i--) if ((Q[i].d -= ds) <= 0) Q.splice(i, 1)[0].f();

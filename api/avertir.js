@@ -1,4 +1,4 @@
-// Les adresses à prévenir le jour de la sortie : l'adresse, la date, la langue et de quoi se désinscrire. Rien ne se lit d'ici.
+// Les adresses à prévenir le jour de la sortie : l'adresse, la date et de quoi se désinscrire. Rien ne se lit d'ici.
 // Une première inscription reçoit un e-mail de confirmation, par Resend. S'inscrire deux fois n'en envoie pas deux.
 import { randomBytes } from 'node:crypto';
 import { confirmation } from '../src/courriel.js';
@@ -13,8 +13,8 @@ const trop = creerFrein(6, 6e5); // 6 envois par tranche de 10 minutes
 // une panne de l'e-mail ne fait jamais perdre l'inscription : on le note, et la prochaine inscription de cette adresse réessaie
 async function confirmer(id, fiche, hote) {
   const cle = process.env.RESEND_API_KEY; if (!cle) return false;
-  const retrait = `https://${hote}/api/desinscrire?id=${id}&cle=${fiche.cle}${fiche.langue === 'en' ? '&l=en' : ''}`;
-  const envoi = { method: 'POST', headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json', 'Idempotency-Key': `confirmation-${id}-${fiche.cle}` }, body: JSON.stringify({ from: EXPEDITEUR, to: [fiche.mail], ...confirmation(fiche.langue, retrait), headers: { 'List-Unsubscribe': `<${retrait}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }) };
+  const retrait = `https://${hote}/api/desinscrire?id=${id}&cle=${fiche.cle}`;
+  const envoi = { method: 'POST', headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json', 'Idempotency-Key': `confirmation-${id}-${fiche.cle}` }, body: JSON.stringify({ from: EXPEDITEUR, to: [fiche.mail], ...confirmation(retrait), headers: { 'List-Unsubscribe': `<${retrait}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }) };
   for (let essai = 0; essai < 2; essai++) {
     if (essai) await new Promise((r) => setTimeout(r, 700));
     try {
@@ -37,7 +37,7 @@ export async function POST(requete) {
   try {
     const id = empreinte(mail), deja = await lire(id);
     if (deja?.confirme) return rep({ ok: true, mail: true }); // même réponse que la première fois : on ne dit pas qui est inscrit
-    const fiche = { mail, date: deja?.date || new Date().toISOString().slice(0, 10), langue: c.langue === 'en' ? 'en' : 'fr', cle: deja?.cle || randomBytes(16).toString('hex') };
+    const fiche = { mail, date: deja?.date || new Date().toISOString().slice(0, 10), cle: deja?.cle || randomBytes(16).toString('hex') };
     await ecrire(id, fiche);
     const parti = await confirmer(id, fiche, hote);
     if (parti) await ecrire(id, { ...fiche, confirme: true }).catch((e) => console.error('inscription à la sortie', e?.name || 'erreur'));
