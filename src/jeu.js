@@ -17,6 +17,13 @@ const COULEURS = [[1, .52, .12], [.38, .6, 1], [.45, 1, .3], [.72, .42, 1], [.5,
 const ARSENAL = { 2: [1, 0], 3: [2, 1], 4: [3, 2], 5: [4, 2], 6: [4, 3], 7: [4, 0], 8: [4, 3], 9: [4, 0] }; // chaque lieu ajoute une arme : combien d'emplacements, laquelle est en main (un plan peut en choisir une autre avec « arme »)
 // les flèches repartent en volées : quatre par coup, et celles qui visent le boss arrivent avec lui. Le faisceau qui les suit s'éteint après l'impact
 const VOLEE = PERIODE / 4, VITESSE = 1500;
+// « tour » : les foyers de la scène s'éveillent l'un après l'autre (les cinq coffres du sanctuaire)
+const eveilles = new Float32Array(MAX.impacts * 3);
+function eveil(I, t) {
+  eveilles.set(I); let n = 0; while (n < MAX.impacts && I[n * 3 + 2] > 0) n++;
+  for (let k = 0; k < n; k++) { const d = ((t * .62 - k) % n + n) % n, a = d < 1.6 ? Math.sin(Math.PI * Math.pow(d / 1.6, .6)) : 0; eveilles[k * 3 + 2] *= .7 + 2.1 * a * a; }
+  return eveilles;
+}
 function volee(p, t) {
   const F = new Float32Array(MAX.fleches * 4), E = new Float32Array(MAX.fleches * 3);
   (p.fleches || []).forEach(([x0, y0, x1, y1, l, de, a, ph], i) => { const arrive = (a - de) / VITESSE, s = (((t + arrive + ph * VOLEE) % VOLEE) + VOLEE) % VOLEE, loin = de + s * VITESSE, L = Math.hypot(x1 - x0, y1 - y0); F.set([l / H, loin / H, loin > a + L ? 0 : borne(s / .05), a / H], i * 4); E.set(s < arrive ? [0, borne(s / .06), de / H] : [Math.exp((arrive - s) * 8), Math.exp((arrive - s) * 5.5), de / H], i * 3); });
@@ -165,7 +172,7 @@ export function creerJeu(el, lenis) {
     const p = plans[i], D = donnees[i], k = camera(i, T, r), couleur = p.lieu === 3 && p.panneaux ? [1, .7, .3] : COULEURS[p.lieu];
     const [t0, t1, t2, th] = cartes[i].t; [t0, t1, t2, bruitT, th || bruitT].forEach((x, n) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, x); });
     for (const n of ['uVoile', 'uMonstre', 'uUi', 'uVie', 'uArc', 'uCercle', 'uSec', 'uChoix', 'uPente', 'uCourant']) g.uniform4fv(U[n], D[n]);
-    g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, D.uImpact); g.uniform3fv(U.uChoixC, D.uChoixC);
+    g.uniform2fv(U.uVoileF, D.uVoileF); g.uniform3fv(U.uImpact, p.tour ? eveil(D.uImpact, T) : D.uImpact); g.uniform3fv(U.uChoixC, D.uChoixC);
     const t = (T + i * 13.7) % 600, lent2 = p.calme ? .7 : 1;
     const F = { uT0: t, uDepuis: k.d, uElan: k.elan, uForce: p.force, uBrume: p.brume, uEau: p.eau, uGraine: Math.floor((p.rythme ? Math.max(0, T - PREMIER) : T) / cadence(p)) + i, uLieu: p.lieu, uCalme: p.calme || 0, uPanneau: p.panneaux || 0, uMarche: p.calme && !p.panneaux && !p.debout ? 1 : 0, uRole: role, uEcran: r, uTrait: T < PREMIER ? 0 : T - PREMIER, uPerte: c?.perte || 0, uFil: c?.fil || 0, uPx: cv.height };
     for (const n in F) g.uniform1f(U[n], F[n]);
@@ -184,7 +191,7 @@ export function creerJeu(el, lenis) {
     for (const cote of role > 1 ? [1, -1] : [0]) { g.uniform1f(U.uCote, cote); g.drawArrays(g.TRIANGLES, 0, SOMMETS); }
     if (role) return; // sous la lame, l'air se vide
     g.useProgram(points); g.enable(g.BLEND);
-    for (const n of ['uT0', 'uDepuis', 'uGraine', 'uCalme', 'uEcran', 'uPx']) g.uniform1f(Up[n], F[n]); g.uniform1f(Up.uVoir, borne(T * 2)); g.uniform4fv(Up.uCadre, k.cadre); g.uniform4fv(Up.uTeinte, p.teinte); g.uniform4fv(Up.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform3fv(Up.uTemps, p.temps); g.uniform3fv(Up.uCouleur, couleur); g.uniform3fv(Up.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07])); g.uniform3fv(Up.uImpact, D.uImpact);
+    for (const n of ['uT0', 'uDepuis', 'uGraine', 'uCalme', 'uEcran', 'uPx']) g.uniform1f(Up[n], F[n]); g.uniform1f(Up.uVoir, borne(T * 2)); g.uniform4fv(Up.uCadre, k.cadre); g.uniform4fv(Up.uTeinte, p.teinte); g.uniform4fv(Up.uMarteau, M ? boite(M) : [0, 0, 0, 0]); g.uniform3fv(Up.uTemps, p.temps); g.uniform3fv(Up.uCouleur, couleur); g.uniform3fv(Up.uFeuille, p.feuille || (p.lieu === 2 ? [.42, .5, .16] : [.66, .13, .07])); g.uniform3fv(Up.uImpact, p.tour ? eveil(D.uImpact, T) : D.uImpact);
     g.drawArrays(g.POINTS, 0, POINTS); g.disable(g.BLEND); g.useProgram(prog);
   }
   // à chaque coup, la voix de l'arme en main ; les suivants se font plus discrets
