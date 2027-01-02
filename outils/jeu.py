@@ -45,6 +45,7 @@ def faire(s):
         blanc=np.maximum(ss(.55,.8,m)*fin,ss(.86,.96,m))*ou
     hot=np.maximum({0:feu,1:bleu,2:np.maximum(vert,feu),3:np.maximum(viol,feu),4:blanc,5:ss(.5,.8,r)*ss(.34,.56,r-np.maximum(g,b))}[s['lieu']],sang)
     for k in s.get('violet',[]): hot=np.maximum(hot,viol*boite(k)) # cercle violet posé dans une scène de feu
+    for k in s.get('bleu',[]): hot=np.maximum(hot,bleu*boite(k)) # éclairs bleus sur un monstre, dans une scène de feu
     if s.get('panneaux'): # menu : les armes brûlent dans leur cadre, les textes restent nets
         hot=np.maximum(hot,np.maximum(bleu*(q>.3),vert)); ui_=np.zeros((H,W))
         for k in s['neutre']: ui_=np.maximum(ui_,boite(k))
